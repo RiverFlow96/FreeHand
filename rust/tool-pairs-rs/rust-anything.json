@@ -1,0 +1,40 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/runtime/tool_pairs.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "tool-pairs-rs",
+  "exports": [
+    {
+      "name": "unanswered_ids",
+      "file": "src/freehand/runtime/tool_pairs.py",
+      "line": 5,
+      "params": [
+        {
+          "name": "calls",
+          "ts_type": "unknown[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "answered",
+          "ts_type": "unknown[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "unknown[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}
