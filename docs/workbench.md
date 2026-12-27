@@ -126,3 +126,16 @@ provide filesystem-level transactions.
   is blocked.
   Servers that send restrictive `CSP` or `X-Frame-Options` headers cannot be embedded—use **Open in browser** instead.
   Similarly, if browser policy blocks inline PDF rendering, download the file or open it in the default application.
+
+## Split conversation view (fork)
+
+Drag a conversation from the shared sidebar over a conversation pane. The shaded half previews its placement:
+left, right, above, or below. Release to open that conversation alongside the existing one. Repeat on a pane
+to arrange up to four existing sessions. The sidebar menu also offers **Open to the right** for keyboard access.
+A conversation already visible is focused instead of duplicated. Close an individual secondary pane with its
+close button, or use **Close other panes** in the primary heading. Closing a pane saves its draft and does not
+stop the session's work.
+
+Secondary panes reuse the normal local page and API, with independent composers and streams. Only the dedicated
+same-origin pane route permits embedding; the normal page remains protected against framing. The layout is
+temporary, not a new session, worktree or model request. No extra runtime dependency is required.
