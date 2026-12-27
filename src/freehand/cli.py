@@ -400,13 +400,18 @@ def cmd_models(args: argparse.Namespace) -> int:
         print('This provider has no address of its own: set "api_base" in config.json.', file=sys.stderr)
         return 1
     try:
-        if name == providers.RESPONSES and not gw and auth.Store().has_login():
+        signing = {**(settings if mine else {}), "provider": name, "api_base": base, "gateway": gw}
+        if (name == providers.RESPONSES and not gw and base.rstrip("/") == prov.api_base.rstrip("/")
+                and runtime.plan_signs(signing)):
+
             # Not shortened: the server rotates the refresh token before it answers, so a refresh cut off at 5 s
             # leaves a retired token behind and the next refresh signs the person out.
-            token = auth.Store().access_token()
+            token = auth.account_store(signing).access_token()
             models = auth.list_models(token, base)
             session.refresh_models(token, base, timeout=5)
         else:
+            if signing.get("chatgpt_account"):
+                raise auth.AuthError("Selected ChatGPT account requires the official Responses endpoint.")
             key = providers.request_key(env)
             if not key and base.rstrip("/") == prov.api_base.rstrip("/"):
                 print(session.credentials_problem({"provider": name}) or f"Set {env}.", file=sys.stderr)

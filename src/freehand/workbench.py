@@ -327,7 +327,7 @@ def save_scripts(project: str, items: Any) -> list[dict]:
     return clean
 
 
-ADVANCED = {"provider", "model", "api_base", "api_key_env", "auth", "reasoning_effort", "gateway",
+ADVANCED = {"provider", "model", "api_base", "api_key_env", "auth", "chatgpt_account", "reasoning_effort", "gateway",
             "request_extra", "bash_timeout_s", "retry_budget_s", "shell_environment_policy", "request_max_retries",
             "stream_max_retries", "unbounded_connection_retries", "stream_idle_timeout_ms", "compaction",
             "context_window", "max_output_tokens", "image_max_bytes", "model_options", "service_tier"}
@@ -359,6 +359,9 @@ def validate_advanced(values: dict) -> None:
         elif key == "provider":
             from freehand.runtime import providers
             require(value in providers.PROVIDERS, "Unknown provider.")
+        elif key == "chatgpt_account":
+            require(isinstance(value, str) and 0 < len(value) <= 256 and not any(ord(c) < 32 for c in value),
+                    "Invalid ChatGPT account.")
         elif key == "auth":
             require(value in ("auto", "chatgpt", "api_key", "google", "none"), "Unknown authentication method.")
         elif key == "api_key_env":
@@ -508,8 +511,20 @@ class Workbench:
               "note": "Local session estimates, not a provider bill or remaining subscription quota."}
         if action == "limits":
             rows = []
-            for cred in self.hub.credentials():      # a service nothing can report on has no row: none is made up
-                found = limits.read(cred["id"], data.get("fresh") == "1") if cred["present"] else None
+            # Use a session's saved account, not the global default if a different account is selected.
+            cfg = self.hub.controller(data["session"]).agent.cfg if data.get("session") else session.load_settings()
+            account = data.get("account", cfg.get("chatgpt_account")) or None
+            if account is not None:
+                require(isinstance(account, str) and any(a["id"] == account for a in auth.Store().accounts()),
+                        "Unknown ChatGPT account.", 404)
+            for cred in self.hub.credentials():
+                present = auth.Store(account=account).has_login() if cred["id"] == "chatgpt" and account else cred["present"]
+                if not present:
+                    continue
+                if cred["id"] == "chatgpt" and account:
+                    found = limits.read(cred["id"], data.get("fresh") == "1", account_id=account)
+                else:
+                    found = limits.read(cred["id"], data.get("fresh") == "1")
                 if found:
                     rows.append({"id": cred["id"], "name": cred["name"], **found})
             return {"items": rows}
@@ -521,6 +536,7 @@ class Workbench:
             settings = session.read_settings()
             # Arbitrary request bodies may contain credentials. Only the routing/knob allowlist is returned.
             return {"values": {k: v for k, v in settings.items() if k in ADVANCED},
+                    "chatgpt_accounts": auth.Store().accounts(),
                     "defaults": {"models": session.DEFAULT_MODELS,
                                  "reasoning_effort": session.DEFAULT_CONFIG["reasoning_effort"]},
                     "providers": ["openai-responses", "openai-chat", "anthropic", "copilot"]}
@@ -703,6 +719,9 @@ class Workbench:
                         settings.pop(key, None)
                     else:
                         settings[key] = value
+                if settings.get("chatgpt_account"):
+                    from freehand import connections
+                    connections.validate(connections.config_of(settings))
                 session.sync_connection(settings)
                 session.write_settings(settings)
             return {"ok": True}

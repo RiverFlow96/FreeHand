@@ -126,9 +126,9 @@ def _rpc(command: list[str], calls: list[tuple[str, dict[str, Any] | None]], tim
         proc.wait()
 
 
-def _active_chatgpt() -> dict[str, Any]:
+def _active_chatgpt(account: str | None = None) -> dict[str, Any]:
     try:
-        return auth.Store().active() or {}
+        return (auth.Store(account=account) if account is not None else auth.Store()).active() or {}
     except (OSError, ValueError):
         return {}
 
@@ -156,7 +156,7 @@ def _codex_windows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return windows
 
 
-def chatgpt() -> dict[str, Any]:
+def chatgpt(account_id: str | None = None) -> dict[str, Any]:
     """The ChatGPT plan's limits as the Codex CLI reports them."""
     # "service" is the name ui.service_text gives a session on this plan: how the page pairs the two
     base = {"source": "Codex CLI", "manage": auth.USAGE_URL, "service": "ChatGPT plan"}
@@ -179,13 +179,16 @@ def chatgpt() -> dict[str, Any]:
     # never the account response, email or tokens. Email agreement does not prove a workspace/bucket matches.
     account = (identity.get("result") or {}).get("account")
     cli_email = _email(account) if isinstance(account, dict) else ""
-    current_email = _email(_active_chatgpt())
+    current_email = _email(_active_chatgpt(account_id) if account_id is not None else _active_chatgpt())
     match = "unknown"
     if cli_email and current_email:
         if cli_email != current_email:
             return {**base, "state": "account_mismatch",
                     "detail": "Codex CLI uses a different email from Freehand. Sign in to the same account."}
         match = "email"
+    if account_id is not None and match != "email":
+        return {**base, "state": "account_mismatch",
+                "detail": "Codex CLI could not verify that it is signed in to this selected ChatGPT account."}
     result = limits.get("result") or {}
     snapshot = (result.get("rateLimitsByLimitId") or {}).get("codex") or result.get("rateLimits") or {}
     windows = _codex_windows(snapshot)
@@ -214,7 +217,7 @@ def install(service: str) -> dict[str, Any]:
     return result
 
 
-def read(service: str, fresh: bool = False) -> dict[str, Any] | None:
+def read(service: str, fresh: bool = False, *, account_id: str | None = None) -> dict[str, Any] | None:
     """The limits of one service, or None when nothing can report them. Cached for a minute unless *fresh*."""
     reader = READERS.get(service)
     if reader is None:
@@ -222,8 +225,9 @@ def read(service: str, fresh: bool = False) -> dict[str, Any] | None:
     # If the Freehand login changes, cached limits of the previous account must not be reused.
     # No identity is sent to the page. Serialize refreshes to prevent multiple app-server launches.
     def key() -> tuple[str, str]:
-        account = _active_chatgpt() if service == "chatgpt" else {}
-        return service, str(account.get("subject") or _email(account))
+        account = (_active_chatgpt(account_id) if account_id is not None else _active_chatgpt()) if service == "chatgpt" else {}
+        return service, (("bound:" + account_id) if account_id is not None else "default:" +
+                         str(account.get("subject") or _email(account)))
 
     with _lock:
         identity = key()
@@ -231,12 +235,13 @@ def read(service: str, fresh: bool = False) -> dict[str, Any] | None:
         hit = _cache.get(identity)
         if hit and now - hit[0] < CACHE_S and not fresh:
             return hit[1]
-        value = {**reader(), "checked": time.time()}
+        value = {**(chatgpt(account_id) if service == "chatgpt" and account_id is not None else reader()), "checked": time.time()}
         if identity != key():
             return {"state": "error", "service": value.get("service"), "source": value.get("source"),
                     "detail": "The active account changed while loading limits. Check again."}
-        for old in list(_cache):
-            if old[0] == service:
+        for old, cached in list(_cache.items()):
+            if now - cached[0] >= CACHE_S or (old[0] == service and old[1].startswith("default:")
+                                               and identity[1].startswith("default:")):
                 del _cache[old]
         _cache[identity] = (now, value)
         return value

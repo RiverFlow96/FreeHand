@@ -503,6 +503,7 @@ class Hub:
                 "image_input_max": attachments.INPUT_MAX, "image_max_bytes": attachments.budget(fresh),
                 "model": fresh.get("model"), "reasoning_effort": fresh.get("reasoning_effort"),
                 "models_scope": ui.models_scope(fresh), "service": ui.service_text(fresh),
+                "chatgpt_account": fresh.get("chatgpt_account"),
                 "connection": fresh.get("connection_id") or "current",
                 # An open conversation can still use a different connection from the new-session default.
                 "connection_names": {cid: profile["name"] for cid, profile in settings.get("connections", {}).items()
@@ -577,7 +578,7 @@ class Hub:
         s = session.load_settings()
         user = session.user_file()
         return {"credentials": self.credentials(),
-                "signin": {k: self.signin.get(k) for k in ("url", "error", "done", "code", "service")},
+                "signin": {k: self.signin.get(k) for k in ("url", "error", "done", "code", "service", "account")},
                 "provider": s.get("provider") or providers.RESPONSES,
                 "model": session.new_config(cwd or self.cwd, interactive=True).get("model"),
                 "current": self.current_service(s),
@@ -675,17 +676,22 @@ class Hub:
             finally:
                 ready.set()
         with self._signin_lock:
-            if self.signin.get("service") == "copilot" and not (self.signin.get("done") or self.signin.get("error")):
-                return dict(self.signin)
+            if self.signin and not (self.signin.get("done") or self.signin.get("error")):
+                if self.signin.get("service") == "copilot":
+                    return dict(self.signin)
+                raise ApiError(409, "Finish the current sign-in first.")
             self.signin = state
         threading.Thread(target=run, name="freehand-copilot-signin", daemon=True).start()
         ready.wait(1)
         return dict(state)
 
-    def sign_in(self) -> dict[str, Any]:
+    def sign_in(self, *, new_account: bool = False, account: str | None = None) -> dict[str, Any]:
         """Start the ChatGPT sign-in: the browser part happens at the address returned, and settings() says when
         it is done."""
-        state: dict[str, Any] = {"url": None, "error": None, "done": False}
+        if account is not None and (new_account or not isinstance(account, str)
+                or not any(a["id"] == account for a in auth.Store().accounts())):
+            raise ApiError(400, "Choose an existing account to sign in again, or add a new one.")
+        state: dict[str, Any] = {"url": None, "error": None, "done": False, "service": "chatgpt"}
         ready = threading.Event()
 
         def opened(url: str) -> None:
@@ -694,16 +700,24 @@ class Hub:
 
         def run() -> None:
             try:
-                auth.login(auth.Store(), open_browser=opened, notify=lambda text: None)
+                store = auth.Store(account=account) if account else auth.Store()
+                record, _ = auth.login(store, new_account=new_account, keep_active=bool(new_account or account),
+                                      open_browser=opened, notify=lambda text: None)
+                if not record.get("plan_usage"):
+                    raise auth.AuthError("Plan usage was not granted. Sign in again and allow plan usage.")
+                state["account"] = record.get("subject")
                 state["done"] = True
             except Exception as exc:  # noqa: BLE001  (AuthError, a port in use, no network: all are told to the person)
                 state["error"] = str(exc) or exc.__class__.__name__
             ready.set()
 
-        self.signin = state
+        with self._signin_lock:
+            if self.signin and not (self.signin.get("done") or self.signin.get("error")):
+                raise ApiError(409, "Finish the current sign-in first.")
+            self.signin = state
         threading.Thread(target=run, name="freehand-signin", daemon=True).start()
         ready.wait(20)
-        return {k: state.get(k) for k in ("url", "error", "done", "code", "service")}
+        return {k: state.get(k) for k in ("url", "error", "done", "code", "service", "account")}
 
     def remove(self, sid: str) -> None:
         """Take a session out of the list. Its directory is moved to trash/ under Freehand's home, not deleted."""
@@ -1281,7 +1295,10 @@ class Handler(BaseHTTPRequestHandler):
             return hub.settings(hub.location(data))
         if parts == ["api", "login"]:
             if data.get("service") == "chatgpt":
-                return {"signin": hub.sign_in()}
+                if "new_account" in data and type(data["new_account"]) is not bool:
+                    raise ApiError(400, "new_account must be true or false.")
+                return {"signin": hub.sign_in(new_account=data.get("new_account") is True,
+                                               account=data.get("account"))}
             if data.get("service") == "copilot":
                 return {"signin": hub.sign_in_copilot(data.get("allow_plaintext") is True)}
             hub.save_key(str(data.get("service")), str(data.get("key") or ""),

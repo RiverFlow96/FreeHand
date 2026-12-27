@@ -39,14 +39,14 @@ DISPLAY_NOTE = ("\n## Displaying images\n\n"
 # Appended to the system prompt in interactive sessions only; headless runs use prompt.md unchanged.
 INTERACTIVE_NOTE = ("\nThis is an interactive session with a person. A reply without a tool call ends your turn and is "
                     "shown to them; their next message continues the session.\n")
-USER_SETTINGS = ("model", "reasoning_effort", "api_base", "auth", "api_key_env", "bash_timeout_s", "request_extra",
+USER_SETTINGS = ("model", "reasoning_effort", "api_base", "auth", "chatgpt_account", "api_key_env", "bash_timeout_s", "request_extra",
                  "shell_environment_policy", "retry_budget_s", "request_max_retries", "stream_max_retries",
                  "unbounded_connection_retries", "stream_idle_timeout_ms", "compaction", "progress_updates",
                  "next_question", "send_reasoning", "image_max_bytes",
                  "context_window", "max_output_tokens", "model_options", "service_tier",
                  "cache_keepalive_s", "cache_keepalive_max")
 RETRY_BUDGET_S = None
-PROVIDER_SETTINGS = ("model", "api_base", "auth", "api_key_env", "request_extra", "context_window",
+PROVIDER_SETTINGS = ("model", "api_base", "auth", "chatgpt_account", "api_key_env", "request_extra", "context_window",
                      "max_output_tokens", "image_max_bytes", "model_options", "service_tier")
 INSTRUCTION_FALLBACKS = ["CLAUDE.md"]          # setting `instruction_fallbacks`: read when a directory has no AGENTS.md
 # Context windows reported by GET /v1/models on the ChatGPT plan, 2026-10-11; the cache in models.json is preferred.
@@ -490,6 +490,11 @@ def credentials_problem(cfg: dict[str, Any]) -> str | None:
             return copilot.install_hint()
         return None if copilot.ready() else "Not signed in with GitHub Copilot. Run `freehand login copilot`."
     mode = str(cfg.get("auth") or "auto")
+    if cfg.get("chatgpt_account"):
+        from freehand.runtime.agent import plan_signs
+        if not plan_signs(cfg):
+            return "Selected ChatGPT account requires the official Responses endpoint."
+        return None if auth.account_store(cfg).has_login() else "Sign in to the selected ChatGPT account in Settings."
     env = str(providers.key_env(cfg, prov) or "")
     if mode == "google":
         return auth.google_problem()
@@ -497,7 +502,7 @@ def credentials_problem(cfg: dict[str, Any]) -> str | None:
         return None
     if str(cfg.get("api_base") or prov.api_base).rstrip("/") != prov.api_base.rstrip("/"):
         return None
-    if name == providers.RESPONSES and mode in ("auto", "chatgpt") and auth.Store().has_login():
+    if name == providers.RESPONSES and mode in ("auto", "chatgpt") and auth.account_store(cfg).has_login():
         return None                         # (only OpenAI's own address gets the sign-in: agent.plan_signs)
     if mode in ("auto", "api_key") and providers.api_key(env):
         return None

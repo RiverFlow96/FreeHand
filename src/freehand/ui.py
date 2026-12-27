@@ -1721,8 +1721,8 @@ class Interactive:
     def refresh_models_later(self) -> None:
         def work() -> None:
             try:
-                if session.models_stale() and auth.Store().has_login():
-                    session.refresh_models(auth.Store().access_token(), self.agent.cfg["api_base"])
+                if session.models_stale() and plan_signs(self.agent.cfg) and auth.account_store(self.agent.cfg).has_login():
+                    session.refresh_models(auth.account_store(self.agent.cfg).access_token(), self.agent.cfg["api_base"])
                     window = session.context_window(str(self.agent.cfg["model"]))
                     if window and window != self.agent.cfg.get("context_window"):
                         self.set_session_config("context_window", window)
@@ -2469,7 +2469,7 @@ class Interactive:
     def credentials(self) -> list[str]:
         """Every credential Freehand could use, by name only: the sign-in, and keys saved or in the environment;
         the one this session signs with is marked."""
-        store = auth.Store()
+        store = auth.account_store(self.agent.cfg)
         acct = store.active()
         found = []
         chatgpt = self.agent.meta.get("auth") == "chatgpt" or plan_signs(self.agent.cfg)
@@ -3360,7 +3360,8 @@ def models_key(cfg: dict[str, Any]) -> tuple[str, ...]:
         return ("gateway", str(gw.get("api_base") or ""), str(gw.get("api_key_env") or ""),
                 json.dumps(gw, sort_keys=True))
     return (str(cfg.get("provider") or "openai-responses"), str(cfg.get("api_base") or ""),
-            str(cfg.get("api_key_env") or ""), str(cfg.get("auth") or "auto"))
+            str(cfg.get("api_key_env") or ""), str(cfg.get("auth") or "auto"),
+            str(cfg.get("chatgpt_account") or ""))
 
 
 def models_scope(cfg: dict[str, Any]) -> str:
@@ -3472,6 +3473,8 @@ def warm_models(cfg: dict[str, Any]) -> None:
 
 
 def _fetch_models(cfg: dict[str, Any]) -> list[str]:
+    if cfg.get("chatgpt_account") and not plan_signs(cfg):
+        raise connections.DiscoveryGuidance("Selected ChatGPT account requires the official Responses endpoint.")
     provider = str(cfg.get("provider") or "openai-responses")
     if provider == providers.COPILOT:
         from freehand.runtime import copilot
@@ -3489,7 +3492,7 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
     if provider == "openai-responses" and official and plan_signs(cfg):
         # Not shortened: the server rotates the refresh token before it answers, so a refresh cut off at 5 s leaves a
         # retired token behind and the next refresh signs the person out.
-        token = auth.Store().access_token()
+        token = auth.account_store(cfg).access_token()
         models = session.refresh_models(token, cfg["api_base"], timeout=5)
         return [m["slug"] for m in models if m.get("visibility", "list") == "list" and m.get("slug")]
     key = None if cfg.get("auth") == "none" else providers.request_key(str(cfg.get("api_key_env") or ""))

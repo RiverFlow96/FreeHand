@@ -39,7 +39,7 @@ def identity(config: dict) -> tuple:
     if mode == "auto" and (name != providers.RESPONSES or base != prov.api_base.rstrip("/")):
         mode = "api_key"
     return (name, base, providers.key_env(config, prov) or "", mode,
-            config.get("gateway"))
+            config.get("gateway"), config.get("chatgpt_account"))
 
 
 def materialize(settings: dict) -> dict:
@@ -106,13 +106,19 @@ def credential(config: dict) -> dict:
     else:
         from freehand.runtime.agent import plan_signs
         if plan_signs(config):
-            source = "sign-in" if auth.Store().has_login() else ""
+            source = "sign-in" if auth.account_store(config).has_login() else ""
         elif os.environ.get(env):
             source = "environment"
         elif auth.Store().api_keys().get(env):
             source = "saved"
+    if config.get("chatgpt_account"):
+        from freehand.runtime.agent import plan_signs
+        if not plan_signs(config):
+            source = ""
+    account = auth.account_store(config).active() if config.get("chatgpt_account") else None
     return {"source": source, "variable": env, "ready": bool(source),
-            "saved": bool(auth.Store().api_keys().get(env))}
+            "saved": bool(auth.Store().api_keys().get(env)),
+            **({"account_label": str(account.get("email") or config["chatgpt_account"])} if account else {})}
 
 
 def service_preset(name: str, spec: dict) -> dict:
@@ -150,7 +156,8 @@ def overview() -> dict:
         {"id": "lmstudio", "name": "LM Studio (local)", "config": {"provider": providers.CHAT,
          "api_base": "http://localhost:1234/v1", "auth": "none"}},
     ]
-    return {"active": data["active_connection"], "items": items, "presets": presets}
+    return {"active": data["active_connection"], "items": items, "presets": presets,
+            "chatgpt_accounts": auth.Store().accounts()}
 
 
 def validate(config: Any) -> dict:
@@ -173,6 +180,11 @@ def validate(config: Any) -> dict:
         require(config["provider"] != providers.ANTHROPIC or providers.VERTEX.fullmatch(str(config.get("api_base"))),
                 "Claude on Vertex AI is reached at https://aiplatform.googleapis.com/v1/projects/<project>/locations/"
                 "<location>.")
+    if config.get("chatgpt_account"):
+        require(config.get("auth") == "chatgpt" and config.get("provider") == providers.RESPONSES
+                and not config.get("gateway"), "A selected ChatGPT account requires ChatGPT sign-in.")
+        require(any(a["id"] == config["chatgpt_account"] for a in auth.Store().accounts()),
+                "Selected ChatGPT account does not exist; add it first.", 409)
     if config.get("auth") == "chatgpt":
         require(config["provider"] == providers.RESPONSES and not config.get("gateway")
                 and (config.get("api_base") or "https://api.openai.com/v1").rstrip("/")
@@ -257,6 +269,10 @@ def mutate(request: dict) -> dict:
                         "Choose a default model before using this connection for new conversations.")
             require(cid or len(profiles) < 100, "At most 100 connections may be saved.")
             cid = cid or uuid.uuid4().hex[:12]
+            if config.get("auth") == "chatgpt" and not config.get("chatgpt_account"):
+                selected = auth.Store().active()
+                if selected and selected.get("subject"):
+                    config["chatgpt_account"] = selected["subject"]
             # Custom connections get isolated credentials unless the person explicitly shares a variable (and those
             # signed by a sign-in, Copilot's or Google's, take none).
             if (not config.get("api_key_env") and not config.get("gateway") and cid != "current"
