@@ -21,39 +21,44 @@ pub struct ApprovedHttpsEndpoint {
     url: Url,
     protocol: Protocol,
 }
+pub(crate) fn approved_base(base: &str, approved_origin: &str) -> Result<Url> {
+    let parse = |raw: &str| -> Result<Url> {
+        if raw.len() > 4096 || raw.contains('\\') || raw.contains(['\r', '\n', '\t']) {
+            return Err(config("invalid HTTPS endpoint"));
+        }
+        let url = Url::parse(raw).map_err(|_| config("invalid HTTPS endpoint"))?;
+        if url.scheme() != "https"
+            || url.host_str().is_none()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.query().is_some()
+            || url.fragment().is_some()
+        {
+            return Err(config(
+                "HTTPS endpoint must not contain userinfo, query or fragment",
+            ));
+        }
+        // Empty userinfo is normalized away by URL parsing. Reject it too.
+        let authority = raw
+            .split_once("://")
+            .map(|(_, rest)| rest.split('/').next().unwrap_or(rest))
+            .unwrap_or("");
+        if authority.contains('@') {
+            return Err(config("HTTPS endpoint must not contain userinfo"));
+        }
+        Ok(url)
+    };
+    let url = parse(base)?;
+    let origin = parse(approved_origin)?;
+    if origin.path() != "/" || url.origin() != origin.origin() {
+        return Err(config("provider origin was not approved"));
+    }
+    Ok(url)
+}
 impl ApprovedHttpsEndpoint {
     pub fn new(base: &str, approved_origin: &str, protocol: Protocol) -> Result<Self> {
-        let parse = |raw: &str| -> Result<Url> {
-            if raw.len() > 4096 || raw.contains('\\') || raw.contains(['\r', '\n', '\t']) {
-                return Err(config("invalid HTTPS endpoint"));
-            }
-            let url = Url::parse(raw).map_err(|_| config("invalid HTTPS endpoint"))?;
-            if url.scheme() != "https"
-                || url.host_str().is_none()
-                || !url.username().is_empty()
-                || url.password().is_some()
-                || url.query().is_some()
-                || url.fragment().is_some()
-            {
-                return Err(config(
-                    "HTTPS endpoint must not contain userinfo, query or fragment",
-                ));
-            }
-            // Empty userinfo is normalized away by URL parsing. Reject it too.
-            let authority = raw
-                .split_once("://")
-                .map(|(_, rest)| rest.split('/').next().unwrap_or(rest))
-                .unwrap_or("");
-            if authority.contains('@') {
-                return Err(config("HTTPS endpoint must not contain userinfo"));
-            }
-            Ok(url)
-        };
-        let mut url = parse(base)?;
-        let origin = parse(approved_origin)?;
-        if origin.path() != "/" || url.origin() != origin.origin() {
-            return Err(config("provider origin was not approved"));
-        }
+        let mut url = approved_base(base, approved_origin)?;
+        let origin = url.origin();
         // Match the original Python base + suffix. Anthropic's beta SDK sends
         // /v1/messages?beta=true; its fixed nonsecret query is not caller input.
         let suffix = match protocol {
@@ -65,7 +70,7 @@ impl ApprovedHttpsEndpoint {
         // by appending to the canonical serialized URL, preserving gateway paths.
         let target = format!("{}{}", url.as_str().trim_end_matches('/'), suffix);
         url = Url::parse(&target).map_err(|_| config("invalid provider path"))?;
-        if url.origin() != origin.origin() {
+        if url.origin() != origin {
             return Err(config("provider origin was not approved"));
         }
         if matches!(protocol, Protocol::Anthropic) {
@@ -225,7 +230,7 @@ pub struct HttpsTransport {
     client: Client,
 }
 impl HttpsTransport {
-    fn builder(connect: Duration) -> reqwest::ClientBuilder {
+    pub(crate) fn builder(connect: Duration) -> reqwest::ClientBuilder {
         Client::builder()
             .https_only(true)
             .no_proxy()

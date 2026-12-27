@@ -93,6 +93,60 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let result=freehand_native::process_fixture::run(&workspace,&args,rx).await?;
             drop(tx);println!("{result}");
         }
+        [arg] if arg == "inspect-auth-route" => {
+            let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
+            if raw.len()>1_000_000{return Err("Profile exceeds 1 MB".into());}
+            let spec:serde_json::Value=serde_json::from_slice(&raw)?;
+            let route=freehand_native::accounts::Route::plan(&spec["config"],&spec["availability"],spec["approved_origin"].as_str().ok_or("missing approved origin")?);
+            match route{Ok(route)=>println!("{}",route.metadata()),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
+        }
+        [arg,path] if arg == "auth-lab-init" => {
+            let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
+            if raw.len()>1_000_000{return Err("Auth fixture exceeds 1 MB".into());}
+            let data=serde_json::from_slice(&raw)?;
+            let result=freehand_native::accounts::AuthLab::initialize(std::path::Path::new(path),data).and_then(|lab|lab.metadata());
+            match result{Ok(v)=>println!("{v}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
+        }
+        [arg,path,idle,total,cancel] if arg == "auth-lab-call" => {
+            use freehand_native::{accounts::{AuthLab,Kind,RefreshClient,Route},provider::{Bounds,Failure},transport::{ApprovedHttpsEndpoint,Credential,HttpsTransport}};
+            let idle=idle.parse::<u64>()?;let total=total.parse::<u64>()?;let cancel=cancel.parse::<u64>()?;
+            if idle==0||total==0||idle>60_000||total>120_000{return Err("Invalid fixture deadlines".into());}
+            let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
+            if raw.len()>1_000_000{return Err("Auth fixture exceeds 1 MB".into());}
+            let spec:serde_json::Value=serde_json::from_slice(&raw)?;
+            let bounds=Bounds{idle:std::time::Duration::from_millis(idle),total:std::time::Duration::from_millis(total)};
+            let (tx,rx)=tokio::sync::watch::channel(false);
+            if cancel!=0{let tx=tx.clone();tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=tx.send(true);});}
+            let started=tokio::time::Instant::now();
+            let result=async{
+                let conf=|message:&str|Failure{kind:"Configuration",message:message.to_owned(),status:None,code:None,retry_after:None};
+                if spec["body"]["model"]!="offline-fixture"{return Err(conf("only the offline fixture model is allowed"));}
+                let lab=AuthLab::open(std::path::Path::new(path))?;
+                let route=Route::plan(&spec["config"],&lab.metadata()?,spec["approved_origin"].as_str().ok_or_else(||conf("missing profile approved origin"))?)?;
+                let ca=spec["ca_pem"].as_str().ok_or_else(||conf("missing test CA"))?.as_bytes();
+                // Only mock loopback endpoint, never the live endpoint from the validated profile.
+                let endpoint=ApprovedHttpsEndpoint::new(spec["provider_base"].as_str().ok_or_else(||conf("missing fixture provider base"))?,
+                    spec["provider_origin"].as_str().ok_or_else(||conf("missing fixture provider origin"))?,route.protocol)?;
+                let transport=HttpsTransport::local_test(endpoint,ca,bounds.idle)?;
+                let mut refreshed=false;
+                let credential=match route.kind{
+                    Kind::ChatGpt=>{
+                        let refresh=RefreshClient::local_test(spec["refresh_base"].as_str().ok_or_else(||conf("missing fixture refresh base"))?,
+                            spec["refresh_origin"].as_str().ok_or_else(||conf("missing fixture refresh origin"))?,ca,bounds.idle)?;
+                        let access=lab.access(route.account.as_deref(),spec["force"].as_bool().unwrap_or(false),&refresh,bounds,rx.clone()).await?;
+                        refreshed=access.refreshed;access.credential
+                    },
+                    Kind::ApiKey=>lab.api_key(route.key_name.as_deref().ok_or_else(||conf("missing key name"))?,route.protocol)?,
+                    Kind::None=>Credential::None,
+                };
+                let remaining=bounds.total.saturating_sub(started.elapsed());
+                if remaining.is_zero(){return Err(Failure{kind:"Timeout",message:"auth and request deadline exceeded".into(),status:None,code:None,retry_after:None});}
+                let response=transport.call(&credential,spec["session_id"].as_str(),spec["body"].clone(),Bounds{idle:bounds.idle,total:remaining},rx).await?;
+                Ok::<_,Failure>(serde_json::json!({"route":route.metadata(),"refreshed":refreshed,"result":response}))
+            }.await;
+            drop(tx);
+            match result{Ok(v)=>println!("{v}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
+        }
         [arg,protocol,idle,total,cancel] if arg=="provider-tls-fixture" => {
             use freehand_native::{provider::{Bounds,Protocol,Failure},transport::{ApprovedHttpsEndpoint,Credential,HttpsTransport}};
             let protocol=match protocol.as_str(){"responses"=>Protocol::Responses,"chat"=>Protocol::Chat,"anthropic"=>Protocol::Anthropic,_=>return Err("Invalid fixture protocol".into())};
@@ -169,7 +223,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }
