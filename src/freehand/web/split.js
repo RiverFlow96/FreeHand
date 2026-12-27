@@ -151,8 +151,16 @@
   exit.addEventListener("click", async () => {
     if (closing) return;
     closing = true;
-    try { for (const id of [...active.keys()]) if (!await remove(id)) break; }
-    finally { closing = false; }
+    try {
+      // Flush the primary editor as well: its debounce may still be pending when the last pane is removed.
+      keepDraft();
+      saveDrafts();
+      if (!await window.freehandStorage.flush()) {
+        toast("Draft could not be saved. Keep the panes open and retry.");
+        return;
+      }
+      for (const id of [...active.keys()]) if (!await remove(id)) break;
+    } finally { closing = false; }
   });
   window.freehandSplit = { bindRow, open, focusSession };
   // Rows drawn while this script was loading are also draggable.
