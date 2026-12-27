@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.providers
-    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request, other_requests
+    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request, other_requests, cache_points as cache_helpers
     from .calltrace import mark_cache_points
 except ImportError:                    # run as a script (container mode)
     import auth as _auth  # noqa: E402
@@ -48,6 +48,7 @@ except ImportError:                    # run as a script (container mode)
     import tool_pairs  # noqa: E402
     import responses_request  # noqa: E402
     import other_requests  # noqa: E402
+    import cache_points as cache_helpers  # noqa: E402
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
@@ -1150,25 +1151,7 @@ class Anthropic:
         further back than that, so the whole prefix would be written again at the cache-write price. A breakpoint
         where each earlier request ended leaves an entry from before the edit. Breakpoints already in the transcript
         count against the API's limit."""
-        def cacheable(m: dict[str, Any]) -> bool:
-            c = m.get("content")
-            if m.get("role") not in ("user", "assistant") or not isinstance(c, list) or not c:
-                return False
-            last = c[-1]
-            return (isinstance(last, dict) and last.get("type") not in ("thinking", "redacted_thinking")
-                    and not (last.get("type") == "text" and not last.get("text")) and "cache_control" not in last)
-        used = sum(1 for m in messages if isinstance(m.get("content"), list)
-                   for b in m["content"] if isinstance(b, dict) and "cache_control" in b)
-        points: list[int] = []
-        for end in sorted(set(ends), reverse=True):
-            if len(points) >= CACHE_BREAKPOINTS - 1 - used:
-                break
-            i = min(end - 1, len(messages) - 2)       # the final message has the automatic breakpoint
-            while i >= 0 and not cacheable(messages[i]):
-                i -= 1
-            if i >= 0 and i not in points:
-                points.append(i)
-        return sorted(points)
+        return cache_helpers.cache_points(ends, messages)
 
     def tool_result(self, call_id: str, output: str) -> dict[str, Any]:
         return {"role": "user", "content": [{"type": "tool_result", "tool_use_id": call_id, "content": output}]}

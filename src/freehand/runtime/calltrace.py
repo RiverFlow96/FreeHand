@@ -32,6 +32,11 @@ import time
 from pathlib import Path
 from typing import Any, Iterator
 
+try:
+    from . import cache_points as cache_helpers
+except ImportError:  # copied task runtime
+    import cache_points as cache_helpers
+
 HOLE = "<items>"                                       # where the item list sits in a stored frame
 
 
@@ -57,12 +62,8 @@ def mark_cache_points(items: list[Any], points: list[int] | None) -> list[Any]:
     are not changed."""
     if not points:
         return items
-    out = list(items)
-    for i in points:
-        content = list(out[i]["content"])
-        content[-1] = {**content[-1], "cache_control": {"type": "ephemeral"}}
-        out[i] = {**out[i], "content": content}
-    return out
+    return cache_helpers.mark_cache_points(items, points)
+
 
 
 class Trace:
