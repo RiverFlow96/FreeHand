@@ -571,3 +571,21 @@ def test_git_graph_review_screenshot(client, chrome_page):
     chrome_page.eval("document.documentElement.style.setProperty('--drawer-width', '535px')")
     review_screenshots(chrome_page, "git-commit-graph")
     assert client.hub.controller(sid).agent.meta["model_calls"] == 0
+
+
+def test_git_history_survives_missing_graph_script(client, chrome_page):
+    sid = create(client)
+    cwd = client.hub.cwd
+    git(cwd, "init", "-b", "main")
+    git(cwd, "commit", "--allow-empty", "-m", "legacy history")
+    start(chrome_page, client, sid)
+    chrome_page.eval("delete window.FreehandGitGraph")
+    chrome_page.eval("freehandWorkbench.open('git')")
+    chrome_page.wait_for("Boolean(document.querySelector('.git-tabs [data-name=History]'))")
+    chrome_page.eval("document.querySelector('.git-tabs [data-name=History]').click()")
+    chrome_page.wait_for("Boolean(document.querySelector('.commit-row'))")
+    assert chrome_page.eval("document.querySelector('.commit-row').textContent.includes('legacy history')")
+    assert chrome_page.eval("document.querySelector('.workbench').textContent.includes('Commit graph unavailable')")
+    chrome_page.eval("document.querySelector('.commit-row').click()")
+    chrome_page.wait_for("document.querySelector('.git-patch').textContent.includes('legacy history')")
+    assert not chrome_page.exceptions
