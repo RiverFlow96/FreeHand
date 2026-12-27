@@ -1,0 +1,40 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/runtime/oauth_policy.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "oauth-policy-rs",
+  "exports": [
+    {
+      "name": "registration_client",
+      "file": "src/freehand/runtime/oauth_policy.py",
+      "line": 6,
+      "params": [
+        {
+          "name": "registered",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "returned",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

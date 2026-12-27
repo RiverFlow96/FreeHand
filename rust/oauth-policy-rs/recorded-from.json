@@ -1,0 +1,73 @@
+{
+  "unit": "src/freehand/runtime/oauth_policy.py",
+  "files": 1,
+  "fingerprint": "d61fe4d9d880f460",
+  "file_sha256": {
+    "src/freehand/runtime/oauth_policy.py": "e2c52ff764a46783801223116000d91ad53ed867bc5f32f6df3d99b407f892a5"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 378,
+  "cases_hash": "7b1de70c5455ddec",
+  "coverage": {
+    "lines": 9,
+    "reached": 9,
+    "files": [
+      {
+        "file": "src/freehand/runtime/oauth_policy.py",
+        "lines": 9,
+        "reached": 9,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 378,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 10,
+    "reached": 10,
+    "unreached": [],
+    "never_evaluated": [],
+    "tried": 443,
+    "kept": 0
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/oauth-policy-rs",
+      "--count",
+      "200",
+      "--inputs",
+      "rust/oauth-policy-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}
