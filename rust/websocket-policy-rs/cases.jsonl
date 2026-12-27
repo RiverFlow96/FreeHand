@@ -1,0 +1,35 @@
+{"fn": "upgrade_action", "args": [9223372036854775807], "ok": "http_error", "post": true}
+{"fn": "upgrade_action", "args": [7], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [255], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [2147483647], "ok": "http_error", "post": true}
+{"fn": "upgrade_action", "args": [0], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [-2147483648], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [42], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [100], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [-1], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [2], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [1], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [-100], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [-7], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [2147483648], "ok": "http_error", "post": true}
+{"fn": "upgrade_action", "args": [-2147483649], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [9007199254740993], "ok": "http_error", "post": true}
+{"fn": "upgrade_action", "args": [-9223372036854775808], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [{"$int": "9223372036854775808"}], "ok": "http_error", "post": true}
+{"fn": "upgrade_action", "args": [{"$int": "-9223372036854775809"}], "ok": "fallback", "post": true}
+{"fn": "upgrade_action", "args": [{"$int": "18446744073709551616"}], "ok": "http_error", "post": true}
+{"fn": "upgrade_action", "args": [101], "ok": "upgrade", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [102], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [401], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [402], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [400], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [429], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [430], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [428], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [500], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [501], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [499], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [300], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [301], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [299], "ok": "fallback", "post": true,"from":{"source":"boundary"}}
+{"fn": "upgrade_action", "args": [399], "ok": "http_error", "post": true,"from":{"source":"boundary"}}
