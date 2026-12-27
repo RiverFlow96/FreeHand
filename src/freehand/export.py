@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
-from freehand import __version__, session
+from freehand import __version__, session, journal_text
 from freehand.runtime import osutil
 from freehand.runtime.agent import image_mime
 
@@ -64,9 +64,7 @@ def _args(raw: str, known: dict[str, Any] | None = None) -> dict[str, Any]:
 def user_text(text: str) -> str:
     """A message as the person wrote it: without the project context Freehand put before the first one (only there;
     a "</context>" inside a pasted text stays)."""
-    if text.startswith("<context>"):
-        text = text.split("</context>", 1)[1] if "</context>" in text else ""
-    return text.strip()
+    return journal_text.user_text(text)
 
 
 OLD_TEXT_CUT = 4000                                    # before 0.1 the journal kept this many characters of a reply
