@@ -1,0 +1,128 @@
+{"fn": "user_text", "args": ["a..b"], "ok": "a..b", "post": true}
+{"fn": "user_text", "args": ["emoji 👍🏽 mix"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "user_text", "args": ["trailing."], "ok": "trailing.", "post": true}
+{"fn": "user_text", "args": ["straßestraße"], "ok": "straßestraße", "post": true}
+{"fn": "user_text", "args": [":"], "ok": ":", "post": true}
+{"fn": "user_text", "args": ["😀"], "ok": "😀", "post": true}
+{"fn": "user_text", "args": ["İstanbul"], "ok": "İstanbul", "post": true}
+{"fn": "user_text", "args": ["Hello World"], "ok": "Hello World", "post": true}
+{"fn": "user_text", "args": ["{name} has {count} items"], "ok": "{name} has {count} items", "post": true}
+{"fn": "user_text", "args": ["straße"], "ok": "straße", "post": true}
+{"fn": "user_text", "args": ["a😀b😀c"], "ok": "a😀b😀c", "post": true}
+{"fn": "user_text", "args": ["﻿bom"], "ok": "﻿bom", "post": true}
+{"fn": "user_text", "args": ["a.b.c"], "ok": "a.b.c", "post": true}
+{"fn": "user_text", "args": ["key_name-1"], "ok": "key_name-1", "post": true}
+{"fn": "user_text", "args": ["ns:key.path"], "ok": "ns:key.path", "post": true}
+{"fn": "user_text", "args": ["ΣΊΣΥΦΟΣ"], "ok": "ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "user_text", "args": ["ΣΊΣΥΦΟΣline1\nline2"], "ok": "ΣΊΣΥΦΟΣline1\nline2", "post": true}
+{"fn": "user_text", "args": ["ns:key.patha:b:c"], "ok": "ns:key.patha:b:c", "post": true}
+{"fn": "user_text", "args": ["key_name-1trailing."], "ok": "key_name-1trailing.", "post": true}
+{"fn": "user_text", "args": ["  padded  a😀b😀c"], "ok": "padded  a😀b😀c", "post": true}
+{"fn": "user_text", "args": ["ab"], "ok": "ab", "post": true}
+{"fn": "user_text", "args": ["ünïcödé"], "ok": "ünïcödé", "post": true}
+{"fn": "user_text", "args": ["abc"], "ok": "abc", "post": true}
+{"fn": "user_text", "args": ["hello"], "ok": "hello", "post": true}
+{"fn": "user_text", "args": ["{name} has {count} items日本語のテキスト"], "ok": "{name} has {count} items日本語のテキスト", "post": true}
+{"fn": "user_text", "args": ["  padded  "], "ok": "padded", "post": true}
+{"fn": "user_text", "args": ["./x/**/*.json"], "ok": "./x/**/*.json", "post": true}
+{"fn": "user_text", "args": ["日本語のテキスト"], "ok": "日本語のテキスト", "post": true}
+{"fn": "user_text", "args": ["line1\nline2a.b.c"], "ok": "line1\nline2a.b.c", "post": true}
+{"fn": "user_text", "args": ["src/a/b.ts"], "ok": "src/a/b.ts", "post": true}
+{"fn": "user_text", "args": ["hello world"], "ok": "hello world", "post": true}
+{"fn": "user_text", "args": ["ΣΊΣΥΦΟΣ﻿bom"], "ok": "ΣΊΣΥΦΟΣ﻿bom", "post": true}
+{"fn": "user_text", "args": ["日本語のテキスト:"], "ok": "日本語のテキスト:", "post": true}
+{"fn": "user_text", "args": ["HELLO"], "ok": "HELLO", "post": true}
+{"fn": "user_text", "args": ["tab\tseparated"], "ok": "tab\tseparated", "post": true}
+{"fn": "user_text", "args": ["straße:"], "ok": "straße:", "post": true}
+{"fn": "user_text", "args": ["hello worldemoji 👍🏽 mix"], "ok": "hello worldemoji 👍🏽 mix", "post": true}
+{"fn": "user_text", "args": ["hellohello"], "ok": "hellohello", "post": true}
+{"fn": "user_text", "args": [""], "ok": "", "post": true}
+{"fn": "user_text", "args": [".leading"], "ok": ".leading", "post": true}
+{"fn": "user_text", "args": ["Hello World😀"], "ok": "Hello World😀", "post": true}
+{"fn": "user_text", "args": ["key_name-1emoji 👍🏽 mix"], "ok": "key_name-1emoji 👍🏽 mix", "post": true}
+{"fn": "user_text", "args": ["é"], "ok": "é", "post": true}
+{"fn": "user_text", "args": ["a"], "ok": "a", "post": true}
+{"fn": "user_text", "args": ["trailing.abc"], "ok": "trailing.abc", "post": true}
+{"fn": "user_text", "args": ["emoji 👍🏽 mixab"], "ok": "emoji 👍🏽 mixab", "post": true}
+{"fn": "user_text", "args": ["  padded  line1\nline2"], "ok": "padded  line1\nline2", "post": true}
+{"fn": "user_text", "args": [":a"], "ok": ":a", "post": true}
+{"fn": "user_text", "args": ["a😀b😀cabc"], "ok": "a😀b😀cabc", "post": true}
+{"fn": "user_text", "args": [".leadingİstanbul"], "ok": ".leadingİstanbul", "post": true}
+{"fn": "user_text", "args": ["./x/**/*.jsonΣΊΣΥΦΟΣ"], "ok": "./x/**/*.jsonΣΊΣΥΦΟΣ", "post": true}
+{"fn": "user_text", "args": ["ésrc/a/b.ts"], "ok": "ésrc/a/b.ts", "post": true}
+{"fn": "user_text", "args": ["abcΣΊΣΥΦΟΣ"], "ok": "abcΣΊΣΥΦΟΣ", "post": true}
+{"fn": "user_text", "args": ["line1\nline2"], "ok": "line1\nline2", "post": true}
+{"fn": "user_text", "args": ["  padded  key_name-1"], "ok": "padded  key_name-1", "post": true}
+{"fn": "user_text", "args": ["a:b:c"], "ok": "a:b:c", "post": true}
+{"fn": "user_text", "args": ["﻿bomΣΊΣΥΦΟΣ"], "ok": "﻿bomΣΊΣΥΦΟΣ", "post": true}
+{"fn": "user_text", "args": ["﻿bomHello World"], "ok": "﻿bomHello World", "post": true}
+{"fn": "user_text", "args": ["ns:key.pathtrailing."], "ok": "ns:key.pathtrailing.", "post": true}
+{"fn": "user_text", "args": ["a..ba"], "ok": "a..ba", "post": true}
+{"fn": "user_text", "args": ["tab\tseparateda😀b😀c"], "ok": "tab\tseparateda😀b😀c", "post": true}
+{"fn": "user_text", "args": ["ünïcödéemoji 👍🏽 mix"], "ok": "ünïcödéemoji 👍🏽 mix", "post": true}
+{"fn": "user_text", "args": ["a..ba:b:c"], "ok": "a..ba:b:c", "post": true}
+{"fn": "user_text", "args": ["src/a/b.ts  padded  "], "ok": "src/a/b.ts  padded", "post": true}
+{"fn": "user_text", "args": ["trailing../x/**/*.json"], "ok": "trailing../x/**/*.json", "post": true}
+{"fn": "user_text", "args": ["a..bemoji 👍🏽 mix"], "ok": "a..bemoji 👍🏽 mix", "post": true}
+{"fn": "user_text", "args": ["Hello Worldline1\nline2"], "ok": "Hello Worldline1\nline2", "post": true}
+{"fn": "user_text", "args": ["日本語のテキストstraße"], "ok": "日本語のテキストstraße", "post": true}
+{"fn": "user_text", "args": ["日本語のテキストabc"], "ok": "日本語のテキストabc", "post": true}
+{"fn": "user_text", "args": ["a😀b😀chello"], "ok": "a😀b😀chello", "post": true}
+{"fn": "user_text", "args": ["日本語のテキストa.b.c"], "ok": "日本語のテキストa.b.c", "post": true}
+{"fn": "user_text", "args": ["key_name-1{name} has {count} items"], "ok": "key_name-1{name} has {count} items", "post": true}
+{"fn": "user_text", "args": ["helloemoji 👍🏽 mix"], "ok": "helloemoji 👍🏽 mix", "post": true}
+{"fn": "user_text", "args": ["日本語のテキストkey_name-1"], "ok": "日本語のテキストkey_name-1", "post": true}
+{"fn": "user_text", "args": ["éé"], "ok": "éé", "post": true}
+{"fn": "user_text", "args": ["ΣΊΣΥΦΟΣtrailing."], "ok": "ΣΊΣΥΦΟΣtrailing.", "post": true}
+{"fn": "user_text", "args": [".leadingΣΊΣΥΦΟΣ"], "ok": ".leadingΣΊΣΥΦΟΣ", "post": true}
+{"fn": "user_text", "args": ["aba"], "ok": "aba", "post": true}
+{"fn": "user_text", "args": ["éline1\nline2"], "ok": "éline1\nline2", "post": true}
+{"fn": "user_text", "args": ["﻿bomns:key.path"], "ok": "﻿bomns:key.path", "post": true}
+{"fn": "user_text", "args": ["İstanbulHELLO"], "ok": "İstanbulHELLO", "post": true}
+{"fn": "user_text", "args": ["trailing.key_name-1"], "ok": "trailing.key_name-1", "post": true}
+{"fn": "user_text", "args": ["ünïcödéab"], "ok": "ünïcödéab", "post": true}
+{"fn": "user_text", "args": ["Hello Worldns:key.path"], "ok": "Hello Worldns:key.path", "post": true}
+{"fn": "user_text", "args": [":hello world"], "ok": ":hello world", "post": true}
+{"fn": "user_text", "args": ["ünïcödéİstanbul"], "ok": "ünïcödéİstanbul", "post": true}
+{"fn": "user_text", "args": ["a..b😀"], "ok": "a..b😀", "post": true}
+{"fn": "user_text", "args": ["line1\nline2line1\nline2"], "ok": "line1\nline2line1\nline2", "post": true}
+{"fn": "user_text", "args": ["a.b.chello world"], "ok": "a.b.chello world", "post": true}
+{"fn": "user_text", "args": ["Hello WorldHello World"], "ok": "Hello WorldHello World", "post": true}
+{"fn": "user_text", "args": ["héllo wörld"], "ok": "héllo wörld", "post": true}
+{"fn": "user_text", "args": ["👍🏽 thumbs"], "ok": "👍🏽 thumbs", "post": true}
+{"fn": "user_text", "args": ["日本語"], "ok": "日本語", "post": true}
+{"fn": "user_text", "args": ["ılık ırmak"], "ok": "ılık ırmak", "post": true}
+{"fn": "user_text", "args": ["👨‍👩‍👧 family"], "ok": "👨‍👩‍👧 family", "post": true}
+{"fn": "user_text", "args": ["a b"], "ok": "a b", "post": true}
+{"fn": "user_text", "args": ["a😀b"], "ok": "a😀b", "post": true}
+{"fn": "user_text", "args": ["a²b x½ y①"], "ok": "a²b x½ y①", "post": true}
+{"fn": "user_text", "args": ["aⅠb Ⅻ"], "ok": "aⅠb Ⅻ", "post": true}
+{"fn": "user_text", "args": ["a𐐀b 𝐀bc"], "ok": "a𐐀b 𝐀bc", "post": true}
+{"fn": "user_text", "args": ["कि ٣٤"], "ok": "कि ٣٤", "post": true}
+{"fn": "user_text", "args": [""], "ok": "", "post": true,"from":{"source":"inputs","line":1,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["hello"], "ok": "hello", "post": true,"from":{"source":"inputs","line":2,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["\t\r\nHello  "], "ok": "Hello", "post": true,"from":{"source":"inputs","line":3,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["<context>hidden</context>\nHello 🌄"], "ok": "Hello 🌄", "post": true,"from":{"source":"inputs","line":4,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["<context>unfinished"], "ok": "", "post": true,"from":{"source":"inputs","line":5,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["here </context> pasted"], "ok": "here </context> pasted", "post": true,"from":{"source":"inputs","line":6,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["<context>one</context> two </context> three"], "ok": "two </context> three", "post": true,"from":{"source":"inputs","line":7,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": [" <context>not prefix</context> "], "ok": "<context>not prefix</context>", "post": true,"from":{"source":"inputs","line":8,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["\u001c\u001f⛅ "], "ok": "⛅", "post": true,"from":{"source":"inputs","line":9,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["  "], "ok": "", "post": true,"from":{"source":"inputs","line":10,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "post": true,"from":{"source":"inputs","line":11,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["<context></context>"], "ok": "", "post": true,"from":{"source":"inputs","line":12,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": [{"$codepoints": [56575, 32, 104, 105]}], "ok": {"$utf16": [56575, 32, 104, 105]}, "post": true,"from":{"source":"inputs","line":13,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": [{"$codepoints": [60, 99, 111, 110, 116, 101, 120, 116, 62, 56575, 60, 47, 99, 111, 110, 116, 101, 120, 116, 62, 56448]}], "ok": {"$utf16": [56448]}, "post": true,"from":{"source":"inputs","line":14,"file":"rust/journal-text-rs/parity-inputs.jsonl"}}
+{"fn": "user_text", "args": ["</context>"], "ok": "</context>", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["</contextx"], "ok": "</contextx", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["</context>a"], "ok": "</context>a", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["<context>"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["<contextx"], "ok": "<contextx", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["<context>a"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["a."], "ok": "a.", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["a</context>"], "ok": "a</context>", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["a<context>"], "ok": "a<context>", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["é"], "ok": "é", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["aa"], "ok": "aa", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["t"], "ok": "t", "post": true,"from":{"source":"boundary"}}
+{"fn": "user_text", "args": ["tr"], "ok": "tr", "post": true,"from":{"source":"boundary"}}
