@@ -27,7 +27,8 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Chat Completions and Anthropic Messages HTTP/SSE normalization | Native loopback prototype verified | SDK/Python differential tests, fragmented tool calls, signatures, refusal, cache accounting and JSON; shared bounded transport |
 | Unanswered call IDs | Done, switched on in installed host | Rust Anything 188 exact + 34 held-out; original copied runtime fallback |
 | Native turn loop and tool-result pairing | Prototype verified | 105 randomized Python repair comparisons; three loopback provider modes, two synthetic tools, interruption/refusal/limits |
-| Production runtime, tools, auth, quotas | Open | Agent fixture is CLI-only, no live journal integration or real account transport; request conversion and retries still original |
+| Workbench agent session integration | Prototype verified | Native asynchronous Responses fixture turns, transactional transcript/tool history, cancellation, persisted cursor, restart and external edit checks |
+| Production runtime, tools, auth, quotas | Open | No per-round durable checkpoints/real shell or account transport; request conversion and retries still original |
 | Standalone native CLI and HTTP/SSE Workbench fixture | Prototype verified | Native history inspection, embedded assets, isolated loopback HTTP/SSE with 8 independent tests |
 | Production CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point remains; only subset exercised in fixture |
 | Tauri desktop shell + packaging | Scaffold only | In-process native server and exact-origin navigation; Cargo metadata verified, native builds blocked by absent Linux development dependencies |
