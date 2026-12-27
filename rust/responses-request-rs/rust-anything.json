@@ -1,0 +1,59 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/runtime/responses_request.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "responses-request-rs",
+  "exports": [
+    {
+      "name": "build_response_request",
+      "file": "src/freehand/runtime/responses_request.py",
+      "line": 5,
+      "params": [
+        {
+          "name": "spec",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deployment_name",
+      "file": "src/freehand/runtime/responses_request.py",
+      "line": 50,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "accounts",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}
