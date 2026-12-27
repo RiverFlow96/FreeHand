@@ -36,6 +36,7 @@ mod lab_http;
 pub mod process_fixture;
 pub mod provider;
 pub mod sessions;
+pub mod transport;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SESSION: &str = "native-fixture";
 const TICKET_TTL: Duration = Duration::from_secs(1800);
@@ -105,7 +106,18 @@ pub fn build_other_request(protocol: provider::Protocol, mut spec: Value) -> Res
     }
     let items = spec.get("items").cloned().unwrap_or(json!([]));
     spec["items"] = json!(other_requests_rs::port::anthropic_history(items)?);
-    other_requests_rs::port::build_anthropic_request(spec)
+    let ends = spec.get("request_ends").cloned();
+    let mut params = other_requests_rs::port::build_anthropic_request(spec)?;
+    // Optional final wire shaping: the SDK originally marked the last
+    // cacheable message of earlier requests immediately before send.
+    if let Some(ends) = ends {
+        let points = cache_points_rs::port::cache_points(ends, params["messages"].clone())?;
+        params["messages"] = json!(cache_points_rs::port::mark_cache_points(
+            params["messages"].clone(),
+            json!(points)
+        )?);
+    }
+    Ok(params)
 }
 
 fn token() -> io::Result<String> {

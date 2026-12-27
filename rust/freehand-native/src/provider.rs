@@ -1,5 +1,5 @@
-//! Responses, Chat Completions and Anthropic HTTP adapter for explicit loopback fixtures.
-//! No credentials, auth headers, proxies, arbitrary redirects or real provider traffic.
+//! Shared bounded Responses, Chat Completions and Anthropic HTTP/SSE transport.
+//! The public fixture entry points remain loopback-only; HTTPS is configured by a trusted endpoint.
 #![forbid(unsafe_code)]
 use crate::{anthropic, chat};
 use futures_util::StreamExt;
@@ -12,7 +12,7 @@ pub enum Protocol {
     Anthropic,
 }
 impl Protocol {
-    fn path(self) -> &'static str {
+    pub(crate) fn path(self) -> &'static str {
         match self {
             Self::Responses => "/v1/responses",
             Self::Chat => "/v1/chat/completions",
@@ -430,7 +430,7 @@ pub async fn call_protocol_fixture(
     port: u16,
     body: Value,
     bounds: Bounds,
-    mut cancel: watch::Receiver<bool>,
+    cancel: watch::Receiver<bool>,
 ) -> Result<Value> {
     if port == 0 || !body.is_object() || !matches!(body["model"].as_str(), Some("offline-fixture"))
     {
@@ -439,29 +439,54 @@ pub async fn call_protocol_fixture(
             "only the offline fixture model and a nonzero loopback port are allowed",
         ));
     }
-    let wire = serde_json::to_vec(&body).map_err(|e| Failure::new("Protocol", e.to_string()))?;
-    if wire.len() > MAX_BODY {
-        return Err(Failure::new("Limit", "request exceeds byte limit"));
-    }
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
         .connect_timeout(bounds.idle)
         .build()
-        .map_err(|e| Failure::new("Transport", e.to_string()))?;
+        .map_err(|e| Failure::new("Transport", e.without_url().to_string()))?;
+    let url = reqwest::Url::parse(&format!("http://127.0.0.1:{port}{}", protocol.path()))
+        .map_err(|_| Failure::new("Configuration", "invalid loopback URL"))?;
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(
+        reqwest::header::CONTENT_TYPE,
+        reqwest::header::HeaderValue::from_static("application/json"),
+    );
+    call_http(protocol, &client, url, headers, body, bounds, cancel).await
+}
+
+/// The parser and bounded request lifecycle are shared by the legacy fixture
+/// and the HTTPS capability. Transport callers must validate their own endpoint.
+pub(crate) async fn call_http(
+    protocol: Protocol,
+    client: &reqwest::Client,
+    url: reqwest::Url,
+    headers: reqwest::header::HeaderMap,
+    body: Value,
+    bounds: Bounds,
+    mut cancel: watch::Receiver<bool>,
+) -> Result<Value> {
+    if !body.is_object() || bounds.idle.is_zero() || bounds.total.is_zero() {
+        return Err(Failure::new(
+            "Configuration",
+            "request object and positive deadlines required",
+        ));
+    }
+    let wire = serde_json::to_vec(&body)
+        .map_err(|_| Failure::new("Protocol", "request JSON serialization failed"))?;
+    if wire.len() > MAX_BODY {
+        return Err(Failure::new("Limit", "request exceeds byte limit"));
+    }
     let start = Instant::now();
     let resp = bounded(
-        client
-            .post(format!("http://127.0.0.1:{port}{}", protocol.path()))
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(wire)
-            .send(),
+        client.post(url).headers(headers).body(wire).send(),
         bounds.idle.min(bounds.total),
         &mut cancel,
         "Timeout",
     )
     .await?
-    .map_err(|e| Failure::new("Transport", e.to_string()))?;
+    .map_err(|e| Failure::new("Transport", e.without_url().to_string()))?;
     let status = resp.status();
     let retry = retry_after(resp.headers().get(reqwest::header::RETRY_AFTER));
     if status.is_redirection() {
@@ -510,7 +535,7 @@ pub async fn call_protocol_fixture(
         let Some(chunk) = chunk else {
             break;
         };
-        let bytes = chunk.map_err(|e| Failure::new("Transport", e.to_string()))?;
+        let bytes = chunk.map_err(|e| Failure::new("Transport", e.without_url().to_string()))?;
         if streaming {
             if let Err(mut e) = parser.feed(&bytes) {
                 if e.retry_after.is_none() {
