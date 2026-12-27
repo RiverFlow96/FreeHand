@@ -16,10 +16,12 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Settings: reasoning effort and saved model IDs | Done, switched on in lab | 357 exact + 173 held-out; gate passed |
 | Settings: profile copying/shape validation | Open | Pure reference functions extracted; kept in Python (size gate on combined unit did not pass) |
 | Atomic settings/session-configuration JSON byte writer | Done, switched on in lab | Independent Rust and integration tests; exact JSON bytes, atomic replace, concurrent writers |
-| Session metadata, transcript/journal persistence and auth store | Open | Existing runtime unchanged; next unit |
+| Session history: transcript format, title and complete journal prefix | Done, switched on in lab | 518 exact + 217 held-out; gate passed; all 28 condition outcomes |
+| Runtime host transcript and last-good writes | Done, switched on in lab | Reuses native atomic writer; copied task runtime keeps stdlib fallback |
+| Session orchestration, locking and auth store | Open | Still coordinated by Python |
 | Runtime, tools, providers, auth, quotas | Open | No port |
 | CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point only |
 | Tauri desktop shell + packaging | Open | No port |
 | Standalone app replay, obligations, and lift | Open | No app-wide replay or cutover |
 
-The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 16 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
+The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 20 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.

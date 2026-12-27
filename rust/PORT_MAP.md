@@ -1,16 +1,16 @@
 # Port map: FreeHand
 
-5 of 13 units have a Rust port; no original changed since it was recorded.
+6 of 14 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 5 of 13 units | `████████░░░░░░░░░░░░` 38% |
-| Recorded | 5 of 5 ports | `████████████████████` 100% |
-| Matching the original | 5 of 5 ports | `████████████████████` 100% |
-| Gate passed | 5 of 5 ports | `████████████████████` 100% |
-| Switched on | 5 of 5 ports | `████████████████████` 100% |
+| Ported | 6 of 14 units | `█████████░░░░░░░░░░░` 43% |
+| Recorded | 6 of 6 ports | `████████████████████` 100% |
+| Matching the original | 6 of 6 ports | `████████████████████` 100% |
+| Gate passed | 6 of 6 ports | `████████████████████` 100% |
+| Switched on | 6 of 6 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 4 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 5 more ports have a next step in the table below.
 
 ## Ports
 
@@ -21,6 +21,7 @@
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed, switched on | 156 | 156/156 | passed | measure the speedup with `rust-anything report rust/gitpaths-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed, switched on | 708 | 708/708 | passed | measure the speedup with `rust-anything report rust/modelmetadata-rs` |
 | [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed, switched on | 357 | 357/357 | passed | measure the speedup with `rust-anything report rust/session-config-rs` |
+| [`src/freehand/session_history.py`](../src/freehand/session_history.py) | [`rust/session-history-rs`](../rust/session-history-rs) | gate passed, switched on | 518 | 518/518 | passed | measure the speedup with `rust-anything report rust/session-history-rs` |
 
 ## Not ported yet
 
@@ -118,5 +119,21 @@ In the order `analyze` suggests.
 - **Kept in the original:** `connection_config`, `profile_problem`
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 357/357 cases match
+
+### `src/freehand/session_history.py` in `rust/session-history-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/session-history-rs`
+- **Source:** [`src/freehand/session_history.py`](../src/freehand/session_history.py)
+- **Crate:** [`rust/session-history-rs`](../rust/session-history-rs), Python (`pyo3`): [`src/port.rs`](../rust/session-history-rs/src/port.rs), [`cases.jsonl`](../rust/session-history-rs/cases.jsonl), [`rust-anything.json`](../rust/session-history-rs/rust-anything.json)
+- **Recording:** 518 cases, 57.2 KB
+- **Original:** unchanged
+- **Last diff:** 518/518 cases match, 2026-12-27
+- **Last gate:** passed, 518/518 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `transcript_items`, `clip_title`, `first_user_title`, `journal_prefix`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 518/518 cases match
 
 Regenerate with `rust-anything map --write`. Commit this file: when the original changes upstream, the next map marks every port whose recording it outdated.
