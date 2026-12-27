@@ -145,7 +145,7 @@ pub(crate) fn user(p: Protocol, text: &str) -> Value {
         Protocol::Anthropic => json!({"role":"user","content":[{"type":"text","text":text}]}),
     }
 }
-fn body(p: Protocol, items: &[Value], process: bool) -> Value {
+fn body(p: Protocol, items: &[Value], process: bool) -> Result<Value> {
     let instructions = if process {
         "Offline fixture; fixture_echo, fixture_add, and a bounded fixture_process are allowed. No arbitrary shell or paths."
     } else {
@@ -163,32 +163,20 @@ fn body(p: Protocol, items: &[Value], process: bool) -> Value {
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        crate::build_responses_request(json!({"model":"offline-fixture","prompt":instructions,"items":wire,"tools":tool_spec(p,process),"parallel_tool_calls":true,"stream":true,"cache_enabled":false})).expect("validated fixture request")
-    } else if matches!(p, Protocol::Chat) {
-        wire.insert(0, json!({"role":"system","content":instructions}));
-        json!({"model":"offline-fixture","messages":wire,"tools":tool_spec(p,process),"stream":true,"stream_options":{"include_usage":true}})
+        crate::build_responses_request(json!({"model":"offline-fixture","prompt":instructions,"items":wire,"tools":tool_spec(p,process),"parallel_tool_calls":true,"stream":true,"cache_enabled":false}))
+            .map_err(|e| Failure::new("Configuration", e))
     } else {
-        // Consecutive results from parallel calls must form a single user block list.
-        let mut combined: Vec<Value> = Vec::new();
-        for it in wire {
-            let only_results = |v: &Value| {
-                v["role"] == "user"
-                    && v["content"].as_array().is_some_and(|a| {
-                        !a.is_empty() && a.iter().all(|b| b["type"] == "tool_result")
-                    })
-            };
-            if only_results(&it) && combined.last().is_some_and(only_results) {
-                combined.last_mut().unwrap()["content"]
-                    .as_array_mut()
-                    .unwrap()
-                    .extend(it["content"].as_array().unwrap().iter().cloned());
-            } else {
-                combined.push(it);
-            }
+        let mut result = crate::build_other_request(p,json!({"model":"offline-fixture","prompt":instructions,"items":wire,
+            "tools":tool_spec(Protocol::Responses,process),"stream":true,"max_output_tokens":if matches!(p,Protocol::Anthropic){json!(4096)}else{Value::Null}}))
+            .map_err(|e| Failure::new("Configuration", e))?;
+        // Anthropic's original SDK adds stream=true at transport time, not in params().
+        if matches!(p, Protocol::Anthropic) {
+            result["stream"] = json!(true);
         }
-        json!({"model":"offline-fixture","system":instructions,"messages":combined,"tools":tool_spec(p,process),"max_tokens":4096,"stream":true})
+        Ok(result)
     }
 }
+
 fn tool(call: &Value) -> (String, bool) {
     if let Some(why) = call["invalid"].as_str() {
         return (why.to_owned(), true);
@@ -318,26 +306,26 @@ pub async fn run_with_process(
             break "stopped_limit";
         }
         rounds += 1;
-        let res = match provider::call_protocol_fixture(
-            p,
-            port,
-            body(p, &items, process.is_some()),
-            bounds,
-            cancel.clone(),
-        )
-        .await
-        {
-            Ok(v) => v,
+        let request = match body(p, &items, process.is_some()) {
+            Ok(body) => body,
             Err(e) => {
-                let kind = e.kind;
                 failure = Some(e.value());
-                break if kind == "Cancelled" {
-                    "interrupted"
-                } else {
-                    "error"
-                };
+                break "error";
             }
         };
+        let res =
+            match provider::call_protocol_fixture(p, port, request, bounds, cancel.clone()).await {
+                Ok(v) => v,
+                Err(e) => {
+                    let kind = e.kind;
+                    failure = Some(e.value());
+                    break if kind == "Cancelled" {
+                        "interrupted"
+                    } else {
+                        "error"
+                    };
+                }
+            };
         let resp = &res["response"];
         usage.push(resp["usage"].clone());
         if refused(resp) {

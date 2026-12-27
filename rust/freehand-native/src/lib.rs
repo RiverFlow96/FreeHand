@@ -64,6 +64,50 @@ pub fn build_responses_request(mut spec: Value) -> Result<Value, String> {
     responses_request_rs::port::build_response_request(spec)
 }
 
+/// Build Chat/Anthropic request bodies from normalized, already materialized JSON.
+/// No transport, credential access or file materialization happens here.
+pub fn build_other_request(protocol: provider::Protocol, mut spec: Value) -> Result<Value, String> {
+    if matches!(protocol, provider::Protocol::Responses) {
+        return build_responses_request(spec);
+    }
+    if !spec.is_object() {
+        return Err("request spec must be an object".into());
+    }
+    let original = spec["model"].as_str().unwrap_or("").to_owned();
+    if spec.get("original_model").is_none() {
+        spec["original_model"] = json!(original);
+    }
+    if let Some(routes) = spec.get("account_routes") {
+        if !spec["model"].is_string() {
+            return Err("model must be a string".into());
+        }
+        spec["model"] = json!(responses_request_rs::port::deployment_name(
+            original.clone(),
+            routes.clone()
+        )?);
+    }
+    if matches!(protocol, provider::Protocol::Chat) {
+        if spec.get("raw").is_none() {
+            spec["raw"] = json!(original.to_lowercase());
+        }
+        if spec.get("slug").is_none() {
+            let raw = spec["raw"].as_str().ok_or("raw must be a string")?;
+            spec["slug"] = json!(
+                raw.rsplit('/')
+                    .next()
+                    .unwrap_or(raw)
+                    .split('@')
+                    .next()
+                    .unwrap_or(raw)
+            );
+        }
+        return other_requests_rs::port::build_chat_request(spec);
+    }
+    let items = spec.get("items").cloned().unwrap_or(json!([]));
+    spec["items"] = json!(other_requests_rs::port::anthropic_history(items)?);
+    other_requests_rs::port::build_anthropic_request(spec)
+}
+
 fn token() -> io::Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(io::Error::other)?;
