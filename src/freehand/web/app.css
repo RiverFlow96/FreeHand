@@ -127,7 +127,7 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .grow { flex: 1; }
 
 /* ---- layout ---- */
-#app { display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100%; }
+#app { display: grid; grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
 #app.drawer { grid-template-columns: 264px minmax(0, 1fr) minmax(380px, 42%); }
 #side { background: var(--side); border-right: 1px solid var(--hair); padding: 16px 12px 12px; display: flex;
         flex-direction: column; gap: 8px; min-height: 0; }
@@ -288,6 +288,11 @@ section.folded > :not(.side-head, .side-mark) { display: none; }
 #service-card .when { grid-column: 2 / -1; margin-bottom: 6px; font-size: var(--text-s); color: var(--muted); }
 .side-foot #about { padding-right: 8px; }
 
+/* The primary conversation must be constrained even before the optional split-pane stylesheet or script loads.
+   Otherwise a long transcript sizes the grid row, pushing both the composer and sidebar footer out of view. */
+#session-grid { position: relative; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+#session-grid > .split-leaf { position: absolute; width: 100%; height: 100%; min-width: 0; min-height: 0;
+  overflow: hidden; background: var(--bg); }
 main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%;
        background: var(--bg); }
 #head { display: flex; align-items: center; gap: 12px; padding: 10px 24px; min-height: 62px; flex: none;
@@ -612,7 +617,7 @@ code.math.display.m-src { display: block; text-align: left; padding: 8px 12px; b
 @keyframes pulse { 50% { opacity: .35; } }
 
 /* ---- the composer ---- */
-#dock { position: relative; padding: 0 32px 18px; background: var(--bg); }
+#dock { position: relative; flex: none; padding: 0 32px 18px; background: var(--bg); }
 #dock > * { max-width: 760px; margin-left: auto; margin-right: auto; }
 #dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; max-width: none;
                 background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
