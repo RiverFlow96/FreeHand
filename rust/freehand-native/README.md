@@ -41,3 +41,40 @@ VM regression tests remain separate. Actual model execution, real session
 discovery, workspace actions, provider/auth/quota and full production/API
 compatibility are still pending. The native Rust CLI isn't installed over
 the original CLI.
+
+## Read-only session snapshots (checkpoint 7)
+
+The separate web-sessions command accepts an **explicit copy** of a FreeHand
+sessions directory. It never discovers a user's home or default data store.
+Keep the copied snapshot private; it may contain conversation text and logs.
+There is no live session writer, provider connection, config or credential
+reader, and no command execution.
+
+    rust/freehand-native/target/debug/freehand-native web-sessions /path/to/test/sessions
+
+Reads session metadata, message timestamps, transcript titles, user/assistant
+journal entries, queued messages, context changes, common tool entries and
+their session-local outputs, rewinds, and numbered images. Implements
+recent/older and sent-message history cursors on the original on-disk schema.
+Archived and pinned sessions, project groups and first-page limits are
+supported. Recorded project paths are **labels only** (shown as unavailable);
+the reader never probes or opens a workspace path. The metadata list is a
+startup snapshot; the reader ignores incomplete trailing JSONL records.
+The real settings, models, provider state, live streams, draft writes,
+workbench mutations, arbitrary file previews, and some clipped legacy tool
+argument restoration are still not implemented. A clipped legacy tool
+argument that cannot be represented is explicitly refused, not silently
+misrepresented. The fixture and Tauri prototype remain separate.
+
+Session directories, subdirectories and regular files are opened using
+directory capabilities and no-follow operations; bytes/entry counts are
+bounded and there is no arbitrary path read endpoint. Authenticated
+session-specific image and SSE tickets cannot access other sessions or the
+host filesystem. Tests use an empty PATH and isolated HOME and assert that
+the snapshot was not modified.
+
+    uv sync --locked --extra dev
+    RUST_ANYTHING_MODE=old .venv/bin/python rust/freehand-native/tests/session_contract.py
+
+This differential suite checks the native results against the original
+Python reader, including seeded multi-turn rewind cases and pagination.
