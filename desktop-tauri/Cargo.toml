@@ -1,0 +1,15 @@
+[package]
+name = "freehand-tauri-fixture"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+freehand-native = { path = "../rust/freehand-native" }
+
+[workspace]
