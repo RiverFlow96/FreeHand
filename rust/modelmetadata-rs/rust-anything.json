@@ -1,0 +1,180 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/modelmetadata.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "modelmetadata-rs",
+  "exports": [
+    {
+      "name": "clean",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 24,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "capabilities",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 37,
+      "params": [
+        {
+          "name": "info",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "build",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 44,
+      "params": [
+        {
+          "name": "catalog",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effort_levels",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 82,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clean_efforts",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 106,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, Record<string, string>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "build_efforts",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 115,
+      "params": [
+        {
+          "name": "catalog",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, Record<string, string>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "efforts",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 134,
+      "params": [
+        {
+          "name": "tables",
+          "ts_type": "Record<string, Record<string, string>>[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "api_base",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "model",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "string[] | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "bundled_efforts",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 152,
+      "reason": "snapshot file access and cache lifecycle remain in original pending storage port"
+    },
+    {
+      "name": "bundled",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 161,
+      "reason": "snapshot file access and cache lifecycle remain in original pending storage port"
+    },
+    {
+      "name": "lookup",
+      "file": "src/freehand/modelmetadata.py",
+      "line": 171,
+      "reason": "depends on the original snapshot cache; migrate alongside resource loading"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

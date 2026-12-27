@@ -1,0 +1,708 @@
+{"fn": "clean", "args": [{}], "ok": {}, "post": true}
+{"fn": "clean", "args": ["x"], "ok": {}, "post": true}
+{"fn": "clean", "args": [true], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "clean", "args": [null], "ok": {}, "post": true}
+{"fn": "clean", "args": [["a", 1]], "ok": {}, "post": true}
+{"fn": "clean", "args": [[]], "ok": {}, "post": true}
+{"fn": "clean", "args": [0], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"extra": {"keep": "v1"}}], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {}, "post": true}
+{"fn": "clean", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {}, "post": true}
+{"fn": "clean", "args": [[3, 1, 2]], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a.b": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "capabilities", "args": [{"ünï": {}, "home": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": ["a", 1], "a": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "capabilities", "args": [{"b": 0, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": null, "nav": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a.b": "x", "2": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": "x", "b": ["a", 1], "nav": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": "x", "10": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": true, "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": true, "2": true, "a": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": {"a": {"b": "c"}}, "10": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": [], "b": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": {}, "a.b": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": 0, "10": [], "2": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}, "nav": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": true, "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": {}, "ünï": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": ["a", 1], "2": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": "x", "title": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": {}, "nav": {"a": "b"}, "title": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": [], "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": {"a": {"b": "c"}}, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": ["a", 1], "😀": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": 0, "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"b": null, "10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": null, "😀": {}, "title": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "capabilities", "args": [{"ünï": {}, "😀": true, "nav": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": "x", "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": [], "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"b": "x", "😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": ["a", 1], "title": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": "x", "a": {"a": {"b": "c"}}, "title": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": {"a": "b"}, "nav": {}, "home": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": [], "home": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": {"a": {"b": "c"}}, "a": [], "b": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": [], "a.b": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": null, "b": ["a", 1], "a": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": "x", "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a.b": {"a": {"b": "c"}}, "b": 0, "home": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": [], "nav": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": [], "nav": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"b": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": [], "a.b": null, "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": ["a", 1], "nav": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "capabilities", "args": [{"title": [], "10": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": [], "10": "x", "home": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": null, "a.b": {"a": "b"}, "home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": true, "2": ["a", 1], "b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": null, "a": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": {}, "nav": {"a": {"b": "c"}}, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": "x", "nav": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": "x", "a": 0}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": {"a": {"b": "c"}}, "b": 0, "a": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": {"a": "b"}, "home": ["a", 1], "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"2": null, "a.b": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"😀": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"home": {"a": "b"}, "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": 0, "a": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a.b": ["a", 1], "10": {"a": {"b": "c"}}, "b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a.b": [], "a": "x"}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"title": 0, "😀": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"10": true}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": true, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"b": {}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"a": ["a", 1], "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"ünï": [], "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "capabilities", "args": [{"b": {"a": {"b": "c"}}, "home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"nav": {}, "title": []}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"extra": {"keep": "v1"}}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {}, "post": true}
+{"fn": "capabilities", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": "x", "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": 0, "a.b": 0, "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"10": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": {}, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": {"a": {"b": "c"}}, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": true, "ünï": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"2": null, "home": {"a": {"b": "c"}}, "b": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": {}, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": true, "10": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": {"a": "b"}, "a": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": {"a": "b"}, "2": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": ["a", 1], "a": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": ["a", 1], "2": null, "10": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": {"a": "b"}, "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"2": true, "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": [], "a.b": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": 0, "nav": true, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": null, "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": {"a": {"b": "c"}}, "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": 0, "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"10": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"10": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": null, "b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": {"a": "b"}, "b": ["a", 1], "😀": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [0], "error": "AttributeError: 'int' object has no attribute 'values'", "post": true}
+{"fn": "build", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'values'", "post": true}
+{"fn": "build", "args": [{"ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'values'", "post": true}
+{"fn": "build", "args": [{"title": {}, "nav": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": {}, "title": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": ["a", 1], "ünï": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": 0, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": null, "home": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"2": {"a": "b"}, "title": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": ["a", 1], "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'values'", "post": true}
+{"fn": "build", "args": [{"b": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": true, "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'values'", "post": true}
+{"fn": "build", "args": [{"😀": "x", "2": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"2": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": {"a": {"b": "c"}}, "home": "x", "10": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": {"a": {"b": "c"}}, "10": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": null, "nav": ["a", 1], "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": null, "ünï": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": {"a": "b"}, "😀": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": ["a", 1], "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": {}, "home": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"10": {}, "2": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": {"a": {"b": "c"}}, "home": null, "title": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": [], "title": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": null, "2": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": true, "ünï": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": 0, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": null, "a.b": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": ["a", 1], "ünï": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": null, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"nav": true}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": "x", "title": {}, "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": [], "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": 0, "a": [], "😀": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": {"a": "b"}, "b": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": 0, "nav": "x", "😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'values'", "post": true}
+{"fn": "build", "args": [{"title": null, "home": {"a": "b"}, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"ünï": null, "title": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"home": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": null, "home": {}, "2": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": 0, "nav": {"a": {"b": "c"}}, "2": "x"}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": true, "ünï": {}, "😀": 0}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": "x", "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": {"a": "b"}, "10": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"2": ["a", 1], "a": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a.b": true, "title": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"a": [], "a.b": {"a": {"b": "c"}}, "😀": {}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"title": []}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"extra": {"keep": "v1"}}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {}, "post": true}
+{"fn": "build", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {}, "post": true}
+{"fn": "effort_levels", "args": [{"a": "b"}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [true], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"a": {"b": "c"}}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": ["x"], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [0], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [[]], "ok": "", "post": true}
+{"fn": "effort_levels", "args": [null], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [["a", 1]], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"extra": {"keep": "v1"}}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": null, "post": true}
+{"fn": "effort_levels", "args": [[3, 1, 2]], "ok": null, "post": true}
+{"fn": "clean_efforts", "args": [true], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [0], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [["a", 1]], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [null], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [{}], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [{"a": {"b": "c"}}], "ok": {"a": {}}, "post": true}
+{"fn": "clean_efforts", "args": ["x"], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [[]], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "clean_efforts", "args": [{"extra": {"keep": "v1"}}], "ok": {"extra": {}}, "post": true}
+{"fn": "clean_efforts", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {"extra": {}}, "post": true}
+{"fn": "clean_efforts", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {"extra": {}}, "post": true}
+{"fn": "clean_efforts", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {"extra": {}}, "post": true}
+{"fn": "clean_efforts", "args": [[3, 1, 2]], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"😀": {"a": "b"}, "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": {}, "title": {"a": "b"}, "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": ["a", 1], "😀": {"a": "b"}, "nav": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": [], "a": 0, "a.b": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": {"a": {"b": "c"}}, "home": [], "b": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": true, "b": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": null, "home": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": ["a", 1], "a": {"a": "b"}, "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"home": {"a": "b"}, "a": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": {"a": "b"}, "a": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'items'", "post": true}
+{"fn": "build_efforts", "args": [0], "error": "AttributeError: 'int' object has no attribute 'items'", "post": true}
+{"fn": "build_efforts", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'items'", "post": true}
+{"fn": "build_efforts", "args": [{"title": {"a": {"b": "c"}}, "10": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": {"a": {"b": "c"}}, "b": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"home": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": 0, "2": null, "a.b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": [], "title": ["a", 1], "10": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": "x", "home": null, "a.b": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": {"a": {"b": "c"}}, "home": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": ["a", 1], "home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'items'", "post": true}
+{"fn": "build_efforts", "args": [{"😀": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": null, "title": true, "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": {"a": "b"}, "nav": {"a": {"b": "c"}}, "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": {}, "home": {}, "a.b": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": {}, "2": "x", "ünï": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": 0, "home": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'items'", "post": true}
+{"fn": "build_efforts", "args": [{"title": ["a", 1], "nav": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": {"a": "b"}, "ünï": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": [], "title": "x", "😀": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'items'", "post": true}
+{"fn": "build_efforts", "args": [{"nav": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": {"a": {"b": "c"}}, "10": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": 0, "home": [], "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": [], "a": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": ["a", 1], "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": [], "2": [], "nav": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": ["a", 1], "home": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": ["a", 1], "2": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": {}, "😀": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": {"a": "b"}, "2": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": {"a": {"b": "c"}}, "😀": 0, "home": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": {}, "10": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": 0, "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": 0, "nav": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": {}, "title": null, "nav": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": [], "2": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": [], "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": ["a", 1], "ünï": "x", "a": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": {}, "2": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": "x", "b": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": [], "title": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": 0, "ünï": "x", "b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"title": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": {"a": {"b": "c"}}, "b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": true, "😀": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": ["a", 1], "title": null, "b": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": {"a": {"b": "c"}}, "nav": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": {"a": {"b": "c"}}, "😀": true}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": {}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": true, "😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"😀": true, "nav": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"home": "x", "b": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"2": 0}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"10": 0, "a.b": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"b": {"a": "b"}, "10": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": {}, "nav": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"home": ["a", 1], "b": [], "nav": []}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"ünï": [], "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"a.b": "x"}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"extra": {"keep": "v1"}}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {}, "post": true}
+{"fn": "build_efforts", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {}, "post": true}
+{"fn": "efforts", "args": [[{}], true, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {}, "./x/**/*.json"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], {}, "aba:b:c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"😀": {"a": "﻿bom", "nav": "src/a/b.ts"}, "nav": {"a.b": "hello world", "😀": "emoji 👍🏽 mix", "a": "./x/**/*.json"}}], null, "a:b:cabc"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"ünï": {}}, {}], [], "emoji 👍🏽 mix"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {}, {"home": {}, "b": {"title": "straße", "2": "a:b:c", "nav": "ab"}, "10": {"😀": "İstanbul"}}], {"a": {"b": "c"}}, "key_name-1"], "ok": null, "post": true}
+{"fn": "efforts", "args": [{}, null, "é"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"😀": {"title": "hello", "ünï": "emoji 👍🏽 mix"}}, {}, {}], null, "{name} has {count} items"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {"ünï": "é", "😀": ""}, "😀": {"home": "./x/**/*.json:", "title": "a"}}], [], "日本語のテキスト"], "ok": null, "post": true}
+{"fn": "efforts", "args": [true, true, "abc"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {"a": "b"}, "ΣΊΣΥΦΟΣ"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], "x", "é"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"nav": {}, "10": {}, "b": {"a": "a😀b😀c"}}, {"a.b": {"nav": "tab\tseparated", "ünï": "hello world", "2": "Hello World"}, "title": {"10": "emoji 👍🏽 mix.leading", "b": "abc"}}, {"2": {"2": "é", "home": "a😀b😀c"}}], {"a": {"b": "c"}}, "./x/**/*.json"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"😀": {"😀": "HELLO", "10": ":", "a": "straße./x/**/*.json"}}, {}, {"a.b": {"nav": "{name} has {count} items"}, "😀": {"nav": "😀", "a.b": "  padded  "}}], true, "😀"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {}, "b": {"b": "HELLO"}}, {"a.b": {"a.b": "a.b.c", "2": "﻿bom", "10": "日本語のテキストline1\nline2"}}], {"a": "b"}, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"nav": {"home": "a😀b😀c", "10": "a.b.c", "a.b": "a"}, "home": {"10": ""}}, {}, {"nav": {}, "title": {"b": "./x/**/*.json"}, "b": {}}], {"a": {"b": "c"}}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {}, "hello world"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {"a": "Hello Worldtab\tseparated", "10": "﻿bom", "a.b": "./x/**/*.json"}, "home": {"a.b": "tab\tseparated"}}], 0, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [{"a": "b"}, null, "é"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {}, {"10": {"2": "a..b", "a.b": "HELLOHello World"}}], "x", "x"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"ünï": {"nav": "a  padded  "}, "😀": {}}, {"😀": {"title": "straße"}, "10": {"a.b": "a..b", "b": "abemoji 👍🏽 mix", "10": "😀"}, "home": {"a.b": ":  padded  "}}, {"nav": {"a": "hello"}, "home": {"a": "a", "home": "HELLO"}, "a": {"title": "İstanbul", "a": "é"}}], ["a", 1], "trailing."], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], [], ".leadingab"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"2": {"ünï": "😀"}, "a": {"b": "a😀b😀c﻿bom", "a.b": "HELLO"}}], {"a": {"b": "c"}}, "a..b"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {"a": "Hello Worldünïcödé", "b": "src/a/b.tstab\tseparated", "a.b": "a"}, "10": {"title": "😀", "a": ".leading"}}, {"ünï": {"b": "{name} has {count} items"}, "😀": {}}, {"a": {}}], null, "ünïcödé  padded  "], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"ünï": {"b": "hello", "nav": ":"}, "a.b": {}, "a": {"b": "HELLO日本語のテキスト"}}], [], "日本語のテキストsrc/a/b.ts"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"😀": {}}], {"a": {"b": "c"}}, "a😀b😀c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"a": {"b": "c"}}, "key_name-1"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], "ΥΦΟΣ", "ΣΊΣΥΦΟΣ"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {"a": {"b": "c"}}, "ünïcödé"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"10": {"😀": "line1\nline2", "2": "tab\tseparated"}, "a.b": {"a.b": "{name} has {count} items", "2": "aHello World"}}, {"nav": {"nav": "a..bab", "2": ""}, "2": {"a": "a.b.ca😀b😀c"}}, {"nav": {"home": ""}}], {}, "emoji 👍🏽 mix"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"ünï": {}, "b": {"ünï": "a😀b😀c", "a.b": "tab\tseparated", "😀": "straße"}, "a.b": {"nav": "a.b.c"}}, {"nav": {"a": "a:b:c", "nav": "İstanbul", "10": "straße"}}], ["a", 1], "a.b.c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {}, "😀": {"nav": "straße日本語のテキスト", "😀": "line1\nline2"}, "nav": {}}, {"b": {}}], 0, "./x/**/*.json😀"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {"title": "日本語のテキストsrc/a/b.ts", "nav": "tab\tseparated"}, "nav": {"nav": "abc"}}, {"ünï": {"home": ":tab\tseparated", "a": ":", "ünï": "日本語のテキスト"}, "2": {"b": "trailing.", "10": "abc"}, "title": {"home": "İstanbul", "nav": "日本語のテキストa"}}], {"a": {"b": "c"}}, "😀"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {}, "a.b": {"😀": "emoji 👍🏽 mixstraße", "nav": "a.b.c", "10": "a..b"}}], ["a", 1], "Hello World"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], ["a", 1], "Hello World./x/**/*.json"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {}, "nav": {"nav": "./x/**/*.json", "😀": "abc"}, "2": {"10": "ünïcödé", "b": "abc", "a": "  padded  "}}, {}, {"10": {"😀": "日本語のテキスト", "b": "abc"}}], 0, "éhello world"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {"2": "line1\nline2", "title": "key_name-1", "😀": "emoji 👍🏽 mix"}}, {"10": {}}], 0, "trailing."], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"10": {"title": "﻿bom", "b": "line1\nline2", "home": ".leadingİstanbul"}, "ünï": {}, "😀": {"title": "é", "😀": "src/a/b.ts"}}, {"b": {"home": "straße"}, "10": {"a": "a.b.ctrailing.", "2": "a.b.c😀"}}, {}], ["a", 1], "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {}, "a": {}}], true, "hello"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {"nav": ":", "2": "éa..b"}, "a": {"2": "a:b:c"}, "home": {"10": ".leading", "title": ".leading"}}, {"a.b": {"2": "abc"}}], 0, "hello world"], "ok": null, "post": true}
+{"fn": "efforts", "args": ["x", ["a", 1], "X"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {"b": "hello", "title": "a😀b😀c"}, "b": {"2": "tab\tseparated", "b": "{name} has {count} items", "a": ".leading"}}], {"a": "b"}, "a..b"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"2": {"title": "hello world", "10": "﻿bom"}, "10": {"a": "{name} has {count} items", "2": "İstanbulab"}}], {"a": {"b": "c"}}, "😀"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {}}], true, "straße"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {}}, {"😀": {"title": "{name} has {count} items", "2": "trailing."}}, {"nav": {"10": "  padded  "}, "a": {"ünï": "trailing.﻿bom", "a.b": "a..b", "home": "{name} has {count} items"}}], "x", "Hello World"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"home": {"a.b": "a", "😀": "é"}, "10": {}, "2": {}}, {"b": {"a.b": ""}, "a.b": {"a.b": ".leading", "😀": ""}}, {"2": {"😀": "tab\tseparated日本語のテキスト", "b": "src/a/b.ts"}, "ünï": {"10": "ünïcödé"}}], null, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {}, "trailing."], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"2": {}, "nav": {"nav": "hello", "title": "ns:key.path", "home": "hello"}, "a": {}}, {"home": {"10": "Hello Worlda.b.c"}, "ünï": {"ünï": "straße"}}], null, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"2": {"10": "Hello World", "title": "./x/**/*.json"}}], 0, "  padded  "], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {"😀": "日本語のテキスト", "a": ":"}, "ünï": {"title": "hello world"}}, {}], true, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], true, "ünïcödé"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {}, "a..bemoji 👍🏽 mix"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], 0, "hello world"], "ok": null, "post": true}
+{"fn": "efforts", "args": [null, {"a": "b"}, "ab"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"2": {"b": "﻿bom", "nav": "a😀b😀c", "😀": "key_name-1"}}, {"title": {"b": "Hello World", "ünï": ":"}}], ["a", 1], "aa"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {}, "./x/**/*.jsonabc"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"10": {}}, {"ünï": {"2": "ΣΊΣΥΦΟΣ", "10": "key_name-1"}, "home": {}, "10": {}}], [], "straße﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {"title": "a.b.c"}}], {}, "HELLO"], "ok": null, "post": true}
+{"fn": "efforts", "args": [{"a": {"b": "c"}}, [], "a:b:cstraße"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {}, "nav": {}, "title": {"10": "😀", "a": "a:b:cns:key.path", "nav": ""}}, {}], "x", "x"], "ok": null, "post": true}
+{"fn": "efforts", "args": [0, {"a": {"b": "c"}}, "src/a/b.tsa:b:c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"home": {"a.b": "trailing.", "2": "./x/**/*.json"}}, {"nav": {}}], [], "a.b.c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"home": {"10": "key_name-1", "nav": "key_name-1", "title": "a😀b😀c"}}, {"a": {"b": "a..b", "10": "  padded  "}, "home": {"2": "./x/**/*.json", "b": "﻿bom"}, "😀": {"nav": ".leading", "title": "key_name-1"}}, {"b": {}}], "x", "x"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"😀": {}}, {}], true, "ΣΊΣΥΦΟΣ"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"b": {}, "😀": {"😀": "straße"}, "title": {"b": "é", "home": "hello world", "a.b": "abns:key.path"}}], {"a": "b"}, "hello world"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], null, "src/a/b.ts"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {"title": "tab\tseparated  padded  ", "😀": "😀a:b:c", "a.b": "é"}}], {"a": {"b": "c"}}, "ab"], "ok": null, "post": true}
+{"fn": "efforts", "args": [null, {"a": {"b": "c"}}, "a:b:cstraße"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {"😀": "ünïcödéΣΊΣΥΦΟΣ", "b": "İstanbul﻿bom"}, "😀": {}}, {"b": {"a": "a..ba.b.c"}, "😀": {}}], 0, "a:b:c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {"a.b": "emoji 👍🏽 mixkey_name-1"}}, {"b": {"b": "日本語のテキスト", "a.b": "key_name-1src/a/b.ts", "10": ":"}, "nav": {}}], "x", "a"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a": {"ünï": "ns:key.path", "title": "Hello World"}, "home": {"10": "", "2": "ΣΊΣΥΦΟΣ"}, "nav": {"home": "ΣΊΣΥΦΟΣabc"}}, {"ünï": {"b": "HELLOemoji 👍🏽 mix", "title": "ΣΊΣΥΦΟΣ"}, "b": {}}], {"a": {"b": "c"}}, "ns:key.path"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], true, ""], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"10": {"b": ":", "2": "日本語のテキスト"}, "home": {"title": "{name} has {count} items", "home": "tab\tseparated"}}, {"ünï": {"b": "a", "2": "tab\tseparated", "a": "tab\tseparated"}, "a": {"10": "a:b:c", "nav": "src/a/b.ts", "home": "é"}, "b": {"b": "a..b", "ünï": "a{name} has {count} items", "title": "ünïcödé"}}, {}], {}, "éabc"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {"home": "a", "a": "trailing."}}], {"a": {"b": "c"}}, "line1\nline2"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {}, {}], [], "ΣΊΣΥΦΟΣ"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {"a": "a:b:c"}, "10": {}, "a.b": {"😀": "hello world"}}, {"nav": {"b": "key_name-1"}, "title": {"a.b": ".leading", "b": "./x/**/*.jsona😀b😀c"}, "a": {}}], [], "a😀b😀c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {"a": {"b": "c"}}, "é"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"home": {"nav": "İstanbul", "home": "a😀b😀cİstanbul"}, "10": {"home": "ünïcödé"}, "a": {"a": "aHELLO", "2": "tab\tseparated", "nav": ":"}}, {"10": {}}, {"10": {}, "nav": {}, "title": {"😀": "a.b.c", "a.b": "  padded  hello"}}], {"a": {"b": "c"}}, "straße"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {}, "ünï": {"😀": "😀ΣΊΣΥΦΟΣ"}}], {"a": "b"}, "ns:key.path"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"10": {}, "ünï": {"title": "HELLO", "home": "é"}, "nav": {}}, {}], [], "src/a/b.ts"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {}], [], "ns:key.path"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"b": {"2": "tab\tseparated.leading", "a": "tab\tseparated"}}], [], "key_name-1"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {"home": "ΣΊΣΥΦΟΣ", "a.b": "a:b:ca", "title": "line1\nline2"}}, {"nav": {"a": "a:b:c"}, "ünï": {}}], 0, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], true, "  padded  "], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], null, "hellokey_name-1"], "ok": null, "post": true}
+{"fn": "efforts", "args": [0, ["a", 1], "hello worlda.b.c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {"a": "b"}, "line1\nline2"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"ünï": {"home": "ΣΊΣΥΦΟΣ", "nav": "  padded  ", "10": "ünïcödé"}, "10": {}}, {}], {"a": "b"}, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"title": {"title": "tab\tseparated  padded  "}}, {}], true, "ünïcödé"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {}, "😀": {"2": "😀{name} has {count} items", "a": "﻿bom"}, "home": {"nav": "ab", "ünï": "ab"}}, {"😀": {}, "a.b": {"2": "ΣΊΣΥΦΟΣ", "home": "😀", "ünï": "a"}}, {"a.b": {}, "home": {"10": "a😀b😀c", "a": "Hello World"}}], {"a": "b"}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], null, "ns:key.pathé"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], 0, "é"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a.b": {"home": "hello world", "ünï": ":", "b": "a:b:c"}}, {"nav": {}, "😀": {"😀": "straße"}, "10": {}}], "x", "  padded  "], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"a.b": {"b": "HELLO", "home": "日本語のテキストa..b"}, "😀": {}}], [], "trailing."], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}, {"home": {"2": "ünïcödéab"}, "ünï": {"b": "ünïcödé", "a.b": "HELLOhello", "😀": "./x/**/*.json"}}, {"10": {"title": "a😀b😀c", "home": "Hello World", "2": "line1\nline2"}, "title": {"nav": "tab\tseparatedsrc/a/b.ts"}, "😀": {"a.b": "hello  padded  ", "2": "a:b:c"}}], [], "trailing."], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], {"a": "b"}, "src/a/b.tsHELLO"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"2": {"a": "./x/**/*.jsonstraße", "b": "a:b:c"}, "ünï": {"ünï": "a"}}, {}], {}, "a😀b😀c"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{"a": {"home": "日本語のテキスト", "a": "a:b:c"}, "ünï": {}}, {"😀": {"2": "hello"}}], null, "﻿bom"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[], true, "hello worldns:key.path"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"extra": {"keep": "v1"}}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"extra": {"keep": "v1"}, "value": null}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"extra": {"keep": "v1"}, "value": false}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {"extra": {"keep": "v1"}, "value": 0}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], [3, 1, 2], "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], {}, "tab\tseparated"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "héllo wörld"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "👍🏽 thumbs"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "日本語"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, ""], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "é"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "İstanbul"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "straße"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "ılık ırmak"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "👨‍👩‍👧 family"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "a b"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "ΣΊΣΥΦΟΣ"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "a😀b"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "a²b x½ y①"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "aⅠb Ⅻ"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "a𐐀b 𝐀bc"], "ok": null, "post": true}
+{"fn": "efforts", "args": [[{}], true, "कि ٣٤"], "ok": null, "post": true}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"inputs","line":1,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "high"}}, "post": true,"from":{"source":"inputs","line":2,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [null], "ok": {}, "post": true,"from":{"source":"inputs","line":3,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [{}], "ok": {}, "post": true,"from":{"source":"inputs","line":4,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [{"context_window": true, "max_output_tokens": 100000001, "reasoning": false}], "ok": {"reasoning": false}, "post": true,"from":{"source":"inputs","line":5,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [{"context_window": 1, "max_output_tokens": 100000000, "input_modalities": ["text", "image", "text"], "reasoning": true}], "ok": {"context_window": 1, "max_output_tokens": 100000000, "input_modalities": ["image", "text"], "reasoning": true}, "post": true,"from":{"source":"inputs","line":6,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [{"context_window": 1.0, "input_modalities": ["text", ""]}], "ok": {}, "post": true,"from":{"source":"inputs","line":7,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [{"input_modalities": ["文字", "😀", "a", "文字"]}], "ok": {"input_modalities": ["a", "文字", "😀"]}, "post": true,"from":{"source":"inputs","line":8,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "effort_levels", "args": [null], "ok": null, "post": true,"from":{"source":"inputs","line":9,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "effort_levels", "args": [[]], "ok": "", "post": true,"from":{"source":"inputs","line":10,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "effort_levels", "args": [[{"type": "toggle"}]], "ok": "none high", "post": true,"from":{"source":"inputs","line":11,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": ["high", "none", "max", "ultra"]}]], "ok": "none high max", "post": true,"from":{"source":"inputs","line":12,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "effort_levels", "args": [[{"type": "budget_tokens"}]], "ok": null, "post": true,"from":{"source":"inputs","line":13,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "effort_levels", "args": [[{"type": "toggle"}, {"type": "effort", "values": []}]], "ok": "none high", "post": true,"from":{"source":"inputs","line":14,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://api.openai.com/v1", "m"], "ok": ["none", "high"], "post": true,"from":{"source":"inputs","line":15,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://other.api.openai.com/", "vendor/m@custom"], "ok": ["none", "high"], "post": true,"from":{"source":"inputs","line":16,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://api.openai.com", "empty"], "ok": [], "post": true,"from":{"source":"inputs","line":17,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://resale.example", "vendor/x"], "ok": ["high"], "post": true,"from":{"source":"inputs","line":18,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://unknown.example", "m"], "ok": null, "post": true,"from":{"source":"inputs","line":19,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "http://127.0.0.1:4000/v1", "m"], "ok": null, "post": true,"from":{"source":"inputs","line":20,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://API.OPENAI.COM:443/v1", "m"], "ok": ["none", "high"], "post": true,"from":{"source":"inputs","line":21,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean_efforts", "args": [{"a": {"m": "low high", "empty": "", "bad": "ultra", "nonstring": 3}, "ignored": []}], "ok": {"a": {"m": "low high", "empty": ""}}, "post": true,"from":{"source":"inputs","line":22,"file":"rust/modelmetadata-rs/parity-inputs.jsonl"}}
+{"fn": "clean", "args": [0.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [1.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [-1.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [""], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": ["a"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [100000000.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [100000001.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [99999999.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [2.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": ["aa"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [-2.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [5e-324], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [-5e-324], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [100000000.00000001], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [99999999.99999999], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [1.0000000000000002], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [0.9999999999999999], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": ["é"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [-0.9999999999999999], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [-1.0000000000000002], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": ["xx"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [0.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [1.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [-1.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [""], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": ["a"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [100000000.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [100000001.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [99999999.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [2.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": ["aa"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [-2.0], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [5e-324], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [-5e-324], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [100000000.00000001], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [99999999.99999999], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [1.0000000000000002], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [0.9999999999999999], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": ["é"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [-0.9999999999999999], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "effort_levels", "args": [-1.0000000000000002], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [0.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [1.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [-1.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [""], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": ["a"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [100000000.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [100000001.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [99999999.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [2.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": ["aa"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [-2.0], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [5e-324], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [-5e-324], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [100000000.00000001], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [99999999.99999999], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [1.0000000000000002], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [0.9999999999999999], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": ["é"], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [-0.9999999999999999], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [-1.0000000000000002], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean_efforts", "args": [["a"]], "ok": {}, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[], true, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 0.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 1.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -1.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "", "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "a", "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], true, "t"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 100000000.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 100000001.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 99999999.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {}], true, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 2.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "aa", "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], true, "ta"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -2.0, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 5e-324, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -5e-324, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 100000000.00000001, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 99999999.99999999, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 1.0000000000000002, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 0.9999999999999999, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "é", "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], true, "é"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -0.9999999999999999, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -1.0000000000000002, "tab\tseparated"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[], {}, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 0.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 1.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -1.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "", "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "a", "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], {}, ""], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], {}, "."], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 100000000.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 100000001.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 99999999.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {}], {}, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 2.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "aa", "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], {}, "./"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -2.0, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 5e-324, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -5e-324, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 100000000.00000001, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 99999999.99999999, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 1.0000000000000002, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], 0.9999999999999999, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], "é", "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], {}, "é"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -0.9999999999999999, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], -1.0000000000000002, "./x/**/*.json"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[], {}, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}], {}, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 0.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 1.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], -1.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], "", "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], "a", "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], {}, ""], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], {}, "a"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 100000000.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 100000001.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 99999999.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 2.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], "aa", "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], {}, "ab"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], -2.0, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 5e-324, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], -5e-324, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 100000000.00000001, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 99999999.99999999, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 1.0000000000000002, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], 0.9999999999999999, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], "é", "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], {}, "é"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], -0.9999999999999999, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "efforts", "args": [[{}, {"a": {"a.b": "ünïcödé"}}], -1.0000000000000002, "aba:b:c"], "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "clean", "args": [{"input_modalities": []}], "ok": {}, "post": true,"from":{"source":"search"}}
+{"fn": "clean_efforts", "args": [{"a": {"a": {"b": "c"}}}], "ok": {"a": {}}, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [["high", "none", "max", "ultra"]], "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "efforts", "args": [[{}], "http://127.0.0.1:4000/v1", "m"], "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": []}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "clean_efforts", "args": [{"extra": {"extra": {"keep": "v1"}}}], "ok": {"extra": {}}, "post": true,"from":{"source":"search"}}
+{"fn": "clean", "args": [{"context_window": 1.0, "input_modalities": []}], "ok": {}, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": ["high"]}]], "ok": "high", "post": true,"from":{"source":"search"}}
+{"fn": "clean", "args": [{"context_window": 1.0, "input_modalities": ["", ""]}], "ok": {}, "post": true,"from":{"source":"search"}}
+{"fn": "clean", "args": [{"context_window": 0.0, "input_modalities": ["text", ""]}], "ok": {}, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort"}, {"type": "effort", "values": []}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "clean", "args": [{"context_window": true, "max_output_tokens": 0, "reasoning": false}], "ok": {"reasoning": false}, "post": true,"from":{"source":"search"}}
+{"fn": "clean", "args": [{"context_window": true, "max_output_tokens": 2, "reasoning": false}], "ok": {"max_output_tokens": 2, "reasoning": false}, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "none", "values": ["high", "none", "max", "ultra"]}]], "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "clean", "args": [{"context_window": true, "max_output_tokens": -2, "reasoning": false}], "ok": {"reasoning": false}, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": ["none", "none", "max", "ultra"]}]], "ok": "none max", "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": ["ultra", "max", "none", "high"]}]], "ok": "none high max", "post": true,"from":{"source":"search"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://resale.example", ""], "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://unknown.example", ""], "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "http://127.0.0.1:4000/v1", ""], "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": [], "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": ["a", 1], "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"input": ["text"]}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"input": ["text"]}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"input": ["text"]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"input": ["audio"]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"input": ["image", "text"]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"input": ["text"]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"input": ["audio"]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"input": ["image", "text"]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"input": ["text"]}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"input": ["text"]}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": []}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": ""}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": []}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "low", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "low high"}, "b": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "low", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"a": {"m": "low high"}, "api.openai.com": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "high", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"api.openai.com": {"m": "low high"}, "b": {"m": "none high"}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"input": ["text"]}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"input": ["text"]}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1200, "max_output_tokens": 300, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"input": ["text"]}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 500, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"input": ["audio"]}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": []}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": []}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"context": 2000, "output": 400}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": [{"type": "effort", "values": ["high", "low"]}]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": [{"type": "effort", "values": ["high", "low"]}]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["text"], "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": [{"type": "effort", "values": ["high", "low"]}]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}], "ok": {"m": {"context_window": 1500, "max_output_tokens": 400, "input_modalities": ["text"], "reasoning": false}, "other/x": {"context_window": 1200, "max_output_tokens": 300, "input_modalities": ["image"], "reasoning": true}, "vendor/m": {"context_window": 1000, "max_output_tokens": 300, "input_modalities": ["audio"], "reasoning": true}, "vendor/x": {"context_window": 1000, "max_output_tokens": 200, "reasoning": true}, "x": {"context_window": 1000, "max_output_tokens": 200, "input_modalities": ["image"], "reasoning": true}}, "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": []}, {"type": "effort"}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "effort_levels", "args": [[{"type": "effort"}, {"type": "effort", "values": []}, {"type": "effort", "values": []}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": ["a", 1], "b": {"api": "https://api.openai.com/v2", "models": {"context": 1200, "output": 300}}}], "ok": {}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": ["a", 1], "b": {"api": "https://api.openai.com/v2", "models": {"context": 1500, "output": 500}}}], "ok": {}, "post": true,"from":{"source":"search"}}
+{"fn": "build_efforts", "args": [{"a": {"input": ["image", "text"]}, "b": {"api": "https://api.openai.com/v2", "models": {"type": "toggle"}}}], "ok": {}, "post": true,"from":{"source":"search"}}

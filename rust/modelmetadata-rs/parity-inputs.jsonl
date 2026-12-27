@@ -1,0 +1,22 @@
+{"fn": "build", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}]}
+{"fn": "build_efforts", "args": [{"a": {"api": "https://api.openai.com/v1", "models": {"m": {"limit": {"context": 2000, "output": 400}, "modalities": {"input": ["image", "text"]}, "reasoning": true, "reasoning_options": [{"type": "effort", "values": ["high", "low"]}]}, "vendor/m": {"limit": {"context": 1000, "output": 300}, "modalities": {"input": ["audio"]}, "reasoning": true, "reasoning_options": null}, "vendor/x": {"limit": {"context": 1000, "output": 200}, "modalities": {"input": ["text"]}, "reasoning": true, "reasoning_options": null}}}, "b": {"api": "https://api.openai.com/v2", "models": {"m": {"limit": {"context": 1500, "output": 500}, "modalities": {"input": ["text"]}, "reasoning": false, "reasoning_options": [{"type": "toggle"}]}, "other/x": {"limit": {"context": 1200, "output": 300}, "modalities": {"input": ["image"]}, "reasoning": true, "reasoning_options": null}}}}]}
+{"fn": "clean", "args": [null]}
+{"fn": "clean", "args": [{}]}
+{"fn": "clean", "args": [{"context_window": true, "max_output_tokens": 100000001, "reasoning": false}]}
+{"fn": "clean", "args": [{"context_window": 1, "max_output_tokens": 100000000, "input_modalities": ["text", "image", "text"], "reasoning": true}]}
+{"fn": "clean", "args": [{"context_window": 1.0, "input_modalities": ["text", ""]}]}
+{"fn": "clean", "args": [{"input_modalities": ["文字", "😀", "a", "文字"]}]}
+{"fn": "effort_levels", "args": [null]}
+{"fn": "effort_levels", "args": [[]]}
+{"fn": "effort_levels", "args": [[{"type": "toggle"}]]}
+{"fn": "effort_levels", "args": [[{"type": "effort", "values": ["high", "none", "max", "ultra"]}]]}
+{"fn": "effort_levels", "args": [[{"type": "budget_tokens"}]]}
+{"fn": "effort_levels", "args": [[{"type": "toggle"}, {"type": "effort", "values": []}]]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://api.openai.com/v1", "m"]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://other.api.openai.com/", "vendor/m@custom"]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://api.openai.com", "empty"]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://resale.example", "vendor/x"]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://unknown.example", "m"]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "http://127.0.0.1:4000/v1", "m"]}
+{"fn": "efforts", "args": [[{"openai": {"m": "none high", "vendor/x": "low max", "empty": ""}, "resale.example": {"x": "high"}}], "https://API.OPENAI.COM:443/v1", "m"]}
+{"fn": "clean_efforts", "args": [{"a": {"m": "low high", "empty": "", "bad": "ultra", "nonstring": 3}, "ignored": []}]}

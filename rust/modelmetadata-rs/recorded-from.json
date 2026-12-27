@@ -1,0 +1,180 @@
+{
+  "unit": "src/freehand/modelmetadata.py",
+  "files": 1,
+  "fingerprint": "3fa3eff283335ac3",
+  "file_sha256": {
+    "src/freehand/modelmetadata.py": "866b7ec53f4e07d646343ad10335239dfc951221675cfd448c560528d6f5ad11"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 708,
+  "cases_hash": "71870ff2b31c9937",
+  "coverage": {
+    "lines": 130,
+    "reached": 118,
+    "files": [
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "lines": 130,
+        "reached": 118,
+        "missed": "153-157, 163-168, 172"
+      }
+    ]
+  },
+  "generated": 708,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 130,
+    "reached": 112,
+    "unreached": [
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 56,
+        "column": 42,
+        "condition": "name",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 56,
+        "column": 16,
+        "condition": "isinstance(name, str)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 63,
+        "column": 12,
+        "condition": "bare",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 75,
+        "column": 65,
+        "condition": "\"reasoning\" in entry",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 76,
+        "column": 12,
+        "condition": "reasoning",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 101,
+        "column": 12,
+        "condition": "levels == {\"none\"}",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 110,
+        "column": 26,
+        "condition": "isinstance(name, str)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 112,
+        "column": 53,
+        "condition": "isinstance(service, str)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 123,
+        "column": 55,
+        "condition": "isinstance(api, str)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 127,
+        "column": 16,
+        "condition": "isinstance(model, str)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 156,
+        "column": 5,
+        "condition": "except (OSError, ValueError)",
+        "never": "run"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 167,
+        "column": 5,
+        "condition": "except (OSError, ValueError)",
+        "never": "run"
+      }
+    ],
+    "never_evaluated": [
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 155,
+        "column": 53,
+        "condition": "isinstance(data, dict)",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 165,
+        "column": 40,
+        "condition": "isinstance(data, dict)",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/modelmetadata.py",
+        "line": 166,
+        "column": 72,
+        "condition": "isinstance(models, dict)",
+        "never": "evaluated"
+      }
+    ],
+    "tried": 6000,
+    "kept": 57
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/modelmetadata-rs",
+      "--count",
+      "100",
+      "--inputs",
+      "rust/modelmetadata-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}
