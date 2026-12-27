@@ -153,12 +153,6 @@ fn body(p: Protocol, items: &[Value], process: bool) -> Value {
     };
     let mut wire = items.to_vec();
     if matches!(p, Protocol::Responses) {
-        wire.retain(|it| it["type"] != "reasoning" || provider::truth(&it["encrypted_content"]));
-        for it in &mut wire {
-            if let Some(o) = it.as_object_mut() {
-                o.remove("id");
-            }
-        }
         for it in &mut wire {
             if let (Some(role), Some(text)) = (it["role"].as_str(), it["content"].as_str()) {
                 let kind = if role == "assistant" {
@@ -169,7 +163,7 @@ fn body(p: Protocol, items: &[Value], process: bool) -> Value {
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        json!({"model":"offline-fixture","instructions":instructions,"input":wire,"tools":tool_spec(p,process),"parallel_tool_calls":true,"store":false,"stream":true})
+        crate::build_responses_request(json!({"model":"offline-fixture","prompt":instructions,"items":wire,"tools":tool_spec(p,process),"parallel_tool_calls":true,"stream":true,"cache_enabled":false})).expect("validated fixture request")
     } else if matches!(p, Protocol::Chat) {
         wire.insert(0, json!({"role":"system","content":instructions}));
         json!({"model":"offline-fixture","messages":wire,"tools":tool_spec(p,process),"stream":true,"stream_options":{"include_usage":true}})

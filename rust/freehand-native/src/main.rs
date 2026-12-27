@@ -24,6 +24,15 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let parsed = serde_json::from_slice(&raw)?;
             println!("{}", freehand_native::inspect_history(parsed)?);
         }
+        [arg] if arg == "build-responses-request" => {
+            let mut raw = Vec::new();
+            io::stdin().take(MAX + 1).read_to_end(&mut raw)?;
+            if raw.len() as u64 > MAX {
+                return Err("request exceeds 64 MB".into());
+            }
+            let spec = serde_json::from_slice(&raw)?;
+            println!("{}", freehand_native::build_responses_request(spec)?);
+        }
         [arg] if arg == "web-fixture" => {
             let running = freehand_native::start_fixture().await?;
             println!("{}", running.address);
@@ -122,7 +131,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

@@ -51,6 +51,19 @@ pub fn inspect_history(data: Value) -> Result<Value, String> {
     Ok(json!({"title":title,"items":items}))
 }
 
+/// Build a production-shaped Responses body without touching authentication, files or network.
+/// Account routes are supplied as an ordered list of pairs, not a credential store.
+pub fn build_responses_request(mut spec: Value) -> Result<Value, String> {
+    if let Some(routes) = spec.get("account_routes") {
+        let model = spec["model"].as_str().ok_or("model must be a string")?;
+        spec["model"] = json!(responses_request_rs::port::deployment_name(
+            model.to_owned(),
+            routes.clone()
+        )?);
+    }
+    responses_request_rs::port::build_response_request(spec)
+}
+
 fn token() -> io::Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(io::Error::other)?;
