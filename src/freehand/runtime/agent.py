@@ -343,11 +343,30 @@ def read_json(path: Path, default: Any) -> Any:
         return default
 
 
+def _native_atomic_write(path: Path, raw: bytes) -> bool:
+    # The copied runtime remains stdlib-only. Only the installed host package
+    # can use the optional bridge; the standalone task runtime keeps its original writer.
+    if __package__ != "freehand.runtime":
+        return False
+    try:
+        from importlib import import_module
+        storage = import_module("freehand.session_storage")
+    except ModuleNotFoundError as exc:
+        if exc.name != "freehand.session_storage":
+            raise
+        return False
+    if storage._write_native is None:
+        return False
+    storage.write_bytes(path, raw)
+    return True
+
+
 def write_json(path: Path, data: Any) -> bytes:
     raw = (json.dumps(data, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_bytes(raw)
-    _osutil.replace(tmp, path)
+    if not _native_atomic_write(path, raw):
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_bytes(raw)
+        _osutil.replace(tmp, path)
     return raw
 
 
@@ -1083,7 +1102,9 @@ class Agent:
         self.meta["transcript_sha"] = self.transcript_sha
         # An edited transcript becomes "last good" only once the API has accepted it; a crashed turn never does.
         if good and not self.edited_pending:
-            shutil.copyfile(self.h / "transcript.json", self.state_dir / "transcript.last_good.json")
+            last_good = self.state_dir / "transcript.last_good.json"
+            if not _native_atomic_write(last_good, raw):
+                shutil.copyfile(self.h / "transcript.json", last_good)
 
     def load_transcript_if_edited(self, when: str = "before the call") -> None:
         """Adopt an edited transcript.json and keep the current turn's unsaved output. An append-only image edit
