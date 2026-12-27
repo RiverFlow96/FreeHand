@@ -107,6 +107,29 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let result=freehand_native::accounts::AuthLab::initialize(std::path::Path::new(path),data).and_then(|lab|lab.metadata());
             match result{Ok(v)=>println!("{v}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
         }
+        [arg,path,total,cancel] if matches!(arg.as_str(),"auth-lab-login"|"auth-lab-revoke") => {
+            use freehand_native::{accounts::{AuthLab,oauth::{OAuthClient,LoginOptions}},provider::{Bounds,Failure}};
+            use std::io::Write;
+            let total=total.parse::<u64>()?;let cancel=cancel.parse::<u64>()?;
+            if total==0||total>120_000{return Err("Invalid fixture deadline".into());}
+            let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
+            if raw.len()>1_000_000{return Err("OAuth fixture exceeds 1 MB".into());}
+            let spec:serde_json::Value=serde_json::from_slice(&raw)?;
+            let bounds=Bounds{total:std::time::Duration::from_millis(total),idle:std::time::Duration::from_millis(total.min(5000))};
+            let (tx,rx)=tokio::sync::watch::channel(false);
+            if cancel!=0{let tx=tx.clone();tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=tx.send(true);});}
+            let result=async{
+                let conf=|message:&str|Failure{kind:"Configuration",message:message.to_owned(),status:None,code:None,retry_after:None};
+                let lab=AuthLab::open(std::path::Path::new(path))?;
+                let peer=OAuthClient::local_test(spec["base"].as_str().ok_or_else(||conf("missing base"))?,spec["origin"].as_str().ok_or_else(||conf("missing origin"))?,spec["ca_pem"].as_str().ok_or_else(||conf("missing CA"))?.as_bytes(),bounds.idle)?;
+                if arg=="auth-lab-login" {
+                    let port=spec["port"].as_u64().unwrap_or(1455);if port>65535{return Err(conf("invalid callback port"));}
+                    lab.authorize(&peer,LoginOptions{subject:spec["subject"].as_str().map(str::to_owned),new_account:spec["new_account"].as_bool().unwrap_or(false),keep_active:spec["keep_active"].as_bool().unwrap_or(false),port:port as u16},bounds,rx,|url|{println!("{}",serde_json::json!({"authorization_url":url}));let _=io::stdout().flush();}).await
+                }else{lab.revoke(&peer,spec["subject"].as_str(),bounds,rx).await}
+            }.await;
+            drop(tx);
+            match result{Ok(v)=>println!("{v}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
+        }
         [arg,path,idle,total,cancel] if arg == "auth-lab-call" => {
             use freehand_native::{accounts::{AuthLab,Kind,RefreshClient,Route},provider::{Bounds,Failure},transport::{ApprovedHttpsEndpoint,Credential,HttpsTransport}};
             let idle=idle.parse::<u64>()?;let total=total.parse::<u64>()?;let cancel=cancel.parse::<u64>()?;
@@ -223,7 +246,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

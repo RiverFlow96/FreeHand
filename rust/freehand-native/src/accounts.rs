@@ -22,6 +22,9 @@ use std::{
 use tokio::{sync::watch, time::Instant};
 use zeroize::Zeroizing;
 
+#[path = "oauth.rs"]
+pub mod oauth;
+
 const OFFICIAL: &str = "https://api.openai.com/v1";
 const MARKER: &str = "freehand-native-auth-fixture-v1";
 const MAX: usize = 1_000_000;
@@ -533,59 +536,7 @@ impl AuthLab {
                 return Err(e);
             }
         };
-        let mut updated = a.clone();
-        let access = token["access_token"]
-            .as_str()
-            .filter(|s| synthetic(s))
-            .ok_or(error(
-                "AuthError",
-                "fixture token response missing or invalid access token",
-            ))?;
-        let rotated = token["refresh_token"]
-            .as_str()
-            .filter(|s| synthetic(s))
-            .ok_or(error(
-                "AuthError",
-                "fixture token response missing or invalid refresh token",
-            ))?;
-        let expires = token["expires_in"]
-            .as_f64()
-            .or_else(|| token["expires_in"].as_str()?.parse::<f64>().ok())
-            .filter(|v| v.is_finite() && *v > 0.0)
-            .ok_or(error(
-                "AuthError",
-                "fixture token response has invalid expiry",
-            ))?;
-        if token
-            .get("token_type")
-            .is_some_and(|v| !v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("bearer")))
-        {
-            return Err(error("AuthError", "fixture token type unsupported"));
-        }
-        let meta=auth_policy_rs::port::token_metadata(json!({"scope":token["scope"].as_str().unwrap_or(""),"old_scopes":a.get("scopes").cloned().unwrap_or(json!([])),
-            "expires_in":expires,"now":clock()})).map_err(|_|error("AuthError","invalid fixture token metadata"))?;
-        for k in ["scopes", "plan_usage", "expires_at"] {
-            updated[k] = meta[k].clone();
-        }
-        updated["access_token"] = json!(access);
-        updated["refresh_token"] = json!(rotated);
-        updated["token_type"] = json!("Bearer");
-        if truth(&token["id_token"]) {
-            let id = token["id_token"]
-                .as_str()
-                .filter(|s| synthetic(s))
-                .ok_or(error(
-                    "AuthError",
-                    "fixture token response has invalid ID token",
-                ))?;
-            updated["id_token"] = json!(id);
-        }
-        let saved_at = time::OffsetDateTime::now_utc()
-            .format(time::macros::format_description!(
-                "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
-            ))
-            .map_err(|_| error("AuthError", "fixture token timestamp unavailable"))?;
-        updated["saved_at"] = json!(saved_at);
+        let updated = apply_token(a, &token)?;
         data["accounts"][&subject] = updated;
         self.save(&data)?;
         let a = &data["accounts"][&subject];
@@ -596,6 +547,63 @@ impl AuthLab {
         }
         Self::reuse(&subject, a, true)
     }
+}
+
+fn apply_token(a: &Value, token: &Value) -> Result<Value> {
+    let mut updated = a.clone();
+    let access = token["access_token"]
+        .as_str()
+        .filter(|s| synthetic(s))
+        .ok_or(error(
+            "AuthError",
+            "fixture token response missing or invalid access token",
+        ))?;
+    let rotated = token["refresh_token"]
+        .as_str()
+        .filter(|s| synthetic(s))
+        .ok_or(error(
+            "AuthError",
+            "fixture token response missing or invalid refresh token",
+        ))?;
+    let expires = token["expires_in"]
+        .as_f64()
+        .or_else(|| token["expires_in"].as_str()?.parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .ok_or(error(
+            "AuthError",
+            "fixture token response has invalid expiry",
+        ))?;
+    if token
+        .get("token_type")
+        .is_some_and(|v| !v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("bearer")))
+    {
+        return Err(error("AuthError", "fixture token type unsupported"));
+    }
+    let meta=auth_policy_rs::port::token_metadata(json!({"scope":token["scope"].as_str().unwrap_or(""),"old_scopes":a.get("scopes").cloned().unwrap_or(json!([])),
+            "expires_in":expires,"now":clock()})).map_err(|_|error("AuthError","invalid fixture token metadata"))?;
+    for k in ["scopes", "plan_usage", "expires_at"] {
+        updated[k] = meta[k].clone();
+    }
+    updated["access_token"] = json!(access);
+    updated["refresh_token"] = json!(rotated);
+    updated["token_type"] = json!("Bearer");
+    if truth(&token["id_token"]) {
+        let id = token["id_token"]
+            .as_str()
+            .filter(|s| synthetic(s))
+            .ok_or(error(
+                "AuthError",
+                "fixture token response has invalid ID token",
+            ))?;
+        updated["id_token"] = json!(id);
+    }
+    let saved_at = time::OffsetDateTime::now_utc()
+        .format(time::macros::format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
+        ))
+        .map_err(|_| error("AuthError", "fixture token timestamp unavailable"))?;
+    updated["saved_at"] = json!(saved_at);
+    Ok(updated)
 }
 
 pub struct RefreshClient {
