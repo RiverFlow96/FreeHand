@@ -1,21 +1,22 @@
 # Port map: FreeHand
 
-2 of 6 units have a Rust port; no original changed since it was recorded.
+3 of 7 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 2 of 6 units | `███████░░░░░░░░░░░░░` 33% |
-| Recorded | 2 of 2 ports | `████████████████████` 100% |
-| Matching the original | 2 of 2 ports | `████████████████████` 100% |
-| Gate passed | 2 of 2 ports | `████████████████████` 100% |
-| Switched on | 2 of 2 ports | `████████████████████` 100% |
+| Ported | 3 of 7 units | `█████████░░░░░░░░░░░` 43% |
+| Recorded | 3 of 3 ports | `████████████████████` 100% |
+| Matching the original | 3 of 3 ports | `████████████████████` 100% |
+| Gate passed | 3 of 3 ports | `████████████████████` 100% |
+| Switched on | 3 of 3 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitpaths.py` (gate passed): measure the speedup with `rust-anything report rust/gitpaths-rs`. 1 more port has a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 2 more ports have a next step in the table below.
 
 ## Ports
 
 | Unit | Crate | Status | Cases | Last diff | Last gate | Next step |
 | --- | --- | --- | ---: | ---: | --- | --- |
+| [`src/freehand/gitgraph_records.py`](../src/freehand/gitgraph_records.py) | [`rust/gitgraph-records-rs`](../rust/gitgraph-records-rs) | gate passed, switched on | 423 | 423/423 | passed | measure the speedup with `rust-anything report rust/gitgraph-records-rs` |
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed, switched on | 156 | 156/156 | passed | measure the speedup with `rust-anything report rust/gitpaths-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed, switched on | 708 | 708/708 | passed | measure the speedup with `rust-anything report rust/modelmetadata-rs` |
 
@@ -31,6 +32,22 @@ In the order `analyze` suggests.
 | [`src/freehand/integrations/`](../src/freehand/integrations/) | caution | 199 | 1 | 66 |
 
 ## Port details
+
+### `src/freehand/gitgraph_records.py` in `rust/gitgraph-records-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/gitgraph-records-rs`
+- **Source:** [`src/freehand/gitgraph_records.py`](../src/freehand/gitgraph_records.py)
+- **Crate:** [`rust/gitgraph-records-rs`](../rust/gitgraph-records-rs), Python (`pyo3`): [`src/port.rs`](../rust/gitgraph-records-rs/src/port.rs), [`cases.jsonl`](../rust/gitgraph-records-rs/cases.jsonl), [`rust-anything.json`](../rust/gitgraph-records-rs/rust-anything.json)
+- **Recording:** 423 cases, 82.5 KB
+- **Original:** unchanged
+- **Last diff:** 423/423 cases match, 2026-12-27
+- **Last gate:** passed, 423/423 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `parse_ref_record`, `parse_commit_records`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 423/423 cases match
 
 ### `src/freehand/gitpaths.py` in `rust/gitpaths-rs`
 
