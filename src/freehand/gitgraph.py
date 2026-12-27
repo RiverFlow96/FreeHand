@@ -10,6 +10,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from freehand import gitgraph_records
 from freehand.workbench import GIT, READ_ONLY, WorkbenchError, require
 
 MAX_BYTES = 4 * 1024 * 1024
@@ -69,9 +70,9 @@ def state(root: Path, scope: str) -> tuple[dict, list[dict], str, bool]:
     for line in raw.split("\n"):
         if not line:
             continue
-        fields = line.split("\t")
-        require(len(fields) == 6, "Invalid Git ref data.", 409)
-        oid, kind, peeled, peeled_kind, name, symref = fields
+        parsed = gitgraph_records.parse_ref_record(line)
+        require("error" not in parsed, parsed.get("error", ""), 409)
+        oid, kind, peeled, peeled_kind, name, symref = parsed["fields"]
         if symref:
             continue
         if kind == "tag":
@@ -126,15 +127,9 @@ def graph(root: Path, query: dict) -> dict:
         raw = read(root, "log", "--no-color", "--no-notes", "--no-decorate", "--topo-order",
                    f"--max-count={limit + 1}", "-z", "--format=%H%x00%P%x00%ct%x00%an%x00%s", "--stdin", "--",
                    stdin=stdin)
-        fields = raw.split("\0")
-        require(fields[-1] == "" and (len(fields) - 1) % 5 == 0, "Invalid Git history records.", 409)
-        for i in range(0, len(fields) - 1, 5):
-            oid, parents, stamp, author, subject = fields[i:i + 5]
-            parent_ids = parents.split()
-            require(OID.fullmatch(oid) and all(OID.fullmatch(p) for p in parent_ids)
-                    and re.fullmatch(r"-?\d{1,20}", stamp), "Invalid Git commit data.", 409)
-            commits.append({"oid": oid, "parents": parent_ids, "time": int(stamp),
-                            "author": author[:500], "subject": subject[:2000]})
+        parsed = gitgraph_records.parse_commit_records(raw)
+        require("error" not in parsed, parsed.get("error", ""), 409)
+        commits = parsed["commits"]
     if state(root, scope)[2] != snapshot:
         raise WorkbenchError("History changed. Refresh the graph.", 409, code="graph_stale")
     has_more = len(commits) > limit
