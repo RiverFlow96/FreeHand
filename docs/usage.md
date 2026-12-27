@@ -448,6 +448,12 @@ Headless runs and ACP clients do not receive this tool.
 
 ### Local images in an edited transcript
 
+In the desktop and web conversation, images explicitly added by the model while it works appear as inline previews,
+even with the work details collapsed. Click or focus and press Enter to open the existing zoomable viewer. Local
+and embedded raster images are stored in the session's content-addressed image snapshots, so changing the original
+file does not update an earlier preview. The previews use the existing transcript edit events and do not send an
+additional model request. Remote image URLs are not fetched by this display.
+
 An explicit image attachment in a user message can point to a local image, for example a `file:///tmp/shot.png`
 URL or a path relative to the session's working directory. Freehand reads only regular PNG, JPEG, GIF or WebP
 files under the working directory, the session's `images` folder or the system temporary directories. The limit
