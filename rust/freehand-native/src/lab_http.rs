@@ -1,0 +1,276 @@
+//! HTTP adapter for the explicitly writable offline laboratory.
+use super::*;
+use axum::body::to_bytes;
+const MAX_BODY: usize = 1_000_000;
+type Shared = Arc<std::sync::Mutex<lab::Lab>>;
+async fn run<T: Send + 'static>(
+    lab: Shared,
+    f: impl FnOnce(&mut lab::Lab) -> io::Result<T> + Send + 'static,
+) -> Result<T, Response> {
+    match tokio::task::spawn_blocking(move || {
+        f(&mut *lab
+            .lock()
+            .map_err(|_| io::Error::other("lab lock poisoned"))?)
+    })
+    .await
+    {
+        Ok(Ok(v)) => Ok(v),
+        Ok(Err(e)) if e.kind() == io::ErrorKind::WouldBlock => Err(error(
+            StatusCode::CONFLICT,
+            "Another process holds the session lock.",
+            "refused",
+        )),
+        Ok(Err(e)) => Err(snapshot_error(e)),
+        Err(_) => Err(error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Lab operation failed.",
+            "error",
+        )),
+    }
+}
+macro_rules! result {
+    ($e:expr) => {
+        match $e {
+            Ok(v) => v,
+            Err(e) => return e,
+        }
+    };
+}
+fn attach_ticket(f: &Fixture, id: &str, mut page: Value) -> Response {
+    match f.issue(&format!("/api/sessions/{id}/")) {
+        Ok(ticket) => {
+            page["asset_ticket"] = json!(ticket);
+            page["asset_ticket_expires_in"] = json!(TICKET_TTL.as_secs());
+            ok(page)
+        }
+        Err(_) => error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Temporary ticket limit reached.",
+            "ticket_limit",
+        ),
+    }
+}
+pub(super) async fn handle(
+    f: Arc<Fixture>,
+    method: Method,
+    path: &str,
+    headers: HeaderMap,
+    query: HashMap<String, String>,
+    body: Body,
+) -> Response {
+    let lab = f.lab.as_ref().unwrap().clone();
+    if method == Method::POST {
+        if !f.bearer(&headers)
+            || headers
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.split(';').next())
+                .map(str::trim)
+                != Some("application/json")
+        {
+            return error(
+                StatusCode::FORBIDDEN,
+                "Bearer and JSON content type required.",
+                "forbidden",
+            );
+        }
+        let bytes = match to_bytes(body, MAX_BODY).await {
+            Ok(v) => v,
+            Err(_) => {
+                return error(
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    "Lab request too large.",
+                    "error",
+                );
+            }
+        };
+        let data: Value = match serde_json::from_slice(&bytes) {
+            Ok(v) if Value::is_object(&v) => v,
+            _ => return error(StatusCode::BAD_REQUEST, "Invalid JSON object.", "error"),
+        };
+        if path == "/api/sessions" {
+            if data
+                .get("cwd")
+                .is_some_and(|v| !v.is_null() && v.as_str() != Some(""))
+                || data.get("worktree").is_some_and(|v| !v.is_null())
+            {
+                return error(
+                    StatusCode::NOT_IMPLEMENTED,
+                    "The native lab cannot create real workspaces.",
+                    "not_implemented",
+                );
+            }
+            return ok(json!({"id":result!(run(lab,|l|l.create()).await)}));
+        }
+        if path == "/api/workbench/state" {
+            return ok(result!(run(lab, move |l| l.save_ui(&data)).await));
+        }
+        if let Some(id) = path
+            .strip_prefix("/api/sessions/")
+            .and_then(|p| p.strip_suffix("/message"))
+            && sessions::valid_id(id)
+        {
+            let Some(text) = data["text"].as_str().map(str::to_owned) else {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "A text message is required.",
+                    "error",
+                );
+            };
+            if ["images", "pictures", "files"].iter().any(|k| {
+                data.get(k)
+                    .is_some_and(|v| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty()))
+            }) || data
+                .get("mode")
+                .is_some_and(|v| !matches!(v.as_str(), Some("steer" | "queue")))
+            {
+                return error(
+                    StatusCode::NOT_IMPLEMENTED,
+                    "The native lab accepts text-only turns.",
+                    "not_implemented",
+                );
+            }
+            let id = id.to_owned();
+            result!(run(lab, move |l| l.submit(&id, &text)).await);
+            return ok(json!({"result":"started"}));
+        }
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "Not implemented in writable offline lab.",
+            "not_implemented",
+        );
+    }
+    if method != Method::GET {
+        return error(
+            StatusCode::METHOD_NOT_ALLOWED,
+            "Method not supported.",
+            "error",
+        );
+    }
+    match path {
+        "/api/ping" => ok(
+            json!({"build":"native-lab","version":version(),"busy":false,"pid":std::process::id()}),
+        ),
+        "/api/state" => ok(result!(run(lab, move |l| l.overview(&query)).await)),
+        "/api/models" => ok(
+            json!({"models":["offline-fixture"],"current":"offline-fixture","models_scope":"offline-snapshot","efforts":{"offline-fixture":[]}}),
+        ),
+        "/api/commands" => ok(json!({"commands":[]})),
+        "/api/workbench/bootstrap.js" => {
+            let ui = result!(run(lab, |l| l.ui()).await);
+            let safe = ui
+                .to_string()
+                .replace('<', "\\u003c")
+                .replace('\u{2028}', "\\u2028")
+                .replace('\u{2029}', "\\u2029");
+            response(
+                StatusCode::OK,
+                "text/javascript; charset=utf-8",
+                format!("window.freehandSavedState={safe};"),
+            )
+        }
+        "/api/ticket" => {
+            if !f.bearer(&headers) {
+                return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
+            }
+            let scope = query.get("scope").cloned().unwrap_or_default();
+            let check_scope = scope.clone();
+            let valid = if check_scope == "/api/workbench/bootstrap.js" {
+                true
+            } else {
+                if let Some(id) = check_scope
+                    .strip_prefix("/api/sessions/")
+                    .and_then(|p| p.strip_suffix('/'))
+                    .filter(|id| sessions::valid_id(id))
+                    .map(str::to_owned)
+                {
+                    result!(run(lab, move |l| Ok(l.snapshot()?.contains(&id))).await)
+                } else {
+                    false
+                }
+            };
+            if !valid {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "That scope cannot receive a ticket.",
+                    "error",
+                );
+            }
+            match f.issue(&scope) {
+                Ok(ticket) => ok(json!({"ticket":ticket,"expires_in":TICKET_TTL.as_secs()})),
+                Err(_) => error(
+                    StatusCode::TOO_MANY_REQUESTS,
+                    "Temporary ticket limit reached.",
+                    "ticket_limit",
+                ),
+            }
+        }
+        _ => {
+            if let Some(rest) = path.strip_prefix("/api/sessions/") {
+                let parts: Vec<_> = rest.split('/').collect();
+                let id = parts[0].to_owned();
+                if !sessions::valid_id(&id) {
+                    return error(StatusCode::NOT_FOUND, "No such session.", "error");
+                }
+                match parts.as_slice() {
+                    [_] => {
+                        let mode = query.get("history").cloned().unwrap_or_default();
+                        let before = query.get("before").cloned().unwrap_or_default();
+                        if (mode == "sent" || !before.is_empty()) && !valid_cursor(&before) {
+                            return error(
+                                StatusCode::BAD_REQUEST,
+                                "Invalid history cursor.",
+                                "error",
+                            );
+                        }
+                        let paginate = !before.is_empty() || mode == "sent";
+                        let sid = id.clone();
+                        let data =
+                            result!(run(lab, move |l| l.history(&sid, &mode, &before)).await);
+                        if paginate {
+                            return ok(data);
+                        }
+                        return attach_ticket(&f, &id, data);
+                    }
+                    [_, "events"] => {
+                        let after = headers
+                            .get("last-event-id")
+                            .and_then(|v| v.to_str().ok())
+                            .or_else(|| query.get("after").map(String::as_str))
+                            .and_then(|v| v.parse::<u64>().ok());
+                        let (hello, replay, rx) =
+                            result!(run(lab, move |l| l.subscribe(&id, after)).await);
+                        let initial = futures_util::stream::iter(
+                            std::iter::once(hello).chain(replay).map(to_event),
+                        );
+                        let live = futures_util::stream::unfold(rx, |mut rx| async move {
+                            rx.recv().await.ok().map(|event| (to_event(event), rx))
+                        });
+                        let mut closing = f.closing.clone();
+                        let stream = initial.chain(live).take_until(async move {
+                            let _ = closing.wait_for(|stop| *stop).await;
+                        });
+                        return Sse::new(stream)
+                            .keep_alive(
+                                KeepAlive::new()
+                                    .interval(Duration::from_secs(15))
+                                    .text("fixture"),
+                            )
+                            .into_response();
+                    }
+                    [_, "changes"] => return ok(json!({"files":[],"commit":null,"to":null})),
+                    _ => {}
+                }
+            }
+            error(
+                StatusCode::NOT_IMPLEMENTED,
+                "Not implemented in writable offline lab.",
+                "not_implemented",
+            )
+        }
+    }
+}
+fn to_event(event: Value) -> Result<Event, Infallible> {
+    let seq = event["seq"].as_u64().unwrap_or(0);
+    Ok(Event::default().id(seq.to_string()).data(event.to_string()))
+}

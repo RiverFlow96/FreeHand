@@ -27,6 +27,8 @@ use tokio::{
 };
 include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 
+pub mod lab;
+mod lab_http;
 pub mod sessions;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SESSION: &str = "native-fixture";
@@ -60,6 +62,7 @@ struct Fixture {
     tickets: std::sync::Mutex<HashMap<String, (String, Instant)>>,
     history: Value,
     store: Option<Arc<sessions::Sessions>>,
+    lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
     closing: watch::Receiver<bool>,
 }
 
@@ -195,6 +198,7 @@ async fn handle(
     uri: Uri,
     headers: HeaderMap,
     Query(query): Query<HashMap<String, String>>,
+    request: axum::extract::Request,
 ) -> Response {
     let path = uri.path();
     if !f.own_host(&headers) {
@@ -250,6 +254,9 @@ async fn handle(
             "Open Freehand with the address printed at startup.",
             "forbidden",
         );
+    }
+    if f.lab.is_some() {
+        return lab_http::handle(f, method, path, headers, query, request.into_body()).await;
     }
     if method != Method::GET {
         return error(
@@ -467,16 +474,25 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
-    start(None).await
+    start(None, None).await
 }
 /// Serve an explicitly selected snapshot directory, never the user's default store.
 pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(Some(Arc::new(store))).await
+    start(Some(Arc::new(store)), None).await
 }
-async fn start(store: Option<Arc<sessions::Sessions>>) -> io::Result<NativeServer> {
+pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
+    let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
+        .await
+        .map_err(io::Error::other)??;
+    start(None, Some(Arc::new(std::sync::Mutex::new(lab)))).await
+}
+async fn start(
+    store: Option<Arc<sessions::Sessions>>,
+    lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
+) -> io::Result<NativeServer> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
     let token = token()?;
@@ -491,6 +507,7 @@ async fn start(store: Option<Arc<sessions::Sessions>>) -> io::Result<NativeServe
         tickets: Default::default(),
         history,
         store,
+        lab,
         closing,
     });
     let app = Router::new().fallback(handle).with_state(fixture);
@@ -522,6 +539,7 @@ mod tests {
             tickets: Default::default(),
             history: json!({}),
             store: None,
+            lab: None,
             closing,
         };
         let session = fixture.issue("/api/sessions/native-fixture/").unwrap();

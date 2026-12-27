@@ -172,6 +172,9 @@ pub struct Sessions {
 impl Sessions {
     pub fn open(path: &Path) -> io::Result<Self> {
         let root = Dir::open_ambient_dir(path, ambient_authority())?;
+        Self::from_dir(root)
+    }
+    pub(crate) fn from_dir(root: Dir) -> io::Result<Self> {
         let mut rows = Vec::new();
         for (index, entry) in root.entries()?.enumerate() {
             if index >= MAX_SESSIONS {
