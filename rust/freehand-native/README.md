@@ -78,3 +78,51 @@ the snapshot was not modified.
 
 This differential suite checks the native results against the original
 Python reader, including seeded multi-turn rewind cases and pagination.
+
+## Writable offline laboratory (checkpoint 8)
+
+The new web-lab command uses a **dedicated empty directory** (or one
+previously initialized by this mode). It refuses a nonempty, unmarked
+directory and competing lab processes. It is different from both the
+read-only web-sessions command and the synthetic web-fixture command.
+
+    rust/freehand-native/target/debug/freehand-native web-lab /path/to/new-native-lab
+
+The server binds only loopback and prints a process-scoped token URL. The
+same embedded Workbench frontend can list/create lab sessions and submit
+text-only turns over the original API shapes. A deterministic local echo
+fixture generates responses, never contacts a provider, and counts zero
+model calls. The service writes the original session.json, messages.json,
+config.json, transcript.json, log/journal.jsonl and .state metadata and
+last-good transcript formats inside the lab. It never writes the normal
+Freehand data store. The configuration explicitly identifies the offline
+fixture and is not intended to run with real providers.
+
+The native writer holds a lab-wide owner lock and per-session file lock.
+On Linux the latter inter-operates with the original Python flock.
+An fsynced redo record precedes each turn; append recovery validates the
+original journal prefix and hash, writes only the remaining suffix after
+a partial append, atomically installs the per-file JSON/last-good data,
+then removes the redo. Recovery refuses conflicting external writes.
+A corrupted/missing transcript can be repaired from its verified last-good
+copy; a valid external edit is refused rather than silently replaced.
+Sequence cursors survive a restart, with bounded in-process SSE replay
+and a replacement history snapshot when the cursor is stale. The retained
+journal allows the original Python history reader to read the lab turns.
+Draft UI state is isolated from production workbench.sqlite3; it patches
+dictionary keys and ignores same-client stale revisions.
+
+This is a **laboratory prototype**, not a fully migrated runtime: no
+actual agent/model requests, live tool execution, file edits, shell,
+attachments, conversation steering during a running turn, cancellation,
+undo, production draft-return receipts, or real account/quota work.
+Linux only was tested. Windows lock compatibility with Python is not
+claimed. Browser/Tauri window verification remains blocked by the cloud
+environment; only independent CLI/HTTP/SSE tests were run. Crash tests
+simulate partial and already-applied redo; no power-loss or filesystem
+hardware claims. Explicit lab session mutations are never enabled in the
+snapshot or fixture modes. There is no network-retry idempotency key yet.
+
+    cargo test --locked --manifest-path rust/freehand-native/Cargo.toml
+    cargo clippy --locked --manifest-path rust/freehand-native/Cargo.toml -- -D warnings
+    RUST_ANYTHING_MODE=old .venv/bin/python rust/freehand-native/tests/lab_contract.py
