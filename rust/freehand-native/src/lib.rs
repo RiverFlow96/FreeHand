@@ -27,6 +27,7 @@ use tokio::{
 };
 include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 
+pub mod sessions;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SESSION: &str = "native-fixture";
 const TICKET_TTL: Duration = Duration::from_secs(1800);
@@ -58,6 +59,7 @@ struct Fixture {
     token: String,
     tickets: std::sync::Mutex<HashMap<String, (String, Instant)>>,
     history: Value,
+    store: Option<Arc<sessions::Sessions>>,
     closing: watch::Receiver<bool>,
 }
 
@@ -92,8 +94,13 @@ impl Fixture {
         tickets.get(given).is_some_and(|(scope, expiry)| {
             Instant::now() < *expiry
                 && (scope == path
-                    || scope == "/api/sessions/native-fixture/"
-                        && path == "/api/sessions/native-fixture/events")
+                    || scope.starts_with("/api/sessions/")
+                        && path.strip_prefix(scope).is_some_and(|rest| {
+                            rest == "events"
+                                || rest
+                                    .strip_prefix("images/")
+                                    .is_some_and(|name| !name.contains('/'))
+                        }))
         })
     }
     fn issue(&self, scope: &str) -> io::Result<String> {
@@ -106,6 +113,20 @@ impl Fixture {
         let value = token()?;
         tickets.insert(value.clone(), (scope.to_owned(), now + TICKET_TTL));
         Ok(value)
+    }
+    fn has_session(&self, id: &str) -> bool {
+        sessions::valid_id(id)
+            && self
+                .store
+                .as_ref()
+                .map_or(id == SESSION, |s| s.contains(id))
+    }
+    fn valid_scope(&self, scope: &str) -> bool {
+        scope == "/api/workbench/bootstrap.js"
+            || scope
+                .strip_prefix("/api/sessions/")
+                .and_then(|s| s.strip_suffix('/'))
+                .is_some_and(|id| self.has_session(id))
     }
     fn state(&self) -> Value {
         json!({"id":SESSION,"title":self.history["title"],"cwd":null,"project":null,"busy":false,
@@ -245,11 +266,100 @@ async fn handle(
             "ticket_limit",
         ),
     };
+    if let Some(store) = &f.store
+        && let Some(rest) = path.strip_prefix("/api/sessions/")
+    {
+        let pieces: Vec<_> = rest.split('/').collect();
+        let id = pieces[0];
+        if !f.has_session(id) {
+            return error(StatusCode::NOT_FOUND, "No such session.", "error");
+        }
+        let store = Arc::clone(store);
+        let id = id.to_owned();
+        match pieces.as_slice() {
+            [_] => {
+                let mode = query.get("history").cloned().unwrap_or_default();
+                let before = query.get("before").cloned().unwrap_or_default();
+                if (mode == "sent" || !before.is_empty()) && !valid_cursor(&before) {
+                    return error(StatusCode::BAD_REQUEST, "Invalid history cursor.", "error");
+                }
+                let id_copy = id.clone();
+                let paginate = !before.is_empty() || mode == "sent";
+                let result = tokio::task::spawn_blocking(move || {
+                    let mut page = store.page(&id_copy, &mode, &before)?;
+                    if !paginate {
+                        page["state"] = store.state(&id_copy)?;
+                        page["seq"] = json!(0);
+                        page["said"] = json!("");
+                        page["returned"] = json!([]);
+                    }
+                    Ok::<_, io::Error>(page)
+                })
+                .await;
+                return match result {
+                    Ok(Ok(mut data)) => {
+                        if !paginate {
+                            let scope = format!("/api/sessions/{id}/");
+                            let Ok(ticket) = f.issue(&scope) else {
+                                return error(
+                                    StatusCode::TOO_MANY_REQUESTS,
+                                    "Temporary ticket limit reached.",
+                                    "ticket_limit",
+                                );
+                            };
+                            data["asset_ticket"] = json!(ticket);
+                            data["asset_ticket_expires_in"] = json!(TICKET_TTL.as_secs());
+                        }
+                        ok(data)
+                    }
+                    Ok(Err(e)) => snapshot_error(e),
+                    Err(_) => error(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "Snapshot read failed.",
+                        "error",
+                    ),
+                };
+            }
+            [_, "events"] => {
+                return match tokio::task::spawn_blocking(move || store.state(&id)).await {
+                    Ok(Ok(state)) => event_stream(&f, state),
+                    Ok(Err(e)) => snapshot_error(e),
+                    Err(_) => error(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "Snapshot read failed.",
+                        "error",
+                    ),
+                };
+            }
+            [_, "images", name] => {
+                let name = name.to_string();
+                return match tokio::task::spawn_blocking(move || store.image(&id, &name)).await {
+                    Ok(Ok((data, kind))) => response(StatusCode::OK, kind, data),
+                    Ok(Err(e)) => snapshot_error(e),
+                    Err(_) => error(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "Snapshot read failed.",
+                        "error",
+                    ),
+                };
+            }
+            _ => {
+                return error(
+                    StatusCode::NOT_IMPLEMENTED,
+                    "Not yet migrated in the snapshot reader.",
+                    "not_implemented",
+                );
+            }
+        }
+    }
     match path {
         "/api/ping" => ok(
             json!({"build":"native-fixture","version":VERSION,"busy":false,"pid":std::process::id()}),
         ),
-        "/api/state" => ok(f.overview()),
+        "/api/state" => ok(f
+            .store
+            .as_ref()
+            .map_or_else(|| f.overview(), |s| s.overview(&query))),
         "/api/models" => ok(
             json!({"models":[],"current":"offline-fixture","models_scope":"offline-fixture","efforts":{}}),
         ),
@@ -259,9 +369,7 @@ async fn handle(
                 return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
             }
             match query.get("scope").map(String::as_str) {
-                Some(scope @ ("/api/workbench/bootstrap.js" | "/api/sessions/native-fixture/")) => {
-                    issue(scope)
-                }
+                Some(scope) if f.valid_scope(scope) => issue(scope),
                 _ => error(
                     StatusCode::BAD_REQUEST,
                     "That scope cannot receive a ticket.",
@@ -290,30 +398,59 @@ async fn handle(
                 ),
             }
         }
-        "/api/sessions/native-fixture/events" => {
-            let hello = Event::default()
-                .data(json!({"type":"hello","state":f.state(),"seq":0}).to_string());
-            // No user state changes; keep the stream open without inventing live model activity.
-            let mut closing = f.closing.clone();
-            let events = futures_util::stream::once(async move { Ok::<_, Infallible>(hello) })
-                .chain(futures_util::stream::pending())
-                .take_until(async move {
-                    let _ = closing.wait_for(|stop| *stop).await;
-                });
-            Sse::new(events)
-                .keep_alive(
-                    KeepAlive::new()
-                        .interval(Duration::from_secs(15))
-                        .text("fixture"),
-                )
-                .into_response()
-        }
+        "/api/sessions/native-fixture/events" => event_stream(&f, f.state()),
         _ => error(
             StatusCode::NOT_IMPLEMENTED,
             "Not yet migrated in the offline fixture.",
             "not_implemented",
         ),
     }
+}
+
+fn valid_cursor(s: &str) -> bool {
+    s.split_once(':').is_some_and(|(a, b)| {
+        !a.is_empty()
+            && !b.is_empty()
+            && a.len() <= 12
+            && b.len() <= 20
+            && a.bytes().chain(b.bytes()).all(|c| c.is_ascii_digit())
+    })
+}
+fn snapshot_error(e: io::Error) -> Response {
+    match e.kind() {
+        io::ErrorKind::NotFound => error(StatusCode::NOT_FOUND, "No such session file.", "error"),
+        io::ErrorKind::WouldBlock => error(
+            StatusCode::CONFLICT,
+            "Conversation changed. Reopen it to see earlier messages.",
+            "history_changed",
+        ),
+        io::ErrorKind::Unsupported => error(
+            StatusCode::NOT_IMPLEMENTED,
+            &e.to_string(),
+            "not_implemented",
+        ),
+        _ => error(
+            StatusCode::BAD_REQUEST,
+            "Snapshot is invalid or unreadable.",
+            "error",
+        ),
+    }
+}
+fn event_stream(f: &Fixture, state: Value) -> Response {
+    let hello = Event::default().data(json!({"type":"hello","state":state,"seq":0}).to_string());
+    let mut closing = f.closing.clone();
+    let events = futures_util::stream::once(async move { Ok::<_, Infallible>(hello) })
+        .chain(futures_util::stream::pending())
+        .take_until(async move {
+            let _ = closing.wait_for(|stop| *stop).await;
+        });
+    Sse::new(events)
+        .keep_alive(
+            KeepAlive::new()
+                .interval(Duration::from_secs(15))
+                .text("snapshot"),
+        )
+        .into_response()
 }
 
 /// Owns the native server; dropping it signals shutdown. No Python, child process or provider.
@@ -330,6 +467,16 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
+    start(None).await
+}
+/// Serve an explicitly selected snapshot directory, never the user's default store.
+pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
+    let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
+        .await
+        .map_err(io::Error::other)??;
+    start(Some(Arc::new(store))).await
+}
+async fn start(store: Option<Arc<sessions::Sessions>>) -> io::Result<NativeServer> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
     let token = token()?;
@@ -343,6 +490,7 @@ pub async fn start_fixture() -> io::Result<NativeServer> {
         token: token.clone(),
         tickets: Default::default(),
         history,
+        store,
         closing,
     });
     let app = Router::new().fallback(handle).with_state(fixture);
@@ -373,6 +521,7 @@ mod tests {
             token: token().unwrap(),
             tickets: Default::default(),
             history: json!({}),
+            store: None,
             closing,
         };
         let session = fixture.issue("/api/sessions/native-fixture/").unwrap();

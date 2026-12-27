@@ -19,7 +19,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", running.address);
             tokio::signal::ctrl_c().await?;
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture".into()),
+        [arg,path] if arg=="web-sessions" => {
+            let running=freehand_native::start_sessions(std::path::PathBuf::from(path)).await?;
+            println!("{}",running.address);
+            tokio::signal::ctrl_c().await?;
+        }
+        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory>".into()),
     }
     Ok(())
 }
