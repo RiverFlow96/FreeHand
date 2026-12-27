@@ -709,6 +709,11 @@ def plan_signs(cfg: dict[str, Any]) -> bool:
     if str(cfg.get("provider") or _providers.RESPONSES) != _providers.RESPONSES:
         return False
     mode = str(cfg.get("auth") or "auto")
+    if cfg.get("chatgpt_account"):
+        # Explicit account connections are never usable on gateways or non-official addresses.
+        official = _providers.get(_providers.RESPONSES).api_base.rstrip("/")
+        return mode == "chatgpt" and not cfg.get("gateway") and str(
+            cfg.get("api_base") or official).rstrip("/") == official
     if mode != "auto":
         return mode == "chatgpt"
     default = _providers.get(_providers.RESPONSES)
@@ -1195,13 +1200,15 @@ class Agent:
     # ---- model ------------------------------------------------------------------------------------------------------ #
     def credentials(self, force_refresh: bool = False) -> tuple[str | None, str]:
         """The secret for the next call and which credential it is: "chatgpt", "google", "api_key" or "none"."""
+        if self.cfg.get("chatgpt_account") and not plan_signs(self.cfg):
+            raise _auth.AuthError("A selected ChatGPT account requires the official Responses endpoint, not a gateway.")
         if self.provider.name == _providers.COPILOT:
             return None, "copilot"
         mode = str(self.cfg.get("auth") or "auto")
         if mode == "google":
             return _auth.google_token(force_refresh), "google"
         if plan_signs(self.cfg):
-            return _auth.Store().access_token(force_refresh), "chatgpt"
+            return _auth.account_store(self.cfg).access_token(force_refresh), "chatgpt"
         if mode in ("auto", "api_key"):
             key = _providers.request_key(_providers.key_env(self.cfg, self.provider))
             if key:

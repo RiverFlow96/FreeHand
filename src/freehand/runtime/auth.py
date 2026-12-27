@@ -170,8 +170,9 @@ def get_json(url: str, token: str | None = None, timeout: float = 60) -> Any:
 class Store:
     """auth.json: {"active": <subject>, "accounts": {<subject>: record}}, plus a stable per-install host ID."""
 
-    def __init__(self, root: Path | None = None) -> None:
+    def __init__(self, root: Path | None = None, *, account: str | None = None) -> None:
         self.root = Path(root) if root else home()
+        self.account = account
         self.path = self.root / "auth.json"
 
     def load(self) -> dict[str, Any]:
@@ -210,9 +211,19 @@ class Store:
         self._write_private(path, value + "\n")
         return value
 
+    def selected(self, data: dict[str, Any] | None = None) -> str | None:
+        return self.account if self.account is not None else (data if data is not None else self.load()).get("active")
+
     def active(self) -> dict[str, Any] | None:
         data = self.load()
-        return data["accounts"].get(data["active"]) if data["active"] else None
+        return data["accounts"].get(self.selected(data))
+
+    def accounts(self) -> list[dict[str, Any]]:
+        """Public local metadata, never the stored access or refresh tokens."""
+        data = self.load()
+        return [{"id": subject, "email": acct.get("email") or "", "active": subject == data["active"],
+                 "ready": bool(acct.get("refresh_token") and acct.get("plan_usage"))}
+                for subject, acct in data["accounts"].items() if isinstance(acct, dict)]
 
     def has_login(self) -> bool:
         acct = self.active()
@@ -255,17 +266,22 @@ class Store:
 
     def access_token(self, force_refresh: bool = False, timeout: float = 60) -> str:
         """A valid access token for the active account, refreshing it when it is near expiry (or when forced)."""
-        acct = self.active()
-        if not acct or not acct.get("refresh_token"):
-            raise NeedLogin("not signed in with ChatGPT; run `freehand login`")
+        missing = ("Selected ChatGPT account needs sign-in; open Settings → Models."
+                   if self.account is not None else "not signed in with ChatGPT; run `freehand login`")
+        data = self.load()
+        subject = self.selected(data)
+        acct = data["accounts"].get(subject)
+        if not acct or not acct.get("refresh_token") or (self.account is not None and not acct.get("plan_usage")):
+            raise NeedLogin(missing)
         if not force_refresh and float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time():
             return acct["access_token"]
         seen = acct.get("access_token")
         with self._locked():
             data = self.load()                       # another process may have refreshed while we waited
-            acct = data["accounts"].get(data["active"]) if data["active"] else None
-            if not acct or not acct.get("refresh_token"):
-                raise NeedLogin("not signed in with ChatGPT; run `freehand login`")
+            # Stay with the same subject even if another process changes the default while we wait.
+            acct = data["accounts"].get(subject)
+            if not acct or not acct.get("refresh_token") or (self.account is not None and not acct.get("plan_usage")):
+                raise NeedLogin(missing)
             fresh = float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time()
             if fresh and (not force_refresh or acct.get("access_token") != seen):
                 return acct["access_token"]
@@ -285,7 +301,14 @@ class Store:
                 raise AuthError(f"token refresh failed ({exc.__class__.__name__})") from None
             _apply_token_response(acct, token)
             self.save(data)
+            if self.account is not None and not acct.get("plan_usage"):
+                raise NeedLogin("Plan usage is no longer enabled for the selected ChatGPT account.")
             return acct["access_token"]
+
+
+def account_store(cfg: dict[str, Any]) -> Store:
+    account = cfg.get("chatgpt_account")
+    return Store(account=str(account)) if account else Store()
 
 
 def _clear_tokens(acct: dict[str, Any]) -> None:
@@ -387,7 +410,7 @@ def check_id_token(id_token: str, client_id: str, nonce: str) -> dict[str, Any]:
 
 def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,
           open_browser: Callable[[str], Any] | None = None, notify: Callable[[str], Any] = print,
-          timeout: float = 600) -> tuple[dict[str, Any], bool]:
+          timeout: float = 600, keep_active: bool = False) -> tuple[dict[str, Any], bool]:
     """Run the browser sign-in. Returns (account record, first_sign_in)."""
     host_id = store.host_id()
     existing = None if new_account else store.active()
@@ -438,15 +461,19 @@ def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,
     claims = check_id_token(token["id_token"], issued, nonce)
     if reauth and existing.get("subject") and claims["sub"] != existing["subject"]:
         raise AuthError("signed in as a different account; use `freehand login --new-account` to add it")
-    data = store.load()
-    acct = data["accounts"].get(claims["sub"]) or {}
-    first = not acct.get("client_id")
-    acct.update(subject=claims["sub"], email=claims.get("email"), issuer=claims.get("iss"),
-                client_id=issued, ext_agent_host_id=host_id)
-    _apply_token_response(acct, token)
-    data["accounts"][claims["sub"]] = acct
-    data["active"] = claims["sub"]
-    store.save(data)
+    if store.account is not None and claims["sub"] != store.account:
+        raise AuthError("Signed in to a different account; the selected account was not changed.")
+    with store._locked():
+        data = store.load()
+        acct = data["accounts"].get(claims["sub"]) or {}
+        first = not acct.get("client_id")
+        acct.update(subject=claims["sub"], email=claims.get("email"), issuer=claims.get("iss"),
+                    client_id=issued, ext_agent_host_id=host_id)
+        _apply_token_response(acct, token)
+        data["accounts"][claims["sub"]] = acct
+        if not keep_active or not data["active"]:
+            data["active"] = claims["sub"]
+        store.save(data)
     return acct, first
 
 
