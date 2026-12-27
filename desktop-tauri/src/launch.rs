@@ -1,0 +1,187 @@
+use std::{path::PathBuf, time::Duration};
+
+pub const HELP: &str = "FreeHand Rust preview (no real AI, credentials or default FreeHand data)
+Usage:
+  freehand-tauri-fixture                  temporary writable offline lab
+  freehand-tauri-fixture --lab DIR        persistent marked offline lab
+  freehand-tauri-fixture --snapshot DIR   explicitly selected read-only session snapshot
+  freehand-tauri-fixture --read-only      read-only sample
+  freehand-tauri-fixture --demo-quota     temporary offline lab with clearly synthetic 5h/7d indicators
+  freehand-tauri-fixture --agent-fixture DIR PORT  local synthetic agent peer
+  freehand-tauri-fixture --quota-fixture DIR AUTH_DIR SPEC_JSON  synthetic quota peer
+  Optional: --smoke-exit-ms 1000..60000 (automated startup check)
+  --headless-check (only temporary lab or --demo-quota; no window)
+  --help | --version
+The existing Electron application and user account files remain untouched.";
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Mode {
+    Scratch,
+    Lab(PathBuf),
+    Snapshot(PathBuf),
+    ReadOnly,
+    DemoQuota,
+    Agent(PathBuf, u16),
+    Quota(PathBuf, PathBuf, PathBuf),
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Launch {
+    pub mode: Mode,
+    pub smoke: Option<Duration>,
+    pub headless: bool,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub enum Command {
+    Run(Launch),
+    Help,
+    Version,
+}
+pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
+    if args == ["--help"] || args == ["-h"] {
+        return Ok(Command::Help);
+    }
+    if args == ["--version"] {
+        return Ok(Command::Version);
+    }
+    let headless = if let Some(i) = args.iter().position(|a| a == "--headless-check") {
+        args.remove(i);
+        true
+    } else {
+        false
+    };
+    let smoke = if let Some(i) = args.iter().position(|a| a == "--smoke-exit-ms") {
+        let millis = args
+            .get(i + 1)
+            .and_then(|s| s.parse::<u64>().ok())
+            .filter(|m| (1000..=60000).contains(m))
+            .ok_or("invalid smoke deadline")?;
+        args.drain(i..=i + 1);
+        Some(Duration::from_millis(millis))
+    } else {
+        None
+    };
+    let p = |x: &str| -> Result<PathBuf, String> {
+        if x.is_empty() || x.starts_with("--") {
+            Err("expected explicit path".into())
+        } else {
+            Ok(PathBuf::from(x))
+        }
+    };
+    let mode = match args.as_slice() {
+        [] => Mode::Scratch,
+        [flag] if flag == "--read-only" => Mode::ReadOnly,
+        [flag] if flag == "--demo-quota" => Mode::DemoQuota,
+        [flag, path] if flag == "--lab" => Mode::Lab(p(path)?),
+        [flag, path] if flag == "--snapshot" => Mode::Snapshot(p(path)?),
+        [flag, path, port] if flag == "--agent-fixture" => Mode::Agent(
+            p(path)?,
+            port.parse::<u16>()
+                .ok()
+                .filter(|n| *n != 0)
+                .ok_or("invalid loopback peer port")?,
+        ),
+        [flag, path, auth, spec] if flag == "--quota-fixture" => {
+            Mode::Quota(p(path)?, p(auth)?, p(spec)?)
+        }
+        _ => return Err("invalid or unsupported argument".into()),
+    };
+    if headless && (smoke.is_some() || !matches!(mode, Mode::Scratch | Mode::DemoQuota)) {
+        return Err("headless check accepts only temporary synthetic modes".into());
+    }
+    Ok(Command::Run(Launch {
+        mode,
+        smoke,
+        headless,
+    }))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn cmd(s: &[&str]) -> Result<Command, String> {
+        parse(s.iter().map(|x| x.to_string()).collect())
+    }
+    #[test]
+    fn default_is_temporary_not_real_data() {
+        assert_eq!(
+            cmd(&[]),
+            Ok(Command::Run(Launch {
+                mode: Mode::Scratch,
+                smoke: None,
+                headless: false,
+            }))
+        );
+        assert!(matches!(
+            cmd(&["--lab", "x"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::Lab(_),
+                ..
+            }))
+        ));
+    }
+    #[test]
+    fn explicit_modes_are_unambiguous() {
+        assert!(matches!(
+            cmd(&["--snapshot", "y"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::Snapshot(_),
+                ..
+            }))
+        ));
+        assert!(matches!(
+            cmd(&["--quota-fixture", "a", "b", "c"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::Quota(..),
+                ..
+            }))
+        ));
+        assert!(matches!(
+            cmd(&["--agent-fixture", "a", "1234"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::Agent(_, 1234),
+                ..
+            }))
+        ));
+    }
+    #[test]
+    fn fails_closed_on_real_provider_or_bad_arguments() {
+        for args in [
+            &["--production"][..],
+            &["--lab", "--snapshot"],
+            &["--agent-fixture", "a", "0"],
+            &["--agent-fixture", "a", "https://example.invalid"],
+            &["--quota-fixture", "a", "b"],
+            &["--smoke-exit-ms", "-1"],
+            &["--read-only", "--lab", "x"],
+            &["--help", "--lab", "x"],
+        ] {
+            assert!(cmd(args).is_err(), "{args:?}");
+        }
+    }
+    #[test]
+    fn smoke_is_bounded_and_separate() {
+        assert!(matches!(
+            cmd(&["--lab", "x", "--smoke-exit-ms", "2000"]),
+            Ok(Command::Run(Launch { smoke: Some(_), .. }))
+        ));
+        assert!(cmd(&["--smoke-exit-ms", "999"]).is_err());
+        assert!(cmd(&["--smoke-exit-ms", "60001"]).is_err());
+    }
+    #[test]
+    fn headless_check_cannot_touch_persistent_or_snapshot_dirs() {
+        assert!(matches!(
+            cmd(&["--demo-quota", "--headless-check"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::DemoQuota,
+                headless: true,
+                ..
+            }))
+        ));
+        for args in [
+            &["--lab", "data", "--headless-check"][..],
+            &["--snapshot", "data", "--headless-check"],
+            &["--headless-check", "--smoke-exit-ms", "2000"],
+        ] {
+            assert!(cmd(args).is_err());
+        }
+    }
+}
