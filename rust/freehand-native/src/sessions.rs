@@ -693,6 +693,17 @@ fn args(call: &Value) -> io::Result<Value> {
 }
 fn tool(call: Value, result: Option<Value>, stopped: bool, log: &Dir) -> io::Result<Option<Value>> {
     let name = call["tool"].as_str().unwrap_or("");
+    // Explicit synthetic lab records have no file/output paths and never invoke real tools.
+    if call["fixture"] == true {
+        let args = args(&call)?;
+        let done = result.is_some();
+        let r = result.unwrap_or(Value::Null);
+        return Ok(Some(
+            json!({"type":"tool","name":name,"args":args,"done":done,
+            "ok":done&&r["error"]==false,"status":if !done{"no result"}else if r["executed"]==true{"fixture"}else{"not run"},
+            "at":r["ts"],"output":clip(&text_field(&r,"result"),20000)}),
+        ));
+    }
     if !matches!(
         name,
         "bash" | "apply_patch" | "view_image" | "request_user_input"

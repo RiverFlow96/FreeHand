@@ -105,6 +105,17 @@ pub(super) async fn handle(
         if path == "/api/workbench/state" {
             return ok(result!(run(lab, move |l| l.save_ui(&data)).await));
         }
+        if f.agent_mode
+            && let Some(id) = path
+                .strip_prefix("/api/sessions/")
+                .and_then(|p| p.strip_suffix("/interrupt"))
+                .filter(|id| sessions::valid_id(id))
+        {
+            let id = id.to_owned();
+            return ok(
+                json!({"result":if result!(run(lab,move|l|Ok(l.interrupt_agent(&id))).await){"stopping"}else{"idle"}}),
+            );
+        }
         if let Some(id) = path
             .strip_prefix("/api/sessions/")
             .and_then(|p| p.strip_suffix("/message"))
@@ -131,6 +142,42 @@ pub(super) async fn handle(
                 );
             }
             let id = id.to_owned();
+            if f.agent_mode {
+                let port = f
+                    .provider_port
+                    .expect("agent mode requires explicit fixture port");
+                let sid = id.clone();
+                let msg = text.clone();
+                let (seed, rx) =
+                    result!(run(lab.clone(), move |l| l.begin_agent(&sid, &msg)).await);
+                let mut closing = f.closing.clone();
+                tokio::spawn(async move {
+                    let outcome = tokio::select! {
+                        v=agent_fixture::run(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx)=>Some(v),
+                        _=closing.wait_for(|v|*v)=>None
+                    };
+                    match outcome {
+                        Some(Ok(v)) => {
+                            let _ = run(lab, move |l| {
+                                let result = l.finish_agent(&id, &text, &v);
+                                if result.is_err() {
+                                    l.abandon_agent(&id);
+                                }
+                                result
+                            })
+                            .await;
+                        }
+                        _ => {
+                            let _ = run(lab, move |l| {
+                                l.abandon_agent(&id);
+                                Ok(())
+                            })
+                            .await;
+                        }
+                    }
+                });
+                return ok(json!({"result":"started"}));
+            }
             if let Some(port) = f.provider_port {
                 // Serialize fixture provider turns to keep the request and persisted transcript consistent.
                 let _gate = f.provider_gate.lock().await;

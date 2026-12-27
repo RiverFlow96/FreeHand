@@ -149,6 +149,16 @@ fn body(p: Protocol, items: &[Value]) -> Value {
                 o.remove("id");
             }
         }
+        for it in &mut wire {
+            if let (Some(role), Some(text)) = (it["role"].as_str(), it["content"].as_str()) {
+                let kind = if role == "assistant" {
+                    "output_text"
+                } else {
+                    "input_text"
+                };
+                *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
+            }
+        }
         json!({"model":"offline-fixture","instructions":instructions,"input":wire,"tools":tool_spec(p),"parallel_tool_calls":true,"store":false,"stream":true})
     } else if matches!(p, Protocol::Chat) {
         wire.insert(0, json!({"role":"system","content":instructions}));
@@ -249,6 +259,7 @@ pub async fn run(
     let mut rounds = 0;
     let mut empty = 0;
     let mut tools = Vec::new();
+    let mut trace = Vec::new();
     let mut usage = Vec::new();
     let mut reply = String::new();
     let mut failure = None;
@@ -320,6 +331,10 @@ pub async fn run(
                 Some(json!({"kind":"Protocol","message":"duplicate or missing tool call ID"}));
             break "error";
         }
+        if !answer.is_empty() {
+            trace.push(json!({"kind":"assistant","text":answer}));
+        }
+        let tool_start = tools.len();
         if incomplete && !calls.is_empty() {
             // A truncated fixture reply never runs tools. Pair results so the next request is valid.
             items.extend(kept.iter().cloned());
@@ -336,6 +351,15 @@ pub async fn run(
                 tools.push(json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":!err}));
             }
         }
+        for (c, t) in calls.iter().zip(&tools[tool_start..]) {
+            let args = c["arguments"]
+                .as_str()
+                .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                .filter(Value::is_object)
+                .unwrap_or(json!({}));
+            trace.push(json!({"kind":"tool_call","tool":t["name"],"call_id":t["call_id"],"args":args.to_string(),"fixture":true}));
+            trace.push(json!({"kind":"tool_result","tool":t["name"],"call_id":t["call_id"],"result":t["result"],"error":t["error"],"executed":t["executed"],"fixture":true}));
+        }
         seen.extend(batch);
         if !answer.is_empty() {
             reply = answer.to_owned();
@@ -346,6 +370,6 @@ pub async fn run(
     };
     // Observability: all usage is synthetic; no paid call or bash execution occurred.
     Ok(
-        json!({"status":status,"rounds":rounds,"repaired":repaired,"items":items,"reply":reply,"tools":tools,"fixture_usage":usage,"model_calls":0,"bash_calls":0,"failure":failure}),
+        json!({"status":status,"rounds":rounds,"repaired":repaired,"items":items,"reply":reply,"tools":tools,"trace":trace,"fixture_usage":usage,"model_calls":0,"bash_calls":0,"failure":failure}),
     )
 }

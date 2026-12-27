@@ -14,10 +14,11 @@ use std::{
     path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 const MARKER: &str = "freehand-native-lab-v1";
 const MAX: u64 = 32_000_000;
 const MAX_TEXT: usize = 128_000;
+const MAX_AGENT_TEXT: usize = 100_000;
 const PENDING: &str = "native-turn.pending.json";
 const JOURNAL: &str = "journal.jsonl";
 
@@ -259,7 +260,17 @@ fn prepare_turn(
         items.push(json!({"role":"assistant","content":answer}));
     }
     meta["turn"] = json!(turn);
+    meta["status"] = json!("replied");
     meta["model_calls"] = json!(0); // synthetic replies are never billable calls
+    let prev = meta["native_event_seq"].as_u64().unwrap_or(
+        (turn - 1)
+            .checked_mul(4)
+            .ok_or_else(|| invalid("sequence overflow"))?,
+    );
+    meta["native_event_seq"] = json!(
+        prev.checked_add(4)
+            .ok_or_else(|| invalid("sequence overflow"))?
+    );
     meta["transcript_sha"] = json!(sha(&json_bytes(&transcript)?));
     meta["transcript_edit_pending"] = json!(false);
     let bytes = read(&log, JOURNAL)?;
@@ -278,6 +289,134 @@ fn prepare_turn(
     let suffix = events.iter().map(|e| format!("{e}\n")).collect::<String>();
     let redo = json!({"base_len":bytes.len(),"base_sha":sha(&bytes),"suffix":suffix,"messages":messages,"transcript":transcript,"meta":meta});
     Ok((redo, answer, index, at))
+}
+
+fn agent_revision(d: &Dir) -> io::Result<String> {
+    let state = d.open_dir_nofollow(".state")?;
+    let log = d.open_dir_nofollow("log")?;
+    Ok([
+        sha(&read(d, "transcript.json")?),
+        sha(&read(d, "messages.json")?),
+        sha(&read(&state, "meta.json")?),
+        sha(&read(&log, JOURNAL)?),
+    ]
+    .join(":"))
+}
+fn agent_summary(outcome: &Value) -> String {
+    match outcome["status"].as_str().unwrap_or("error") {
+        "replied" => String::new(),
+        "stopped_refusal" => {
+            "The fixture model declined the turn; rejected output was not kept or run.".into()
+        }
+        "interrupted" => "Stopped; only completed fixture rounds were kept.".into(),
+        "stopped_max_turns" => "Fixture round limit reached.".into(),
+        "stopped_limit" => "Fixture resource limit reached.".into(),
+        "error_empty" => "No assistant text or tool calls after three replies.".into(),
+        _ => outcome["failure"]["message"]
+            .as_str()
+            .unwrap_or("Fixture agent failed.")
+            .chars()
+            .take(600)
+            .collect(),
+    }
+}
+fn prepare_agent_turn(
+    d: &Dir,
+    message: &str,
+    outcome: &Value,
+) -> io::Result<(Value, Vec<Value>, f64, usize)> {
+    let (mut pending, _, index, at) = prepare_turn(d, message, None)?;
+    let status = outcome["status"]
+        .as_str()
+        .ok_or_else(|| invalid("missing agent status"))?;
+    if !matches!(
+        status,
+        "replied"
+            | "interrupted"
+            | "stopped_refusal"
+            | "stopped_max_turns"
+            | "stopped_limit"
+            | "error"
+            | "error_empty"
+    ) {
+        return Err(invalid("invalid final agent status"));
+    }
+    let items = outcome["items"]
+        .as_array()
+        .ok_or_else(|| invalid("missing agent transcript"))?;
+    if items.len() > 8192 || items.iter().any(|it| !it.is_object()) {
+        return Err(invalid("invalid agent items"));
+    }
+    let trace = outcome["trace"]
+        .as_array()
+        .ok_or_else(|| invalid("missing agent trace"))?;
+    if trace.len() > 512 {
+        return Err(invalid("agent trace limit exceeded"));
+    }
+    let turn = pending["meta"]["turn"].clone();
+    let mut records = vec![json!({"ts":at,"turn":turn,"kind":"user","text":message,"images":0})];
+    let mut events = Vec::new();
+    for entry in trace {
+        let mut e = entry.clone();
+        e["ts"] = json!(at);
+        e["turn"] = turn.clone();
+        match e["kind"].as_str(){
+            Some("assistant")=>events.push(json!({"type":"assistant","text":e["text"],"at":at})),
+            Some("tool_call")=>{
+                let args=serde_json::from_str::<Value>(e["args"].as_str().unwrap_or("{}")).map_err(io::Error::other)?;
+                events.push(json!({"type":"tool_start","name":e["tool"],"args":args,"at":at}));
+            },
+            Some("tool_result")=>events.push(json!({"type":"tool_end","name":e["tool"],"ok":e["error"]==false,"status":if e["executed"]==true{"fixture"}else{"not run"},"output":e["result"],"at":at})),
+            _=>return Err(invalid("unexpected agent trace event"))
+        }
+        records.push(e);
+    }
+    if status == "interrupted" {
+        records.push(json!({"ts":at,"turn":turn,"kind":"interrupt"}));
+        events.push(json!({"type":"interrupt","at":at}));
+    }
+    let summary = agent_summary(outcome);
+    records.push(json!({"ts":at,"turn":turn,"kind":"turn_end","status":status,"summary":summary}));
+    pending["suffix"] = json!(records.iter().map(|r| format!("{r}\n")).collect::<String>());
+    pending["transcript"] = json!({"items":items});
+    pending["meta"]["status"] = json!(status);
+    pending["meta"]["fixture_usage"] = outcome["fixture_usage"].clone();
+    pending["meta"]["fixture_rounds"] = outcome["rounds"].clone();
+    pending["meta"]["tool_calls"] = json!(0); // separate from real tool execution.
+    pending["meta"]["fixture_tool_calls"] = json!(outcome["tools"].as_array().map_or(0, Vec::len));
+    pending["meta"]["transcript_sha"] = json!(sha(&json_bytes(&pending["transcript"])?));
+    let old = pending["meta"]["native_event_seq"]
+        .as_u64()
+        .ok_or_else(|| invalid("missing event cursor"))?
+        .checked_sub(4)
+        .ok_or_else(|| invalid("invalid event cursor"))?;
+    pending["meta"]["native_event_seq"] = json!(
+        old.checked_add(events.len() as u64 + 3)
+            .ok_or_else(|| invalid("sequence overflow"))?
+    );
+    // Bound durable transaction before writing any journal bytes; atomic writer will enforce the same cap.
+    if json_bytes(&pending)?.len() as u64 > MAX {
+        return Err(invalid("agent transaction exceeds file limit"));
+    }
+    Ok((pending, events, at, index))
+}
+fn mark_active(v: &mut Value, active: &HashMap<String, ActiveAgent>) {
+    if let Some(o) = v.as_object_mut() {
+        if o.contains_key("busy")
+            && let Some(id) = o.get("id").and_then(Value::as_str)
+            && let Some(a) = active.get(id)
+        {
+            o.insert("busy".into(), json!(true));
+            o.insert("stopping".into(), json!(*a.cancel.borrow()));
+        }
+        for child in o.values_mut() {
+            mark_active(child, active);
+        }
+    } else if let Some(a) = v.as_array_mut() {
+        for child in a {
+            mark_active(child, active);
+        }
+    }
 }
 
 struct Events {
@@ -304,11 +443,18 @@ impl Events {
         let _ = self.sender.send(event);
     }
 }
+struct ActiveAgent {
+    _guard: File,
+    cancel: watch::Sender<bool>,
+    base: String,
+}
 pub struct Lab {
     root: Dir,
     sessions: Dir,
     _owner: File,
     streams: HashMap<String, Events>,
+    active: HashMap<String, ActiveAgent>,
+    problems: HashMap<String, String>,
 }
 impl Lab {
     pub fn open(path: &Path) -> io::Result<Self> {
@@ -368,6 +514,8 @@ impl Lab {
             sessions,
             _owner: owner,
             streams: HashMap::new(),
+            active: HashMap::new(),
+            problems: HashMap::new(),
         })
     }
     pub fn snapshot(&self) -> io::Result<Sessions> {
@@ -481,6 +629,107 @@ impl Lab {
             json!({"model":"offline-fixture","instructions":"Native offline fixture. No provider or tool calls.","input":items,"tools":[],"parallel_tool_calls":false,"reasoning":{"effort":"medium"},"store":false,"include":["reasoning.encrypted_content"],"stream":true}),
         )
     }
+    /// A turn is staged entirely in memory, with a cooperative OS lock held until commit.
+    /// If the process dies before redo is written, no synthetic tool result is persisted or retried.
+    pub fn begin_agent(
+        &mut self,
+        id: &str,
+        message: &str,
+    ) -> io::Result<(Value, watch::Receiver<bool>)> {
+        if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_AGENT_TEXT {
+            return Err(invalid("invalid session or message"));
+        }
+        if self.active.contains_key(id) {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "Agent already active",
+            ));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("session ID mismatch"));
+        }
+        let guard = session_lock(&d)?;
+        recover(&d)?;
+        let state = d.open_dir_nofollow(".state")?;
+        let raw = read(&d, "transcript.json")?;
+        let meta = fetch(&state, "meta.json")?;
+        if meta["transcript_sha"].as_str() != Some(&sha(&raw)) {
+            return Err(invalid("external transcript edit; refusing agent turn"));
+        }
+        let transcript: Value = serde_json::from_slice(&raw).map_err(io::Error::other)?;
+        let items = transcript["items"]
+            .as_array()
+            .ok_or_else(|| invalid("invalid transcript"))?;
+        let base = agent_revision(&d)?;
+        let (cancel, rx) = watch::channel(false);
+        self.problems.remove(id);
+        self.active.insert(
+            id.to_owned(),
+            ActiveAgent {
+                _guard: guard,
+                cancel,
+                base,
+            },
+        );
+        Ok((json!({"text":message.trim(),"items":items}), rx))
+    }
+    pub fn interrupt_agent(&self, id: &str) -> bool {
+        self.active
+            .get(id)
+            .is_some_and(|a| a.cancel.send(true).is_ok())
+    }
+    pub fn finish_agent(&mut self, id: &str, message: &str, outcome: &Value) -> io::Result<()> {
+        let active = self
+            .active
+            .remove(id)
+            .ok_or_else(|| invalid("no active agent"))?;
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if agent_revision(&d)? != active.base {
+            return Err(invalid(
+                "session changed during agent turn; refusing commit",
+            ));
+        }
+        let (pending, events, at, index) = prepare_agent_turn(&d, message.trim(), outcome)?;
+        let mut public = self.snapshot()?.state(id)?;
+        let inspected = crate::inspect_history(pending["transcript"].clone())
+            .map_err(|_| invalid("invalid agent transcript"))?;
+        public["items"] = json!(inspected["items"].as_array().map_or(0, Vec::len));
+        if public["title"].as_str().is_none_or(str::is_empty) {
+            public["title"] = inspected["title"].clone();
+        }
+        public["model"] = json!("offline-fixture");
+        public["service"] = json!("Native offline agent lab");
+        public["busy"] = json!(false);
+        public["stopping"] = json!(false);
+        let previous = self.seq(id)?;
+        let state = d.open_dir_nofollow(".state")?;
+        write_json(&state, PENDING, &pending)?;
+        recover(&d)?;
+        let stream = self
+            .streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(previous));
+        stream.emit(json!({"type":"user","text":message.trim(),"n":index,"images":0,"at":at}));
+        for event in events {
+            stream.emit(event);
+        }
+        let status = &pending["meta"]["status"];
+        stream.emit(json!({"type":"turn_end","status":status,"summary":agent_summary(outcome),"state":public,"elapsed_s":0.0,"kept":true}));
+        stream.emit(json!({"type":"idle","state":public}));
+        debug_assert_eq!(
+            Some(stream.seq),
+            pending["meta"]["native_event_seq"].as_u64()
+        );
+        drop(active);
+        Ok(())
+    }
+    pub fn abandon_agent(&mut self, id: &str) {
+        self.active.remove(id);
+        self.problems.insert(id.to_owned(),"Fixture agent turn failed before commit; staged results were not saved. Reload the committed session.".into());
+        self.streams.remove(id); // disconnect stale subscribers; reconnect sees committed snapshot and idle.
+        // No new durable sequence is allocated on a failed transaction. The next GET/hello reports idle.
+    }
     pub fn submit(&mut self, id: &str, message: &str) -> io::Result<()> {
         self.submit_with(id, message, None)
     }
@@ -553,7 +802,11 @@ impl Lab {
             .sessions
             .open_dir_nofollow(id)?
             .open_dir_nofollow(".state")?;
-        let turn = fetch(&state, "meta.json")?["turn"]
+        let meta = fetch(&state, "meta.json")?;
+        if let Some(seq) = meta["native_event_seq"].as_u64() {
+            return Ok(seq);
+        }
+        let turn = meta["turn"]
             .as_u64()
             .ok_or_else(|| invalid("invalid turn counter"))?;
         turn.checked_mul(4)
@@ -566,6 +819,8 @@ impl Lab {
             let mut state = store.state(id)?;
             state["model"] = json!("offline-fixture");
             state["service"] = json!("Deterministic local lab (no AI provider)");
+            state["busy"] = json!(self.active.contains_key(id));
+            state["stopping"] = json!(self.active.get(id).is_some_and(|a| *a.cancel.borrow()));
             page["state"] = state;
             page["seq"] = json!(self.seq(id)?);
             page["said"] = json!("");
@@ -579,6 +834,7 @@ impl Lab {
         v["model"] = json!("offline-fixture");
         v["service"] = json!("Deterministic local lab (no AI provider)");
         v["message_modes"] = json!(["steer"]);
+        mark_active(&mut v, &self.active);
         Ok(v)
     }
     pub fn subscribe(
@@ -611,6 +867,9 @@ impl Lab {
                 .collect()
         });
         let mut hello = json!({"type":"hello","state":page["state"],"resumed":recent.is_some(),"seq":stream.seq});
+        if let Some(problem) = self.problems.get(id) {
+            hello["problem"] = json!(problem);
+        }
         if after.is_some() && recent.is_none() {
             hello["snapshot"] = page;
         }
@@ -802,6 +1061,64 @@ mod tests {
                 .len(),
             3
         );
+    }
+
+    #[test]
+    fn agent_redo_partial_write_recovers_exactly_once_and_cursor_survives() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("lab");
+        let mut lab = Lab::open(&root).unwrap();
+        let id = lab.create().unwrap();
+        lab.submit(&id, "first").unwrap();
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let state = d.open_dir_nofollow(".state").unwrap();
+        let log = d.open_dir_nofollow("log").unwrap();
+        let mut items = fetch(&d, "transcript.json").unwrap()["items"]
+            .as_array()
+            .unwrap()
+            .clone();
+        items.extend([
+            json!({"role":"user","content":"agent"}),
+            json!({"type":"function_call","call_id":"a","name":"fixture_echo","arguments":"{}"}),
+            json!({"type":"function_call_output","call_id":"a","output":"result"}),
+            json!({"role":"assistant","content":"done"}),
+        ]);
+        let outcome = json!({"status":"replied","items":items,"rounds":2,"tools":[{}],"fixture_usage":[],
+            "trace":[{"kind":"tool_call","tool":"fixture_echo","args":"{}","fixture":true},{"kind":"tool_result","tool":"fixture_echo","result":"result","fixture":true,"executed":true,"error":false},{"kind":"assistant","text":"done"}]});
+        let (pending, events, _, _) = prepare_agent_turn(&d, "agent", &outcome).unwrap();
+        assert_eq!(events.len(), 3);
+        assert_eq!(pending["meta"]["native_event_seq"], 10);
+        write_json(&state, PENDING, &pending).unwrap();
+        let suffix = pending["suffix"].as_str().unwrap().as_bytes();
+        let mut opts = private_options();
+        opts.append(true);
+        let mut journal = log.open_with(JOURNAL, &opts).unwrap();
+        journal.write_all(&suffix[..suffix.len() / 2]).unwrap();
+        journal.sync_all().unwrap();
+        drop(journal);
+        drop(log);
+        drop(state);
+        drop(d);
+        drop(lab);
+        let mut lab = Lab::open(&root).unwrap();
+        assert_eq!(lab.seq(&id).unwrap(), 10);
+        let page = lab.history(&id, "", "").unwrap();
+        assert_eq!(
+            page["history"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|e| e["type"] == "tool")
+                .count(),
+            1
+        );
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let s = d.open_dir_nofollow(".state").unwrap();
+        write_json(&s, PENDING, &pending).unwrap();
+        recover(&d).unwrap();
+        assert_eq!(lab.seq(&id).unwrap(), 10);
+        lab.submit(&id, "third").unwrap();
+        assert_eq!(lab.seq(&id).unwrap(), 14);
     }
 
     #[test]
