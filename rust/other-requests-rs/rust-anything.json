@@ -1,0 +1,71 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/runtime/other_requests.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "other-requests-rs",
+  "exports": [
+    {
+      "name": "build_chat_request",
+      "file": "src/freehand/runtime/other_requests.py",
+      "line": 278,
+      "params": [
+        {
+          "name": "spec",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "anthropic_history",
+      "file": "src/freehand/runtime/other_requests.py",
+      "line": 330,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "build_anthropic_request",
+      "file": "src/freehand/runtime/other_requests.py",
+      "line": 336,
+      "params": [
+        {
+          "name": "spec",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

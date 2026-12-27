@@ -1,0 +1,109 @@
+{
+  "unit": "src/freehand/runtime/other_requests.py",
+  "files": 1,
+  "fingerprint": "51dbbafb17e41fcd",
+  "file_sha256": {
+    "src/freehand/runtime/other_requests.py": "5bc9fc66f82777434476d9b62988f066de8df84f16c6fb0d88f936f87d354405"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 1049,
+  "cases_hash": "e9ae5894a3bd3e6d",
+  "coverage": {
+    "lines": 291,
+    "reached": 291,
+    "files": [
+      {
+        "file": "src/freehand/runtime/other_requests.py",
+        "lines": 291,
+        "reached": 291,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 1049,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 370,
+    "reached": 365,
+    "unreached": [
+      {
+        "file": "src/freehand/runtime/other_requests.py",
+        "line": 34,
+        "column": 27,
+        "condition": "isinstance(i, dict)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/runtime/other_requests.py",
+        "line": 119,
+        "column": 13,
+        "condition": "clean[:9] if len(clean) >= 9 else (clean + digest)[:9]",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/runtime/other_requests.py",
+        "line": 204,
+        "column": 37,
+        "condition": "raw",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/runtime/other_requests.py",
+        "line": 251,
+        "column": 69,
+        "condition": "bool(c)",
+        "never": "false"
+      },
+      {
+        "file": "src/freehand/runtime/other_requests.py",
+        "line": 311,
+        "column": 47,
+        "condition": "messages",
+        "never": "false"
+      }
+    ],
+    "never_evaluated": [],
+    "tried": 6000,
+    "kept": 77
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/other-requests-rs",
+      "--count",
+      "100",
+      "--inputs",
+      "rust/other-requests-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}
