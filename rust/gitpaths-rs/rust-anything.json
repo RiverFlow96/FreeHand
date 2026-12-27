@@ -1,0 +1,66 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/gitpaths.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "gitpaths-rs",
+  "exports": [
+    {
+      "name": "batches_for_limit",
+      "file": "src/freehand/gitpaths.py",
+      "line": 23,
+      "params": [
+        {
+          "name": "prefix",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "paths",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "limit",
+          "ts_type": "int | undefined",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "string[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "TooLong",
+      "file": "src/freehand/gitpaths.py",
+      "line": 10,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "batches",
+      "file": "src/freehand/gitpaths.py",
+      "line": 19,
+      "reason": "platform adapter reads mutable LIMIT and calls the Rust core"
+    },
+    {
+      "name": "LIMIT",
+      "file": "src/freehand/gitpaths.py",
+      "line": 7,
+      "reason": "set when the module loads"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

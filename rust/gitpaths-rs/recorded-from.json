@@ -1,0 +1,81 @@
+{
+  "unit": "src/freehand/gitpaths.py",
+  "files": 1,
+  "fingerprint": "0471c00c472b27cd",
+  "file_sha256": {
+    "src/freehand/gitpaths.py": "8ae548c33e00ff00f7039a854bd07303db5ec28476622a01391fe29d30eb37f5"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 156,
+  "cases_hash": "f40e1a4356da6099",
+  "coverage": {
+    "lines": 26,
+    "reached": 25,
+    "files": [
+      {
+        "file": "src/freehand/gitpaths.py",
+        "lines": 26,
+        "reached": 25,
+        "missed": "20"
+      }
+    ]
+  },
+  "generated": 156,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 12,
+    "reached": 11,
+    "unreached": [
+      {
+        "file": "src/freehand/gitpaths.py",
+        "line": 7,
+        "column": 18,
+        "condition": "os.name == 'nt'",
+        "never": "true"
+      }
+    ],
+    "never_evaluated": [],
+    "tried": 133,
+    "kept": 2
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      ".",
+      "--count",
+      "60",
+      "--inputs",
+      "parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "."
+  }
+}
