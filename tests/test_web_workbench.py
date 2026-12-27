@@ -606,23 +606,57 @@ def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page)
     page = chrome_page
     start(page, client, ids[0])
     page.wait_for(f"Boolean(document.querySelector('[data-split-session=\"{ids[1]}\"]'))")
-    # Drag a real sidebar row into the right half. The preview must exist before the drop.
-    page.eval(f"""window.dragData = new DataTransfer();
-        document.querySelector('[data-split-session="{ids[1]}"]').dispatchEvent(
-          new DragEvent('dragstart', {{bubbles:true, cancelable:true, dataTransfer:dragData}}));
-        window.targetLayer = document.querySelector('.split-primary .split-drop');
-        window.rect = targetLayer.getBoundingClientRect();
-        targetLayer.dispatchEvent(new DragEvent('dragover', {{bubbles:true, cancelable:true,
-          dataTransfer:dragData, clientX:rect.right-8, clientY:rect.y+rect.height/2}}));""")
-    assert page.eval("targetLayer.dataset.edge") == "right"
-    assert page.eval("getComputedStyle(targetLayer, '::before').content") != "none"
+    # Real mouse input, rather than synthetic DragEvents: Wayland drag-and-drop may be unavailable.
+    def mouse(kind, x, y, down=True):
+        page.call("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y,
+            "button": "left", "buttons": 1 if down else 0, "clickCount": 1})
+
+    start_x, start_y = page.eval(f"""(() => {{
+        const r = document.querySelector('[data-split-session="{ids[1]}"] .name').getBoundingClientRect();
+        return [r.x + 12, r.y + r.height / 2];
+    }})()""")
+    end_x, end_y = page.eval("""(() => {
+        const r = document.querySelector('.split-primary').getBoundingClientRect();
+        return [r.right - 8, r.y + r.height / 2];
+    })()""")
+    mouse("mousePressed", start_x, start_y)
+    mouse("mouseMoved", start_x + 15, start_y)
+    mouse("mouseMoved", end_x, end_y)
+    page.wait_for("document.querySelector('.split-primary .split-drop').dataset.edge === 'right'")
+    assert page.eval("getSelection().toString()") == ""
+    assert page.eval("getComputedStyle(document.querySelector('.split-primary .split-drop'), '::before').content") != "none"
     review_screenshots(page, "split-drag-preview")
-    page.eval("targetLayer.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dragData}))")
+    mouse("mouseReleased", end_x, end_y, False)
     page.wait_for("document.querySelector('.split-secondary iframe')?.contentDocument?.getElementById('title')?.textContent === 'Session 2'")
     page.eval("window.secondDocument = document.querySelector('.split-secondary iframe').contentDocument")
-    # Tile both halves vertically for a true 2×2 grid.
-    assert page.eval(f"freehandSplit.open('{ids[2]}', 'Session 3', document.querySelector('.split-primary'), 'bottom')")
-    assert page.eval(f"freehandSplit.open('{ids[3]}', 'Session 4', document.querySelector('.split-secondary'), 'bottom')")
+    # Esc cancels a gesture and releases pointer capture without opening or selecting another conversation.
+    sx, sy = page.eval(f"""(() => {{
+        const r = document.querySelector('[data-split-session="{ids[2]}"] .name').getBoundingClientRect();
+        return [r.x + 12, r.y + r.height / 2];
+    }})()""")
+    mouse("mousePressed", sx, sy)
+    mouse("mouseMoved", end_x, end_y)
+    page.wait_for("document.querySelector('#session-grid').classList.contains('split-dragging')")
+    page.call("Input.dispatchKeyEvent", {"type":"keyDown","key":"Escape","code":"Escape"})
+    mouse("mouseReleased", end_x, end_y, False)
+    assert page.eval("document.querySelectorAll('.split-leaf').length") == 2
+    assert page.eval("!document.querySelector('#session-grid').classList.contains('split-dragging')")
+    assert page.eval("view.session") == ids[0]
+    # Tile both halves vertically with real gestures, including a drop over the embedded iframe.
+    for sid, selector in ((ids[2], ".split-primary"), (ids[3], ".split-secondary")):
+        sx, sy = page.eval(f"""(() => {{
+            const r = document.querySelector('[data-split-session="{sid}"] .name').getBoundingClientRect();
+            return [r.x+12, r.y+r.height/2];
+        }})()""")
+        ex, ey = page.eval(f"""(() => {{
+            const r = document.querySelector('{selector}').getBoundingClientRect();
+            return [r.x+r.width/2, r.bottom-8];
+        }})()""")
+        mouse("mousePressed", sx, sy)
+        mouse("mouseMoved", sx+15, sy)
+        mouse("mouseMoved", ex, ey)
+        page.wait_for(f"document.querySelector('{selector} .split-drop').dataset.edge === 'bottom'")
+        mouse("mouseReleased", ex, ey, False)
     page.wait_for("[...document.querySelectorAll('.split-secondary iframe')].every(f=>/^Session [234]$/.test(f.contentDocument?.getElementById('title')?.textContent || ''))")
     assert page.eval("document.querySelectorAll('.split-leaf').length") == 4
     assert page.eval("document.querySelector('.split-secondary iframe').contentDocument === secondDocument")
@@ -648,5 +682,14 @@ def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page)
     drafts = json.loads(get(client, "state")[1]["freehand.drafts"])
     assert drafts[ids[0]] == "primary draft"
     assert {drafts[i] for i in ids[1:4]} == {"draft Session 2", "draft Session 3", "draft Session 4"}
+    # A normal click must keep opening the selected row instead of acting as a drag.
+    sx, sy = page.eval(f"""(() => {{
+        const r = document.querySelector('[data-split-session="{ids[4]}"] .name').getBoundingClientRect();
+        return [r.x+12, r.y+r.height/2];
+    }})()""")
+    mouse("mousePressed", sx, sy)
+    mouse("mouseReleased", sx, sy, False)
+    page.wait_for(f"view.session === '{ids[4]}'")
+    assert page.eval("document.querySelectorAll('.split-leaf').length") == 1
     assert all(client.hub.controller(i).agent.meta["model_calls"] == 0 for i in ids)
     assert not page.exceptions
