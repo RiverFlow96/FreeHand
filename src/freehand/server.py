@@ -38,7 +38,7 @@ from freehand import (__version__, attachments, connections, export, mcp, modeli
                       usercommands, workbench)
 from freehand.control import IMAGES_MAX, ControlError, Controller, history
 from freehand.html_preview import HTML_FILES, HTMLPreviews
-from freehand.runtime import auth, osutil, providers
+from freehand.runtime import auth, imagefiles, osutil, providers
 from freehand.runtime.agent import plan_signs
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -62,7 +62,7 @@ def themed(page: bytes) -> bytes:
 
 PING_S = 15.0                  # a comment line this often keeps an idle event stream open through proxies and sleeps
 TICKET_TTL_S = 1800.0          # a short-lived, path-scoped ticket for URLs that cannot carry an Authorization header
-TICKET_ROUTES = frozenset({"images", "queued-images", "file", "pdf", "events"})
+TICKET_ROUTES = frozenset({"images", "queued-images", "viewed-images", "file", "pdf", "events"})
 BODY_MAX = 64_000_000          # a message may carry a few images
 IMAGE_MAX = attachments.OUTPUT_MAX       # prepared attachments and local file previews
 FILES_MAX = 20000              # files looked through for an @ mention
@@ -1059,6 +1059,13 @@ class Handler(BaseHTTPRequestHandler):
             self.json({"state": c.state(), **page,
                        "asset_ticket": hub.issue_ticket(f"/api/sessions/{parts[2]}/"),
                        "asset_ticket_expires_in": TICKET_TTL_S})
+        elif len(parts) == 5 and parts[:2] == ["api", "sessions"] and parts[3] == "viewed-images":
+            folder = hub.controller(parts[2]).dir
+            try:
+                data = imagefiles.read_snapshot(folder, parts[4])
+            except (OSError, ValueError, RuntimeError):
+                raise ApiError(404, "No such image.") from None
+            self.reply(200, data, imagefiles.image_mime(data), {"Cache-Control": "private, max-age=86400"})
         elif len(parts) == 5 and parts[:2] == ["api", "sessions"] and parts[3] in ("images", "queued-images"):
             if not PICTURE.fullmatch(parts[4]):
                 raise ApiError(404, "No such image.")

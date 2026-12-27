@@ -77,11 +77,12 @@ def clip(text: str, limit: int = OUTPUT_MAX) -> str:
 
 
 def edit_event(data: dict[str, Any], you: bool) -> dict[str, Any]:
+    previews = {"previews": data["previews"]} if data.get("previews") else {}
     if data.get("viewed"):
-        return {"type": "context_edit", "viewed": True, "note": ui.viewed_note(data["viewed"])}
+        return {"type": "context_edit", "viewed": True, "note": ui.viewed_note(data["viewed"]), **previews}
     before, after = data.get("tokens_before"), data.get("tokens_after_est")
     return {"type": "context_edit", "you": you, "note": ui.edit_note(data),
-            "tokens_before": before, "tokens_after": after}
+            "tokens_before": before, "tokens_after": after, **previews}
 
 
 class TurnStart(NamedTuple):
@@ -213,7 +214,7 @@ def history(d: Path, records: list[dict[str, Any]] | None = None, first: int = 0
         elif k == "finish":
             out.append({"type": "finish", "summary": e["summary"], "at": e.get("ts")})
         elif k == "edit":
-            keys = ("tokens_before", "tokens_after_est", "before", "after", "viewed", "images_before", "images_after")
+            keys = ("tokens_before", "tokens_after_est", "before", "after", "viewed", "images_before", "images_after", "previews")
             out.append(edit_event({key: e.get(key) for key in keys}, bool(e.get("you"))))
         elif k in ("compaction", "compaction_failed"):
             out.append({"type": "compaction", "note": ui.compaction_note(e)})
