@@ -1,0 +1,1127 @@
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": true, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": false, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": -1, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 0.1, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": -0.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 100, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 103, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 41.5, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 300, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 10080, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": "300", "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": [], "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": {}, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": -1000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 1000000000000000.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 9007199254740992, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 9223372036854775808, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": 1e+20, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": {"$num": "NaN"}, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": null, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": null, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": true, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": false, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": -1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 0.1, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": -0.0, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 100, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 103, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 41.5, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 300, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 10080, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": "300", "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": [], "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": {}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": -1000000000.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 1000000000000000.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 9007199254740992, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 9223372036854775808, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": 1e+20, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": true, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": true, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": false, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": -1, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 0.1, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": -0.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 100, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 103, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 41.5, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 300, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 10080, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": "300", "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": [], "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": {}, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": -1000000000.0, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 1000000000000000.0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 9007199254740992, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 9223372036854775808, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": 1e+20, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": false, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": null, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": true, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": false, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": -1, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 0.1, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": -0.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 100, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 103, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 41.5, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 300, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 10080, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": "300", "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": [], "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": {}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": -1000000000.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 1000000000000000.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 9007199254740992, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 9223372036854775808, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": 1e+20, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": {"$num": "NaN"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": true, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": false, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": -1, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 0, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 0.1, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": -0.0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 100, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 103, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 41.5, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 300, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 10080, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": "300", "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": [], "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": {}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": -1000000000.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 1000000000000000.0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 9007199254740992, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 9223372036854775808, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": 1e+20, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": null, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": true, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": false, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": -1, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 0.1, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": -0.0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 100, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 103, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 41.5, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 300, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 10080, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": "300", "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": [], "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": {}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": -1000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 1000000000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 9007199254740992, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 9223372036854775808, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": 1e+20, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": {"$num": "NaN"}, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 0.1, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": null, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": true, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": false, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": -1, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 0, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 0.1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": -0.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 100, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 103, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 41.5, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 300, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 10080, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": "300", "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": [], "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": {}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": -1000000000.0, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 1000000000000000.0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 9007199254740992, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 9223372036854775808, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": 1e+20, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -0.0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": null, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": true, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": false, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": -1, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 0.1, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": -0.0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 100, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 103, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 41.5, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 300, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 10080, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": "300", "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": [], "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": {}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": -1000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 1000000000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 9007199254740992, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 9223372036854775808, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": 1e+20, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 100, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": null, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": true, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": false, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": -1, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 0.1, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": -0.0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 100, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 103, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 41.5, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 300, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 10080, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": "300", "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": [], "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": {}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": -1000000000.0, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 1000000000000000.0, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 9007199254740992, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 9223372036854775808, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": 1e+20, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 103, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": null, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": true, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": false, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": -1, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 0, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 0.1, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": -0.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 100, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 103, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 41.5, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 300, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 10080, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": "300", "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": [], "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": {}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": -1000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 1000000000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 9007199254740992, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 9223372036854775808, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": 1e+20, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 41.5, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": null, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": true, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": false, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": -1, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 0, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 0.1, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": -0.0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 100, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 103, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 41.5, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 300, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 10080, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": "300", "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": [], "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": {}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": -1000000000.0, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 1000000000000000.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 9007199254740992, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 9223372036854775808, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": 1e+20, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 300, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": true, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": false, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": -1, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 0, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 0.1, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": -0.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 100, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 103, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 41.5, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 300, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 10080, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": "300", "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": [], "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": {}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": -1000000000.0, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 1000000000000000.0, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 9007199254740992, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 9223372036854775808, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": 1e+20, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": {"$num": "NaN"}, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 10080, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": true, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": false, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": -1, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 0.1, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": -0.0, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 100, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 103, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 41.5, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 300, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 10080, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": "300", "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": [], "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": {}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": -1000000000.0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 1000000000000000.0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 9007199254740992, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 9223372036854775808, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": 1e+20, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": {"$num": "NaN"}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": "300", "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": null, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": true, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": false, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": -1, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 0.1, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": -0.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 100, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 103, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 41.5, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 300, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 10080, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": "300", "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": [], "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": {}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": -1000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 1000000000000000.0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 9007199254740992, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 9223372036854775808, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": 1e+20, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": [], "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": null, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": true, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": false, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": -1, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 0.1, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": -0.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 100, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 103, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 41.5, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 300, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 10080, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": "300", "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": [], "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": {}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": -1000000000.0, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 1000000000000000.0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 9007199254740992, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 9223372036854775808, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": 1e+20, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": null, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": true, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": false, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": -1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 0.1, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": -0.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 100, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 103, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 41.5, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 300, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 10080, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": "300", "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": [], "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": {}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": -1000000000.0, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 1000000000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 9007199254740992, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 9223372036854775808, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": 1e+20, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": -1000000000.0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": null, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": true, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": false, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": -1, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 0.1, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": -0.0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 100, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 103, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 41.5, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 300, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 10080, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": "300", "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": [], "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": -1000000000.0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 1000000000000000.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 9007199254740992, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 9223372036854775808, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 1e+20, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": null, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": true, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": false, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": -1, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 0.1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": -0.0, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 100, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 103, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 41.5, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 300, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 10080, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": "300", "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": [], "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": {}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": -1000000000.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 1000000000000000.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 9007199254740992, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 9223372036854775808, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": 1e+20, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": {"$num": "NaN"}, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9007199254740992, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": null, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": true, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": false, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": -1, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 0.1, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": -0.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 100, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 103, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 41.5, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 300, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 10080, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": "300", "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": [], "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": {}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": -1000000000.0, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 1000000000000000.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 9007199254740992, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 9223372036854775808, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": 1e+20, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": {"$num": "NaN"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 9223372036854775808, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": null, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": true, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": false, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": -1, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 0.1, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": -0.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 100, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 103, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 41.5, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 300, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 10080, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": "300", "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": [], "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": {}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": -1000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 1000000000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 9007199254740992, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 9223372036854775808, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": 1e+20, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": {"$num": "NaN"}, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 1e+20, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": true, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": false, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": -1, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 0, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 0.1, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": -0.0, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 100, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 103, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 41.5, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 300, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 10080, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": "300", "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": [], "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": -1000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 1000000000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 9007199254740992, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 9223372036854775808, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 1e+20, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": null, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": true, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": false, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": -1, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 0.1, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": -0.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 100, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 103, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 41.5, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 300, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 10080, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": "300", "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": [], "resetsAt": []}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": -1000000000.0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 1000000000000000.0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 9007199254740992, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 9223372036854775808, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 1e+20, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": true, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": false, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": -1, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 0.1, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": -0.0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 100, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 103, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 41.5, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 300, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 10080, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": "300", "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": [], "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": -1000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 1000000000000000.0, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 9007199254740992, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 9223372036854775808, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 1e+20, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": null, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": true, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": false, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": -1, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 0.1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": -0.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 100, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 103, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 41.5, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 300, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 10080, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": "300", "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": [], "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": {}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": -1000000000.0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 1000000000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 9007199254740992, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 9223372036854775808, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": 1e+20, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": {"$num": "NaN"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": null, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": true, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": false, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": -1, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 0.1, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": -0.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 100, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 103, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 41.5, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 300, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 10080, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": "300", "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": [], "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": {}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": -1000000000.0, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 1000000000000000.0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 9007199254740992, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 9223372036854775808, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": 1e+20, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": true, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": null, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": true, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": false, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": -1, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 0.1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": -0.0, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 100, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 103, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 41.5, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 300, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 10080, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": "300", "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": [], "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": {}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": -1000000000.0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 1000000000000000.0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 9007199254740992, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 9223372036854775808, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": 1e+20, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": {"$num": "NaN"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": false, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": null, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": true, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": false, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": -1, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 0.1, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": -0.0, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 100, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 103, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 41.5, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 300, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 10080, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": "300", "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": [], "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": {}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": -1000000000.0, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 1000000000000000.0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 9007199254740992, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 9223372036854775808, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": 1e+20, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": null, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": true, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": false, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": -1, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 0.1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": -0.0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 100, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 103, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 41.5, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 300, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 10080, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": "300", "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": [], "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": {}, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": -1000000000.0, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 1000000000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 9007199254740992, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 9223372036854775808, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": 1e+20, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": null, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": true, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": false, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": -1, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 0, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 0.1, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": -0.0, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 100, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 103, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 41.5, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 300, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 10080, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": "300", "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": [], "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": {}, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": -1000000000.0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 1000000000000000.0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 9007199254740992, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 9223372036854775808, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": 1e+20, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 0.1, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": null, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": true, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": false, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": -1, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 0.1, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": -0.0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 100, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 103, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 41.5, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 300, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 10080, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": "300", "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": [], "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": {}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": -1000000000.0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 1000000000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 9007199254740992, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 9223372036854775808, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": 1e+20, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -0.0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": null, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": true, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": false, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": -1, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 0.1, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": -0.0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 100, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 103, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 41.5, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 300, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 10080, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": "300", "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": [], "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": {}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": -1000000000.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 1000000000000000.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 9007199254740992, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 9223372036854775808, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": 1e+20, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": {"$num": "NaN"}, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 100, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": true, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": false, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": -1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 0.1, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": -0.0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 100, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 103, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 41.5, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 300, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 10080, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": "300", "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": [], "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": {}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": -1000000000.0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 1000000000000000.0, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 9007199254740992, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 9223372036854775808, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": 1e+20, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 103, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": true, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": false, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": -1, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 0.1, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": -0.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 100, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 103, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 41.5, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 300, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 10080, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": "300", "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": [], "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": {}, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": -1000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 1000000000000000.0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 9007199254740992, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 9223372036854775808, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": 1e+20, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 41.5, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": true, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": false, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": -1, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 0, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 0.1, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": -0.0, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 100, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 103, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 41.5, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 300, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 10080, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": "300", "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": [], "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": {}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": -1000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 1000000000000000.0, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 9007199254740992, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 9223372036854775808, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": 1e+20, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": {"$num": "NaN"}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 300, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": null, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": true, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": false, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": -1, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 0.1, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": -0.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 100, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 103, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 41.5, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 300, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 10080, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": "300", "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": [], "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": {}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": -1000000000.0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 1000000000000000.0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 9007199254740992, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 9223372036854775808, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": 1e+20, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": {"$num": "NaN"}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 10080, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": null, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": true, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": false, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": -1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 0.1, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": -0.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 100, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 103, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 41.5, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 300, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 10080, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": "300", "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": [], "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": {}, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": -1000000000.0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 1000000000000000.0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 9007199254740992, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 9223372036854775808, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": 1e+20, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": {"$num": "NaN"}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": "300", "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": null, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": true, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": false, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": -1, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 0.1, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": -0.0, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 100, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 103, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 41.5, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 300, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 10080, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": "300", "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": [], "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": {}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": -1000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 1000000000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 9007199254740992, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 9223372036854775808, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": 1e+20, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": {"$num": "NaN"}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": [], "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": null, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": true, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": false, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": -1, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 0.1, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": -0.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 100, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 103, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 41.5, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 300, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 10080, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": "300", "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": [], "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": {}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": -1000000000.0, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 1000000000000000.0, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 9007199254740992, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 9223372036854775808, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": 1e+20, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": null, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": true, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": false, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": -1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 0.1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": -0.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 100, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 103, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 41.5, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 300, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 10080, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": "300", "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": [], "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": {}, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": -1000000000.0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 1000000000000000.0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 9007199254740992, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 9223372036854775808, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": 1e+20, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": -1000000000.0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": null, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": true, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": false, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": -1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 0.1, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": -0.0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 100, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 103, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 41.5, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 300, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 10080, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": "300", "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": [], "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": -1000000000.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 1000000000000000.0, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 9007199254740992, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 9223372036854775808, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": 1e+20, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1000000000000000.0, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": true, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": false, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": -1, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 0.1, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": -0.0, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 100, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 103, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 41.5, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 300, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 10080, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": "300", "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": [], "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": {}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": -1000000000.0, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 1000000000000000.0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 9007199254740992, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 9223372036854775808, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": 1e+20, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": {"$num": "NaN"}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9007199254740992, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": true, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": false, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": -1, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 0.1, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": -0.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 100, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 103, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 41.5, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 300, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 10080, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": "300", "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": [], "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": {}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": -1000000000.0, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 1000000000000000.0, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 9007199254740992, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 9223372036854775808, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": 1e+20, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": {"$num": "NaN"}, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 9223372036854775808, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": null, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": true, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": false, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": -1, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 0, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 0.1, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": -0.0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 100, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 103, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 41.5, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 300, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 10080, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": "300", "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": [], "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": {}, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": -1000000000.0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 1000000000000000.0, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 9007199254740992, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 9223372036854775808, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": 1e+20, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": {"$num": "NaN"}, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": 1e+20, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": null, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": true, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": false, "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": -1, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 0.1, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": -0.0, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 100, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 103, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 41.5, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 300, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 10080, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": "300", "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": [], "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {}, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": -1000000000.0, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 1000000000000000.0, "resetsAt": 100}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 9007199254740992, "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 9223372036854775808, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": 1e+20, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "NaN"}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": null, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": true, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": false, "resetsAt": 1000000000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": -1, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 0.1, "resetsAt": 41.5}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": -0.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 100, "resetsAt": true}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 103, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 41.5, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 300, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 10080, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": "300", "resetsAt": -1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": [], "resetsAt": {"$num": "Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {}, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": -1000000000.0, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 1000000000000000.0, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 9007199254740992, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 9223372036854775808, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": 1e+20, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": 9007199254740992}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "Infinity"}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": null, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": true, "resetsAt": 9223372036854775808}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": false, "resetsAt": 300}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": -1, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 0, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 0.1, "resetsAt": {}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": -0.0, "resetsAt": 1e+20}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 100, "resetsAt": false}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 103, "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 41.5, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 300, "resetsAt": -0.0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 10080, "resetsAt": {"$num": "NaN"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": "300", "resetsAt": "300"}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": [], "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {}, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": -1000000000.0, "resetsAt": 10080}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 1000000000000000.0, "resetsAt": 0}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 9007199254740992, "resetsAt": null}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 9223372036854775808, "resetsAt": []}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": 1e+20, "resetsAt": 103}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {"$num": "NaN"}, "resetsAt": {"$num": "-Infinity"}}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {"$num": "Infinity"}, "resetsAt": 0.1}}]}
+{"fn": "windows", "args": [{"secondary": {"usedPercent": {"$num": "-Infinity"}, "windowDurationMins": {"$num": "-Infinity"}, "resetsAt": -1000000000.0}}]}
+{"fn": "windows", "args": [null]}
+{"fn": "windows", "args": [false]}
+{"fn": "windows", "args": [[]]}
+{"fn": "windows", "args": [{"primary": null}]}
+{"fn": "windows", "args": [{"primary": {"usedPercent": 4, "windowDurationMins": 300, "resetsAt": 1890000000}, "secondary": {"usedPercent": 41.5, "windowDurationMins": 10080, "resetsAt": 1890000001}}]}
+{"fn": "account_match", "args": ["", "", false]}
+{"fn": "account_match", "args": ["", "", true]}
+{"fn": "account_match", "args": ["", "", true]}
+{"fn": "account_match", "args": ["", "", true]}
+{"fn": "account_match", "args": ["", "a@example.invalid", false]}
+{"fn": "account_match", "args": ["", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["", "b@example.invalid", false]}
+{"fn": "account_match", "args": ["", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["", "\u00f1@example.invalid", false]}
+{"fn": "account_match", "args": ["", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "", false]}
+{"fn": "account_match", "args": ["a@example.invalid", "", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "a@example.invalid", false]}
+{"fn": "account_match", "args": ["a@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "b@example.invalid", false]}
+{"fn": "account_match", "args": ["a@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "\u00f1@example.invalid", false]}
+{"fn": "account_match", "args": ["a@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["a@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "", false]}
+{"fn": "account_match", "args": ["b@example.invalid", "", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "a@example.invalid", false]}
+{"fn": "account_match", "args": ["b@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "b@example.invalid", false]}
+{"fn": "account_match", "args": ["b@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "\u00f1@example.invalid", false]}
+{"fn": "account_match", "args": ["b@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["b@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "", false]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "a@example.invalid", false]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "a@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "b@example.invalid", false]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "b@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "\u00f1@example.invalid", false]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "\u00f1@example.invalid", true]}
+{"fn": "account_match", "args": ["\u00f1@example.invalid", "\u00f1@example.invalid", true]}
