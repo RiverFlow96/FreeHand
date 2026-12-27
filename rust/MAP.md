@@ -18,11 +18,13 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Atomic settings/session-configuration JSON byte writer | Done, switched on in lab | Independent Rust and integration tests; exact JSON bytes, atomic replace, concurrent writers |
 | Session history: transcript format, title and complete journal prefix | Done, switched on in lab | 518 exact + 217 held-out; gate passed; all 28 condition outcomes |
 | Runtime host transcript and last-good writes | Done, switched on in lab | Reuses native atomic writer; copied task runtime keeps stdlib fallback |
-| Session orchestration, locking and auth store | Open | Still coordinated by Python |
+| Journal user-text presentation | Done, switched on in lab | 128 exact + 97 held-out; 4/4 condition outcomes; Rust Anything gate passed |
+| Read-only real-schema session snapshot reader and journal pagination | Native prototype verified | Differential tests against Python, explicit read-only directory capability; 24 randomized rewind fixtures |
+| Live session orchestration, locking and auth store | Open | Still coordinated by Python |
 | Runtime, tools, providers, auth, quotas | Open | No port |
 | Standalone native CLI and HTTP/SSE Workbench fixture | Prototype verified | Native history inspection, embedded assets, isolated loopback HTTP/SSE with 8 independent tests |
 | Production CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point remains; only subset exercised in fixture |
 | Tauri desktop shell + packaging | Scaffold only | In-process native server and exact-origin navigation; Cargo metadata verified, native builds blocked by absent Linux development dependencies |
 | Standalone app replay, obligations, and lift | Open | No app-wide replay or cutover |
 
-The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 20 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
+The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 21 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.

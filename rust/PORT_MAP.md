@@ -1,16 +1,16 @@
 # Port map: FreeHand
 
-6 of 14 units have a Rust port; no original changed since it was recorded.
+7 of 15 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 6 of 14 units | `█████████░░░░░░░░░░░` 43% |
-| Recorded | 6 of 6 ports | `████████████████████` 100% |
-| Matching the original | 6 of 6 ports | `████████████████████` 100% |
-| Gate passed | 6 of 6 ports | `████████████████████` 100% |
-| Switched on | 6 of 6 ports | `████████████████████` 100% |
+| Ported | 7 of 15 units | `█████████░░░░░░░░░░░` 47% |
+| Recorded | 7 of 7 ports | `████████████████████` 100% |
+| Matching the original | 7 of 7 ports | `████████████████████` 100% |
+| Gate passed | 7 of 7 ports | `████████████████████` 100% |
+| Switched on | 7 of 7 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 5 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 6 more ports have a next step in the table below.
 
 ## Ports
 
@@ -19,6 +19,7 @@
 | [`src/freehand/gitgraph_records.py`](../src/freehand/gitgraph_records.py) | [`rust/gitgraph-records-rs`](../rust/gitgraph-records-rs) | gate passed, switched on | 423 | 423/423 | passed | measure the speedup with `rust-anything report rust/gitgraph-records-rs` |
 | [`src/freehand/gitgraph_state.py`](../src/freehand/gitgraph_state.py) | [`rust/gitgraph-state-rs`](../rust/gitgraph-state-rs) | gate passed, switched on | 542 | 542/542 | passed | measure the speedup with `rust-anything report rust/gitgraph-state-rs` |
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed, switched on | 156 | 156/156 | passed | measure the speedup with `rust-anything report rust/gitpaths-rs` |
+| [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed, switched on | 128 | 128/128 | passed | measure the speedup with `rust-anything report rust/journal-text-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed, switched on | 708 | 708/708 | passed | measure the speedup with `rust-anything report rust/modelmetadata-rs` |
 | [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed, switched on | 357 | 357/357 | passed | measure the speedup with `rust-anything report rust/session-config-rs` |
 | [`src/freehand/session_history.py`](../src/freehand/session_history.py) | [`rust/session-history-rs`](../rust/session-history-rs) | gate passed, switched on | 518 | 518/518 | passed | measure the speedup with `rust-anything report rust/session-history-rs` |
@@ -87,6 +88,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** `TooLong`, `batches`, `LIMIT`
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 156/156 cases match
+
+### `src/freehand/journal_text.py` in `rust/journal-text-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/journal-text-rs`
+- **Source:** [`src/freehand/journal_text.py`](../src/freehand/journal_text.py)
+- **Crate:** [`rust/journal-text-rs`](../rust/journal-text-rs), Python (`pyo3`): [`src/port.rs`](../rust/journal-text-rs/src/port.rs), [`cases.jsonl`](../rust/journal-text-rs/cases.jsonl), [`rust-anything.json`](../rust/journal-text-rs/rust-anything.json)
+- **Recording:** 128 cases, 20.2 KB
+- **Original:** unchanged
+- **Last diff:** 128/128 cases match, 2026-12-27
+- **Last gate:** passed, 128/128 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `user_text`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 128/128 cases match
 
 ### `src/freehand/modelmetadata.py` in `rust/modelmetadata-rs`
 
