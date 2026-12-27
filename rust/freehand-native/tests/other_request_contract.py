@@ -67,6 +67,26 @@ class OtherRequest(unittest.TestCase):
                   "max_output_tokens":int(cfg["max_output_tokens"]) if cfg["max_output_tokens"] else None}
             self.assertEqual(call("anthropic",spec),expected)
 
+    def test_native_anthropic_wire_cache_breakpoints(self):
+        items=[{"role":"user","content":[{"type":"text","text":"one"}]},
+               {"role":"assistant","content":[{"type":"thinking","signature":"fixture","thinking":"reason"}]},
+               {"role":"user","content":[{"type":"text","text":"three"}]},
+               {"role":"assistant","content":[{"type":"text","text":"four"}]},
+               {"role":"user","content":[{"type":"text","text":"five"}]}]
+        spec={"model":"claude-opus-5","items":items,"prompt":"system","request_ends":[2,3,5]}
+        a=SimpleNamespace(cfg={"model":"claude-opus-5"},items=items,prompt="system",tools=[])
+        orig=providers.imagefiles.outgoing
+        try:
+            providers.imagefiles.outgoing=lambda ag,_:ag.items
+            expected=providers.Anthropic().params(a)
+            points=providers.Anthropic.cache_points(spec["request_ends"],expected["messages"])
+            expected["messages"]=providers.mark_cache_points(expected["messages"],points)
+        finally:providers.imagefiles.outgoing=orig
+        got=call("anthropic",spec)
+        self.assertEqual(got,expected)
+        self.assertEqual(points,[0,2,3])
+        self.assertNotIn("cache_control",items[0]["content"][0])
+
     def test_invalid_shape_fails_without_output(self):
         for cmd in ["build-chat-request","build-anthropic-request"]:
             p=subprocess.run([str(BIN),cmd],input='{"items":[3]}',text=True,capture_output=True,env={"PATH":""},timeout=5)
