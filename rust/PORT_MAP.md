@@ -1,17 +1,17 @@
 # Port map: FreeHand
 
-13 of 21 units have a Rust port; no original changed since it was recorded.
+14 of 22 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 13 of 21 units | `████████████░░░░░░░░` 62% |
-| Recorded | 13 of 13 ports | `████████████████████` 100% |
-| Matching the original | 2 of 13 ports | `███░░░░░░░░░░░░░░░░░` 15% |
-| Gate passed | 2 of 13 ports | `███░░░░░░░░░░░░░░░░░` 15% |
-| Gate passed in the log, not checked here | 11 of 13 ports | `█████████████████░░░` 85% |
-| Switched on | 13 of 13 ports | `████████████████████` 100% |
+| Ported | 14 of 22 units | `█████████████░░░░░░░` 64% |
+| Recorded | 14 of 14 ports | `████████████████████` 100% |
+| Matching the original | 3 of 14 ports | `████░░░░░░░░░░░░░░░░` 21% |
+| Gate passed | 3 of 14 ports | `████░░░░░░░░░░░░░░░░` 21% |
+| Gate passed in the log, not checked here | 11 of 14 ports | `████████████████░░░░` 79% |
+| Switched on | 14 of 14 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed in the log): check it on this machine with `rust-anything gate rust/gitgraph-records-rs`. 12 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed in the log): check it on this machine with `rust-anything gate rust/gitgraph-records-rs`. 13 more ports have a next step in the table below.
 
 ## Ports
 
@@ -22,6 +22,7 @@
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed in the log, switched on | 156 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitpaths-rs` |
 | [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed in the log, switched on | 128 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/journal-text-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed in the log, switched on | 708 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/modelmetadata-rs` |
+| [`src/freehand/runtime/auth_policy.py`](../src/freehand/runtime/auth_policy.py) | [`rust/auth-policy-rs`](../rust/auth-policy-rs) | gate passed, switched on | 1164 | 1164/1164 | passed | measure the speedup with `rust-anything report rust/auth-policy-rs` |
 | [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed in the log, switched on | 276 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/bash-format-rs` |
 | [`src/freehand/runtime/cache_points.py`](../src/freehand/runtime/cache_points.py) | [`rust/cache-points-rs`](../rust/cache-points-rs) | gate passed, switched on | 829 | 829/829 | passed | measure the speedup with `rust-anything report rust/cache-points-rs` |
 | [`src/freehand/runtime/other_requests.py`](../src/freehand/runtime/other_requests.py) | [`rust/other-requests-rs`](../rust/other-requests-rs) | gate passed, switched on | 1049 | 1049/1049 | passed | measure the speedup with `rust-anything report rust/other-requests-rs` |
@@ -127,6 +128,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** `bundled_efforts`, `bundled`, `lookup`
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 708/708 cases match
+
+### `src/freehand/runtime/auth_policy.py` in `rust/auth-policy-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/auth-policy-rs`
+- **Source:** [`src/freehand/runtime/auth_policy.py`](../src/freehand/runtime/auth_policy.py)
+- **Crate:** [`rust/auth-policy-rs`](../rust/auth-policy-rs), Python (`pyo3`): [`src/port.rs`](../rust/auth-policy-rs/src/port.rs), [`cases.jsonl`](../rust/auth-policy-rs/cases.jsonl), [`rust-anything.json`](../rust/auth-policy-rs/rust-anything.json)
+- **Recording:** 1164 cases, 249.0 KB
+- **Original:** unchanged
+- **Last diff:** 1164/1164 cases match, 2026-12-27
+- **Last gate:** passed, 1164/1164 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `plan_signs`, `key_name`, `refresh_decision`, `terminal_refresh`, `token_metadata`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 1164/1164 cases match
 
 ### `src/freehand/runtime/bash_format.py` in `rust/bash-format-rs`
 
