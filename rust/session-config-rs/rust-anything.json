@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/session_config.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "session-config-rs",
+  "exports": [
+    {
+      "name": "fit_effort",
+      "file": "src/freehand/session_config.py",
+      "line": 22,
+      "params": [
+        {
+          "name": "effort",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "efforts",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "levels",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "default",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "model_list",
+      "file": "src/freehand/session_config.py",
+      "line": 33,
+      "params": [
+        {
+          "name": "models",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "connection_config",
+      "file": "src/freehand/session_config.py",
+      "line": 9,
+      "reason": "retain profile copying until shared JSON value handling is migrated"
+    },
+    {
+      "name": "profile_problem",
+      "file": "src/freehand/session_config.py",
+      "line": 13,
+      "reason": "retain profile mapping type validation until shared JSON value handling is migrated"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

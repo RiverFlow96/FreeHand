@@ -1,0 +1,123 @@
+{
+  "unit": "src/freehand/session_config.py",
+  "files": 1,
+  "fingerprint": "2de7f35746e659d7",
+  "file_sha256": {
+    "src/freehand/session_config.py": "44349f5490bc64206e8845dce0b61cf52429a90582c593c62f3b234f3f4d194a"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 357,
+  "cases_hash": "5b2d6b4921734dba",
+  "coverage": {
+    "lines": 45,
+    "reached": 38,
+    "files": [
+      {
+        "file": "src/freehand/session_config.py",
+        "lines": 45,
+        "reached": 38,
+        "missed": "10, 14-19"
+      }
+    ]
+  },
+  "generated": 357,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 46,
+    "reached": 32,
+    "unreached": [],
+    "never_evaluated": [
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 10,
+        "column": 61,
+        "condition": "key in settings",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 14,
+        "column": 12,
+        "condition": "isinstance(profiles, dict)",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 14,
+        "column": 42,
+        "condition": "len(profiles) > 100",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 16,
+        "column": 12,
+        "condition": "all(isinstance(cid, str) and isinstance(p, dict) and isinsta...",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 16,
+        "column": 65,
+        "condition": "isinstance(p.get(\"name\"), str)",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 16,
+        "column": 41,
+        "condition": "isinstance(p, dict)",
+        "never": "evaluated"
+      },
+      {
+        "file": "src/freehand/session_config.py",
+        "line": 16,
+        "column": 16,
+        "condition": "isinstance(cid, str)",
+        "never": "evaluated"
+      }
+    ],
+    "tried": 1200,
+    "kept": 21
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      ".",
+      "--count",
+      "90",
+      "--inputs",
+      "parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "."
+  }
+}
