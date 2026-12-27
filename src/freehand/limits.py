@@ -16,6 +16,7 @@ signed in; its numbers are those of the account Codex is signed in to.
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -33,7 +34,7 @@ CACHE_S = 60                    # the page may be opened often; the service is a
 CODEX_INSTALL = "npm install -g @openai/codex"
 CODEX_LOGIN = "codex login"
 
-_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_cache: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
 _lock = threading.Lock()
 
 
@@ -125,16 +126,33 @@ def _rpc(command: list[str], calls: list[tuple[str, dict[str, Any] | None]], tim
         proc.wait()
 
 
+def _active_chatgpt() -> dict[str, Any]:
+    try:
+        return auth.Store().active() or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _email(account: dict[str, Any]) -> str:
+    value = account.get("email")
+    return value.strip().casefold() if isinstance(value, str) else ""
+
+
 def _codex_windows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     windows = []
     for key in ("primary", "secondary"):
         w = snapshot.get(key)
-        if not isinstance(w, dict) or not isinstance(w.get("usedPercent"), (int, float)):
+        if not isinstance(w, dict):
+            continue
+        used = w.get("usedPercent")
+        if isinstance(used, bool) or not isinstance(used, (int, float)) or not math.isfinite(used):
             continue
         resets, minutes = w.get("resetsAt"), w.get("windowDurationMins")
-        windows.append({"id": key, "used_percent": max(0.0, min(100.0, float(w["usedPercent"]))),
-                        "minutes": int(minutes) if isinstance(minutes, (int, float)) and minutes > 0 else None,
-                        "resets_at": float(resets) if isinstance(resets, (int, float)) and resets > 0 else None})
+        def positive(value: Any) -> bool:
+            return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+        windows.append({"id": key, "used_percent": max(0.0, min(100.0, float(used))),
+                        "minutes": int(minutes) if positive(minutes) else None,
+                        "resets_at": float(resets) if positive(resets) else None})
     return windows
 
 
@@ -148,7 +166,7 @@ def chatgpt() -> dict[str, Any]:
                 "can_install": find_npm() is not None}
     try:
         # account/read first: it refreshes a token that has expired since Codex was last used
-        _, limits = _rpc([codex, "app-server"], [("account/read", {"refreshToken": True}),
+        identity, limits = _rpc([codex, "app-server"], [("account/read", {"refreshToken": True}),
                                                  ("account/rateLimits/read", None)], CODEX_TIMEOUT_S)
     except (OSError, ValueError) as exc:
         return {**base, "state": "error", "detail": str(exc)[:200]}
@@ -157,12 +175,24 @@ def chatgpt() -> dict[str, Any]:
         signed_out = any(word in message.lower() for word in ("401", "unauthorized", "not logged in", "auth"))
         return {**base, "state": "signed_out" if signed_out else "error", "login": CODEX_LOGIN,
                 "detail": message.splitlines()[0][:200] if message else ""}
+    # The CLI can be signed in separately from Freehand. Expose only whether the emails agree,
+    # never the account response, email or tokens. Email agreement does not prove a workspace/bucket matches.
+    account = (identity.get("result") or {}).get("account")
+    cli_email = _email(account) if isinstance(account, dict) else ""
+    current_email = _email(_active_chatgpt())
+    match = "unknown"
+    if cli_email and current_email:
+        if cli_email != current_email:
+            return {**base, "state": "account_mismatch",
+                    "detail": "Codex CLI uses a different email from Freehand. Sign in to the same account."}
+        match = "email"
     result = limits.get("result") or {}
     snapshot = (result.get("rateLimitsByLimitId") or {}).get("codex") or result.get("rateLimits") or {}
     windows = _codex_windows(snapshot)
     if not windows:
         return {**base, "state": "error", "detail": "Codex returned no limits for this account."}
-    return {**base, "state": "ok", "plan": str(snapshot.get("planType") or ""), "windows": windows}
+    return {**base, "state": "ok", "plan": str(snapshot.get("planType") or ""),
+            "account_match": match, "windows": windows}
 
 
 READERS: dict[str, Callable[[], dict[str, Any]]] = {"chatgpt": chatgpt}
@@ -178,7 +208,9 @@ def install(service: str) -> dict[str, Any]:
         return {"ok": False, "detail": "Nothing to install for this service."}
     result = installer()
     with _lock:
-        _cache.pop(service, None)
+        for key in list(_cache):
+            if key[0] == service:
+                del _cache[key]
     return result
 
 
@@ -187,12 +219,24 @@ def read(service: str, fresh: bool = False) -> dict[str, Any] | None:
     reader = READERS.get(service)
     if reader is None:
         return None
-    now = time.time()
+    # If the Freehand login changes, cached limits of the previous account must not be reused.
+    # No identity is sent to the page. Serialize refreshes to prevent multiple app-server launches.
+    def key() -> tuple[str, str]:
+        account = _active_chatgpt() if service == "chatgpt" else {}
+        return service, str(account.get("subject") or _email(account))
+
     with _lock:
-        hit = _cache.get(service)
-        if hit and not fresh and now - hit[0] < CACHE_S:
+        identity = key()
+        now = time.time()
+        hit = _cache.get(identity)
+        if hit and now - hit[0] < CACHE_S and not fresh:
             return hit[1]
-    value = {**reader(), "checked": now}
-    with _lock:
-        _cache[service] = (now, value)
-    return value
+        value = {**reader(), "checked": time.time()}
+        if identity != key():
+            return {"state": "error", "service": value.get("service"), "source": value.get("source"),
+                    "detail": "The active account changed while loading limits. Check again."}
+        for old in list(_cache):
+            if old[0] == service:
+                del _cache[old]
+        _cache[identity] = (now, value)
+        return value

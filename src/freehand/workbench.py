@@ -90,12 +90,13 @@ def windows_editor_command(editor: str, path: Path, line: int | None = None) -> 
     return f'"{program}"{flag} "{target}"'
 
 
-def run(cwd: Path, args: list[str] | str, timeout: int = 20) -> str:
+def run(cwd: Path, args: list[str] | str, timeout: int = 20, *, offline: bool = False) -> str:
     try:
         result = subprocess.run(args, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
                                 encoding="utf-8", errors="replace", timeout=timeout,
                                 env={**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
-                                     "GIT_LITERAL_PATHSPECS": "1", "GIT_TERMINAL_PROMPT": "0"})
+                                     "GIT_LITERAL_PATHSPECS": "1", "GIT_TERMINAL_PROMPT": "0",
+                                     **({"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""} if offline else {})})
     except subprocess.TimeoutExpired:
         raise WorkbenchError("The operation timed out. Check the terminal before trying it again.", 409) from None
     except OSError:
@@ -144,7 +145,7 @@ def read_git(cwd: Path, *args: str, timeout: int = 20, names: list[str] | None =
     repository's config names is run. Content filters are turned off, so a file one of them would have to convert
     may look changed; git_status() marks such files as not checked rather than guess."""
     names = filters(cwd) if names is None else names
-    return run(cwd, [*GIT, *READ_ONLY, *no_filters(names), *args], timeout)
+    return run(cwd, [*GIT, *READ_ONLY, *no_filters(names), *args], timeout, offline=True)
 
 
 def in_related_worktree(cwd: Path, path: Path) -> bool:
@@ -258,7 +259,11 @@ def git_status(cwd: Path) -> dict:
         entry = dict(line.partition(" ")[::2] for line in block.splitlines())
         if entry.get("worktree"):
             worktrees.append(entry)
-    log = read("log", "-30", "--format=%h%x09%an%x09%ar%x09%s") if branches else ""
+    try:
+        head = read("rev-parse", "--verify", "HEAD").strip()
+    except WorkbenchError:
+        head = ""
+    log = read("log", "-30", "--format=%h%x09%an%x09%ar%x09%s") if head else ""
     upstream, ahead, behind = "", 0, 0
     try:
         upstream = read("rev-parse", "--abbrev-ref", "@{upstream}").strip()
@@ -560,6 +565,15 @@ class Workbench:
                 if not shutil.which(session.GIT[0]) or session.git_root(cwd) is not None:
                     raise
                 return {"repo": False}
+        if action == "git-graph":
+            from freehand.gitgraph import graph
+            try:
+                root = git_root(cwd)
+            except WorkbenchError:
+                if not shutil.which(session.GIT[0]) or session.git_root(cwd) is not None:
+                    raise
+                return {"repo": False}
+            return graph(root, data)
         if action == "git-commit":
             revision = data.get("commit", "")
             require(isinstance(revision, str) and re.fullmatch(r"[a-fA-F0-9]{4,64}", revision), "Invalid commit ID.")
