@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any, BinaryIO, Iterator
 
-from freehand import modelmetadata, safepath, session_config, session_storage
+from freehand import modelmetadata, safepath, session_config, session_storage, session_history
 from freehand.runtime import auth, imagefiles, osutil, providers
 from freehand.runtime.agent import DEFAULT_CONFIG, base_model, supports_persistent
 
@@ -814,38 +814,17 @@ def _transcript_items(d: Path) -> list[dict[str, Any]]:
         data = json.loads(osutil.read_text((d / "transcript.json")))
     except (FileNotFoundError, ValueError, OSError):
         return []
-    items = data.get("items") if isinstance(data, dict) else data
-    if not isinstance(items, list):
-        return []
-    return [it for it in items if isinstance(it, dict)]
+    return session_history.transcript_items(data)
 
 
 def first_user_text(d: Path) -> str:
     """The person's first words in the session, without the context block that precedes them."""
-    for it in _transcript_items(d):
-        if it.get("role") == "user":
-            content = it.get("content") or []
-            # Chat Completions keeps a message without images as a bare string, the other APIs as a list of parts
-            if isinstance(content, str):
-                text = content
-            elif isinstance(content, list):
-                text = "".join(c["text"] for c in content if isinstance(c, dict) and isinstance(c.get("text"), str))
-            else:
-                text = ""
-            text = text.rsplit("</context>", 1)[-1].strip()
-            return clip_title(text.splitlines()[0]) if text else ""
-    return ""
+    return session_history.first_user_title(_transcript_items(d))
 
 
 def clip_title(line: str, limit: int = 80) -> str:
     """A first line too long to be a title, ended at a word with an ellipsis: cut mid-word, it reads as a fault."""
-    if len(line) <= limit:
-        return line
-    cut = line[:limit - 1]
-    space = cut.rfind(" ")
-    if space > limit // 2:                            # text without spaces (Chinese, a path) is cut where it is
-        cut = cut[:space]
-    return cut.rstrip(" ,;:-") + "…"
+    return session_history.clip_title(line, limit)
 
 
 def all_sessions() -> list[dict[str, Any]]:
@@ -876,14 +855,10 @@ def copy_journal(src: Path, new: Path) -> None:
         data = (src / "log" / "journal.jsonl").read_bytes()
     except FileNotFoundError:
         return
-    end = data.rfind(b"\n") + 1                    # a line without its newline is one still being written
-    if not end:
+    prefix = session_history.journal_prefix(data)
+    if not prefix:
         return
-    target = new / "log" / "journal.jsonl"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_name(f".{target.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
-    tmp.write_bytes(data[:end])
-    os.replace(tmp, target)
+    session_storage.write_bytes(new / "log" / "journal.jsonl", prefix)
 
 
 def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict[str, Any]] | None = None,

@@ -51,3 +51,13 @@ def write_json(path: Path, data: Any) -> None:
         text = text.replace("\n", os.linesep)
     raw_path = os.fsencode(path) if os.name != "nt" else str(path).encode("utf-8")
     _write_native(raw_path, text.encode("utf-8"))
+
+def write_bytes(path: Path, data: bytes) -> None:
+    if _write_native is None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+        return
+    raw_path = os.fsencode(path) if os.name != "nt" else str(path).encode("utf-8")
+    _write_native(raw_path, data)
