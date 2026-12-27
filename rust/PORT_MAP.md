@@ -1,31 +1,33 @@
 # Port map: FreeHand
 
-10 of 18 units have a Rust port; no original changed since it was recorded.
+11 of 19 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 10 of 18 units | `███████████░░░░░░░░░` 56% |
-| Recorded | 10 of 10 ports | `████████████████████` 100% |
-| Matching the original | 10 of 10 ports | `████████████████████` 100% |
-| Gate passed | 10 of 10 ports | `████████████████████` 100% |
-| Switched on | 10 of 10 ports | `████████████████████` 100% |
+| Ported | 11 of 19 units | `████████████░░░░░░░░` 58% |
+| Recorded | 11 of 11 ports | `████████████████████` 100% |
+| Matching the original | 1 of 11 ports | `██░░░░░░░░░░░░░░░░░░` 9% |
+| Gate passed | 1 of 11 ports | `██░░░░░░░░░░░░░░░░░░` 9% |
+| Gate passed in the log, not checked here | 10 of 11 ports | `██████████████████░░` 91% |
+| Switched on | 11 of 11 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 9 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed in the log): check it on this machine with `rust-anything gate rust/gitgraph-records-rs`. 10 more ports have a next step in the table below.
 
 ## Ports
 
 | Unit | Crate | Status | Cases | Last diff | Last gate | Next step |
 | --- | --- | --- | ---: | ---: | --- | --- |
-| [`src/freehand/gitgraph_records.py`](../src/freehand/gitgraph_records.py) | [`rust/gitgraph-records-rs`](../rust/gitgraph-records-rs) | gate passed, switched on | 423 | 423/423 | passed | measure the speedup with `rust-anything report rust/gitgraph-records-rs` |
-| [`src/freehand/gitgraph_state.py`](../src/freehand/gitgraph_state.py) | [`rust/gitgraph-state-rs`](../rust/gitgraph-state-rs) | gate passed, switched on | 542 | 542/542 | passed | measure the speedup with `rust-anything report rust/gitgraph-state-rs` |
-| [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed, switched on | 156 | 156/156 | passed | measure the speedup with `rust-anything report rust/gitpaths-rs` |
-| [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed, switched on | 128 | 128/128 | passed | measure the speedup with `rust-anything report rust/journal-text-rs` |
-| [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed, switched on | 708 | 708/708 | passed | measure the speedup with `rust-anything report rust/modelmetadata-rs` |
-| [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed, switched on | 276 | 276/276 | passed | measure the speedup with `rust-anything report rust/bash-format-rs` |
-| [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py) | [`rust/provider-wire-rs`](../rust/provider-wire-rs) | gate passed, switched on | 187 | 187/187 | passed | measure the speedup with `rust-anything report rust/provider-wire-rs` |
-| [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py) | [`rust/tool-pairs-rs`](../rust/tool-pairs-rs) | gate passed, switched on | 188 | 188/188 | passed | measure the speedup with `rust-anything report rust/tool-pairs-rs` |
-| [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed, switched on | 357 | 357/357 | passed | measure the speedup with `rust-anything report rust/session-config-rs` |
-| [`src/freehand/session_history.py`](../src/freehand/session_history.py) | [`rust/session-history-rs`](../rust/session-history-rs) | gate passed, switched on | 518 | 518/518 | passed | measure the speedup with `rust-anything report rust/session-history-rs` |
+| [`src/freehand/gitgraph_records.py`](../src/freehand/gitgraph_records.py) | [`rust/gitgraph-records-rs`](../rust/gitgraph-records-rs) | gate passed in the log, switched on | 423 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitgraph-records-rs` |
+| [`src/freehand/gitgraph_state.py`](../src/freehand/gitgraph_state.py) | [`rust/gitgraph-state-rs`](../rust/gitgraph-state-rs) | gate passed in the log, switched on | 542 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitgraph-state-rs` |
+| [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed in the log, switched on | 156 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitpaths-rs` |
+| [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed in the log, switched on | 128 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/journal-text-rs` |
+| [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed in the log, switched on | 708 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/modelmetadata-rs` |
+| [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed in the log, switched on | 276 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/bash-format-rs` |
+| [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py) | [`rust/provider-wire-rs`](../rust/provider-wire-rs) | gate passed in the log, switched on | 187 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/provider-wire-rs` |
+| [`src/freehand/runtime/responses_request.py`](../src/freehand/runtime/responses_request.py) | [`rust/responses-request-rs`](../rust/responses-request-rs) | gate passed, switched on | 758 | 758/758 | passed | measure the speedup with `rust-anything report rust/responses-request-rs` |
+| [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py) | [`rust/tool-pairs-rs`](../rust/tool-pairs-rs) | gate passed in the log, switched on | 188 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/tool-pairs-rs` |
+| [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed in the log, switched on | 357 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/session-config-rs` |
+| [`src/freehand/session_history.py`](../src/freehand/session_history.py) | [`rust/session-history-rs`](../rust/session-history-rs) | gate passed in the log, switched on | 518 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/session-history-rs` |
 
 ## Not ported yet
 
@@ -46,14 +48,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/gitgraph_records.py` in `rust/gitgraph-records-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/gitgraph-records-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/gitgraph-records-rs`
 - **Source:** [`src/freehand/gitgraph_records.py`](../src/freehand/gitgraph_records.py)
 - **Crate:** [`rust/gitgraph-records-rs`](../rust/gitgraph-records-rs), Python (`pyo3`): [`src/port.rs`](../rust/gitgraph-records-rs/src/port.rs), [`cases.jsonl`](../rust/gitgraph-records-rs/cases.jsonl), [`rust-anything.json`](../rust/gitgraph-records-rs/rust-anything.json)
 - **Recording:** 423 cases, 82.5 KB
 - **Original:** unchanged
-- **Last diff:** 423/423 cases match, 2026-12-27
-- **Last gate:** passed, 423/423 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `parse_ref_record`, `parse_commit_records`
 - **Kept in the original:** -
@@ -62,14 +64,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/gitgraph_state.py` in `rust/gitgraph-state-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/gitgraph-state-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/gitgraph-state-rs`
 - **Source:** [`src/freehand/gitgraph_state.py`](../src/freehand/gitgraph_state.py)
 - **Crate:** [`rust/gitgraph-state-rs`](../rust/gitgraph-state-rs), Python (`pyo3`): [`src/port.rs`](../rust/gitgraph-state-rs/src/port.rs), [`cases.jsonl`](../rust/gitgraph-state-rs/cases.jsonl), [`rust-anything.json`](../rust/gitgraph-state-rs/rust-anything.json)
 - **Recording:** 542 cases, 128.7 KB
 - **Original:** unchanged
-- **Last diff:** 542/542 cases match, 2026-12-27
-- **Last gate:** passed, 542/542 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `validate_query`, `state_fingerprint`
 - **Kept in the original:** -
@@ -78,14 +80,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/gitpaths.py` in `rust/gitpaths-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/gitpaths-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/gitpaths-rs`
 - **Source:** [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py)
 - **Crate:** [`rust/gitpaths-rs`](../rust/gitpaths-rs), Python (`pyo3`): [`src/port.rs`](../rust/gitpaths-rs/src/port.rs), [`cases.jsonl`](../rust/gitpaths-rs/cases.jsonl), [`rust-anything.json`](../rust/gitpaths-rs/rust-anything.json)
 - **Recording:** 156 cases, 109.7 KB
 - **Original:** unchanged
-- **Last diff:** 156/156 cases match, 2026-12-27
-- **Last gate:** passed, 156/156 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `batches_for_limit`
 - **Kept in the original:** `TooLong`, `batches`, `LIMIT`
@@ -94,14 +96,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/journal_text.py` in `rust/journal-text-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/journal-text-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/journal-text-rs`
 - **Source:** [`src/freehand/journal_text.py`](../src/freehand/journal_text.py)
 - **Crate:** [`rust/journal-text-rs`](../rust/journal-text-rs), Python (`pyo3`): [`src/port.rs`](../rust/journal-text-rs/src/port.rs), [`cases.jsonl`](../rust/journal-text-rs/cases.jsonl), [`rust-anything.json`](../rust/journal-text-rs/rust-anything.json)
 - **Recording:** 128 cases, 20.2 KB
 - **Original:** unchanged
-- **Last diff:** 128/128 cases match, 2026-12-27
-- **Last gate:** passed, 128/128 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `user_text`
 - **Kept in the original:** -
@@ -110,14 +112,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/modelmetadata.py` in `rust/modelmetadata-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/modelmetadata-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/modelmetadata-rs`
 - **Source:** [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py)
 - **Crate:** [`rust/modelmetadata-rs`](../rust/modelmetadata-rs), Python (`pyo3`): [`src/port.rs`](../rust/modelmetadata-rs/src/port.rs), [`cases.jsonl`](../rust/modelmetadata-rs/cases.jsonl), [`rust-anything.json`](../rust/modelmetadata-rs/rust-anything.json)
 - **Recording:** 708 cases, 106.0 KB
 - **Original:** unchanged
-- **Last diff:** 708/708 cases match, 2026-12-27
-- **Last gate:** passed, 708/708 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `clean`, `capabilities`, `build`, `effort_levels`, `clean_efforts`, `build_efforts`, `efforts`
 - **Kept in the original:** `bundled_efforts`, `bundled`, `lookup`
@@ -126,14 +128,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/runtime/bash_format.py` in `rust/bash-format-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/bash-format-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/bash-format-rs`
 - **Source:** [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py)
 - **Crate:** [`rust/bash-format-rs`](../rust/bash-format-rs), Python (`pyo3`): [`src/port.rs`](../rust/bash-format-rs/src/port.rs), [`cases.jsonl`](../rust/bash-format-rs/cases.jsonl), [`rust-anything.json`](../rust/bash-format-rs/rust-anything.json)
 - **Recording:** 276 cases, 56.0 KB
 - **Original:** unchanged
-- **Last diff:** 276/276 cases match, 2026-12-27
-- **Last gate:** passed, 276/276 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `truncate_middle`
 - **Kept in the original:** -
@@ -142,30 +144,46 @@ In the order `analyze` suggests.
 
 ### `src/freehand/runtime/provider_wire.py` in `rust/provider-wire-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/provider-wire-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/provider-wire-rs`
 - **Source:** [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py)
 - **Crate:** [`rust/provider-wire-rs`](../rust/provider-wire-rs), Python (`pyo3`): [`src/port.rs`](../rust/provider-wire-rs/src/port.rs), [`cases.jsonl`](../rust/provider-wire-rs/cases.jsonl), [`rust-anything.json`](../rust/provider-wire-rs/rust-anything.json)
 - **Recording:** 187 cases, 21.2 KB
 - **Original:** unchanged
-- **Last diff:** 187/187 cases match, 2026-12-27
-- **Last gate:** passed, 187/187 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `sse_field`, `response_complete`
 - **Kept in the original:** -
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 187/187 cases match
 
-### `src/freehand/runtime/tool_pairs.py` in `rust/tool-pairs-rs`
+### `src/freehand/runtime/responses_request.py` in `rust/responses-request-rs`
 
 - **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/tool-pairs-rs`
+- **Next step:** measure the speedup with `rust-anything report rust/responses-request-rs`
+- **Source:** [`src/freehand/runtime/responses_request.py`](../src/freehand/runtime/responses_request.py)
+- **Crate:** [`rust/responses-request-rs`](../rust/responses-request-rs), Python (`pyo3`): [`src/port.rs`](../rust/responses-request-rs/src/port.rs), [`cases.jsonl`](../rust/responses-request-rs/cases.jsonl), [`rust-anything.json`](../rust/responses-request-rs/rust-anything.json)
+- **Recording:** 758 cases, 574.1 KB
+- **Original:** unchanged
+- **Last diff:** 758/758 cases match, 2026-12-27
+- **Last gate:** passed, 758/758 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `build_response_request`, `deployment_name`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 758/758 cases match
+
+### `src/freehand/runtime/tool_pairs.py` in `rust/tool-pairs-rs`
+
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/tool-pairs-rs`
 - **Source:** [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py)
 - **Crate:** [`rust/tool-pairs-rs`](../rust/tool-pairs-rs), Python (`pyo3`): [`src/port.rs`](../rust/tool-pairs-rs/src/port.rs), [`cases.jsonl`](../rust/tool-pairs-rs/cases.jsonl), [`rust-anything.json`](../rust/tool-pairs-rs/rust-anything.json)
 - **Recording:** 188 cases, 37.8 KB
 - **Original:** unchanged
-- **Last diff:** 188/188 cases match, 2026-12-27
-- **Last gate:** passed, 188/188 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `unanswered_ids`
 - **Kept in the original:** -
@@ -174,14 +192,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/session_config.py` in `rust/session-config-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/session-config-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/session-config-rs`
 - **Source:** [`src/freehand/session_config.py`](../src/freehand/session_config.py)
 - **Crate:** [`rust/session-config-rs`](../rust/session-config-rs), Python (`pyo3`): [`src/port.rs`](../rust/session-config-rs/src/port.rs), [`cases.jsonl`](../rust/session-config-rs/cases.jsonl), [`rust-anything.json`](../rust/session-config-rs/rust-anything.json)
 - **Recording:** 357 cases, 244.1 KB
 - **Original:** unchanged
-- **Last diff:** 357/357 cases match, 2026-12-27
-- **Last gate:** passed, 357/357 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `fit_effort`, `model_list`
 - **Kept in the original:** `connection_config`, `profile_problem`
@@ -190,14 +208,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/session_history.py` in `rust/session-history-rs`
 
-- **Status:** gate passed, switched on
-- **Next step:** measure the speedup with `rust-anything report rust/session-history-rs`
+- **Status:** gate passed in the log, switched on
+- **Next step:** check it on this machine with `rust-anything gate rust/session-history-rs`
 - **Source:** [`src/freehand/session_history.py`](../src/freehand/session_history.py)
 - **Crate:** [`rust/session-history-rs`](../rust/session-history-rs), Python (`pyo3`): [`src/port.rs`](../rust/session-history-rs/src/port.rs), [`cases.jsonl`](../rust/session-history-rs/cases.jsonl), [`rust-anything.json`](../rust/session-history-rs/rust-anything.json)
 - **Recording:** 518 cases, 57.2 KB
 - **Original:** unchanged
-- **Last diff:** 518/518 cases match, 2026-12-27
-- **Last gate:** passed, 518/518 cases match, 2026-12-27
+- **Last diff:** not run
+- **Last gate:** passed on 2026-12-27 in the log, not checked on this machine
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `transcript_items`, `clip_title`, `first_user_title`, `journal_prefix`
 - **Kept in the original:** -

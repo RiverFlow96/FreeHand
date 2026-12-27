@@ -23,6 +23,7 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Writable native offline lab: creation, journal append, redo, lock, SSE, revisioned UI drafts | Prototype verified | 3 new Rust recovery/locking tests and 4 subprocess suites; original JSON schema and Python flock/history checks on Linux |
 | Production live session orchestration, locking and auth store | Open | Still coordinated by Python; native writer strictly isolated |
 | Responses wire line/completion helpers | Done, switched on in installed host | 187 exact + 62 held-out; 10/10 condition outcomes; copied runtime stays stdlib-only |
+| Responses request construction and ordered gateway deployment | Done, gated and used by host/native agent | 758 exact + 152 held-out; 500 prior-commit production-body comparisons; preserves plan stream/cache and tool history |
 | Responses HTTP/SSE transport and output digest | Native loopback prototype verified | Fragmented SSE/JSON, terminal/errors/usage, deadlines/cancellation, exact differential fixture tests; writable lab integration |
 | Chat Completions and Anthropic Messages HTTP/SSE normalization | Native loopback prototype verified | SDK/Python differential tests, fragmented tool calls, signatures, refusal, cache accounting and JSON; shared bounded transport |
 | Unanswered call IDs | Done, switched on in installed host | Rust Anything 188 exact + 34 held-out; original copied runtime fallback |
@@ -30,10 +31,10 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Workbench agent session integration | Prototype verified | Native asynchronous Responses fixture turns, cancellation, durable user/round/intent/result checkpoints, monotonic phase SSE, restart repair without tool replay |
 | Bounded process fixture | Native prototype verified | Actual Unix child process/group handling, cleared env/private cwd; explicit opt-in Workbench mode with durable results and abort/restart tests |
 | Bash formatting and operator-only native adapter | Prototype verified | Original truncation gate 276 exact + 150 held-out; real isolated operator commands, combined live log, exit/timeout and journal format compared against Python |
-| Production runtime, tools, auth, quotas | Open | Bash adapter not exposed to a model; real account transport, request conversion, hooks and retries original |
+| Production runtime, tools, auth, quotas | Open | Bash adapter not exposed to a model; real account transport, Chat/Anthropic request conversion, hooks and retries original |
 | Standalone native CLI and HTTP/SSE Workbench fixture | Prototype verified | Native history inspection, embedded assets, isolated loopback HTTP/SSE with 8 independent tests |
 | Production CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point remains; only subset exercised in fixture |
 | Tauri desktop shell + packaging | Scaffold only | In-process native server and exact-origin navigation; Cargo metadata verified, native builds blocked by absent Linux development dependencies |
 | Standalone app replay, obligations, and lift | Open | No app-wide replay or cutover |
 
-The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 25 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
+The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 27 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
