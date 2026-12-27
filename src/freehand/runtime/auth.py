@@ -36,6 +36,12 @@ except ImportError:  # standalone runtime
     from tcp import connect_tcp
 
 try:
+    from . import auth_policy
+except ImportError:  # copied task runtime
+    import auth_policy
+
+
+try:
     from .. import __version__ as _version
 except (ImportError, ValueError):  # copied into a container, where the package around it is absent
     _version = ""
@@ -271,19 +277,28 @@ class Store:
         data = self.load()
         subject = self.selected(data)
         acct = data["accounts"].get(subject)
-        if not acct or not acct.get("refresh_token") or (self.account is not None and not acct.get("plan_usage")):
+        def decision(acct: dict[str, Any] | None, locked: bool, seen: Any = None) -> str:
+            available = bool(acct and acct.get("refresh_token"))
+            if not available or (self.account is not None and not acct.get("plan_usage")):
+                return "login"
+            return auth_policy.refresh_decision({"has_refresh": available, "explicit": self.account is not None,
+                "plan_usage": bool(acct.get("plan_usage")), "expires_at": float(acct.get("expires_at") or 0),
+                "now": time.time(), "force": force_refresh, "locked": locked,
+                "same_access": acct.get("access_token") == seen})
+        action = decision(acct, False)
+        if action == "login":
             raise NeedLogin(missing)
-        if not force_refresh and float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time():
+        if action == "reuse":
             return acct["access_token"]
         seen = acct.get("access_token")
         with self._locked():
             data = self.load()                       # another process may have refreshed while we waited
             # Stay with the same subject even if another process changes the default while we wait.
             acct = data["accounts"].get(subject)
-            if not acct or not acct.get("refresh_token") or (self.account is not None and not acct.get("plan_usage")):
+            action = decision(acct, True, seen)
+            if action == "login":
                 raise NeedLogin(missing)
-            fresh = float(acct.get("expires_at") or 0) - REFRESH_MARGIN_S > time.time()
-            if fresh and (not force_refresh or acct.get("access_token") != seen):
+            if action == "reuse":
                 return acct["access_token"]
             try:
                 token = post_form(f"{auth_base()}/api/accounts/oauth/token", {
@@ -292,7 +307,7 @@ class Store:
                     timeout=timeout)                # no scope: keep the grant
             except urllib.error.HTTPError as exc:
                 code = error_code(exc.read().decode("utf-8", "replace"))
-                if code in TERMINAL_REFRESH_ERRORS:
+                if auth_policy.terminal_refresh(code):
                     _clear_tokens(acct)
                     self.save(data)
                     raise NeedLogin(f"the ChatGPT sign-in is no longer valid ({code}); run `freehand login`") from None
@@ -321,10 +336,11 @@ def _apply_token_response(acct: dict[str, Any], token: dict[str, Any]) -> None:
     for field in ("access_token", "refresh_token", "expires_in"):
         if not token.get(field):
             raise AuthError(f"token response is missing {field}")
-    scopes = str(token.get("scope") or "").split() or acct.get("scopes") or []
+    metadata = auth_policy.token_metadata({"scope": str(token.get("scope") or ""),
+        "old_scopes": acct.get("scopes") or [], "expires_in": float(token["expires_in"]), "now": time.time()})
     acct.update(access_token=token["access_token"], refresh_token=token["refresh_token"],
-                token_type=token.get("token_type") or "Bearer", expires_at=time.time() + float(token["expires_in"]),
-                scopes=scopes, plan_usage=PLAN_SCOPE in scopes, saved_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+                token_type=token.get("token_type") or "Bearer", expires_at=metadata["expires_at"],
+                scopes=metadata["scopes"], plan_usage=metadata["plan_usage"], saved_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     if token.get("id_token"):
         acct["id_token"] = token["id_token"]
 

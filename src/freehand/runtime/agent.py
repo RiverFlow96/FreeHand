@@ -46,6 +46,7 @@ from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.agent
     from . import auth as _auth
+    from . import auth_policy as _auth_policy
     from . import providers as _providers
     from . import compaction as _compaction
     from . import progress as _progress
@@ -57,6 +58,7 @@ try:                                   # imported as freehand.runtime.agent
 except ImportError:                    # run as a script (container mode): its own directory holds the siblings
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import auth as _auth  # noqa: E402
+    import auth_policy as _auth_policy  # noqa: E402
     import providers as _providers  # noqa: E402
     import compaction as _compaction  # noqa: E402
     import progress as _progress  # noqa: E402
@@ -727,23 +729,18 @@ def plan_signs(cfg: dict[str, Any]) -> bool:
     """Whether the ChatGPT sign-in signs this config's calls. Only OpenAI's own address gets it, and not when the
     config names a key of its own (`--api-key-env`): a gateway or a local server set as api_base must never be sent
     the person's ChatGPT token. auth "chatgpt" asks for it outright."""
-    if str(cfg.get("provider") or _providers.RESPONSES) != _providers.RESPONSES:
-        return False
+    provider = str(cfg.get("provider") or _providers.RESPONSES)
     mode = str(cfg.get("auth") or "auto")
-    if cfg.get("chatgpt_account"):
-        # Explicit account connections are never usable on gateways or non-official addresses.
-        official = _providers.get(_providers.RESPONSES).api_base.rstrip("/")
-        return mode == "chatgpt" and not cfg.get("gateway") and str(
-            cfg.get("api_base") or official).rstrip("/") == official
-    if mode != "auto":
-        return mode == "chatgpt"
     default = _providers.get(_providers.RESPONSES)
-    if str(cfg.get("api_base") or default.api_base).rstrip("/") != default.api_base.rstrip("/"):
-        return False
-    env = cfg.get("api_key_env")
-    if env and env != default.api_key_env and _providers.api_key(str(env)):
-        return False
-    return _auth.Store().has_login()
+    base = str(cfg.get("api_base") or default.api_base)
+    named = str(cfg.get("api_key_env") or "")
+    policy = {"provider": provider, "mode": mode, "base": base, "named_key": named,
+              "explicit_account": bool(cfg.get("chatgpt_account")), "gateway": bool(cfg.get("gateway"))}
+    if provider == _providers.RESPONSES and not policy["explicit_account"] and mode == "auto" and base.rstrip("/") == default.api_base.rstrip("/"):
+        policy["custom_key_present"] = bool(named and named != default.api_key_env and _providers.api_key(named))
+        if not policy["custom_key_present"]:
+            policy["has_login"] = _auth.Store().has_login()
+    return _auth_policy.plan_signs(policy)
 
 
 def supports_persistent(cfg: dict[str, Any]) -> bool:

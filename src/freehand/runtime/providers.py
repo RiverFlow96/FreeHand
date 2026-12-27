@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.providers
-    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request, other_requests, cache_points as cache_helpers
+    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request, other_requests, cache_points as cache_helpers, auth_policy
     from .calltrace import mark_cache_points
 except ImportError:                    # run as a script (container mode)
     import auth as _auth  # noqa: E402
@@ -49,6 +49,7 @@ except ImportError:                    # run as a script (container mode)
     import responses_request  # noqa: E402
     import other_requests  # noqa: E402
     import cache_points as cache_helpers  # noqa: E402
+    import auth_policy  # noqa: E402
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
@@ -1708,11 +1709,9 @@ def key_env(cfg: dict[str, Any], provider: Any) -> str | None:
     """The variable that holds the API key of a session with this config. One the config names is used as named. The
     provider's own (OPENAI_API_KEY, ANTHROPIC_API_KEY) stands in only at the provider's own address: that key is
     that service's, and an address set for another service must name the key it is to be sent."""
-    named = cfg.get("api_key_env")
-    if named:
-        return str(named)
-    own = str(provider.api_base or "").rstrip("/")
-    return provider.api_key_env if own and str(cfg.get("api_base") or own).rstrip("/") == own else None
+    return auth_policy.key_name({"named": str(cfg.get("api_key_env") or ""),
+                                 "base": str(cfg.get("api_base") or ""),
+                                 "own": str(provider.api_base or ""), "default_key": provider.api_key_env})
 
 
 def api_key(env_name: str | None) -> str | None:
