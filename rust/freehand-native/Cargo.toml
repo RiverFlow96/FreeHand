@@ -32,6 +32,7 @@ other-requests-rs = { path = "../other-requests-rs" }
 cache-points-rs = { path = "../cache-points-rs" }
 auth-policy-rs = { path = "../auth-policy-rs" }
 oauth-policy-rs = { path = "../oauth-policy-rs" }
+limits-policy-rs = { path = "../limits-policy-rs" }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
