@@ -6,7 +6,7 @@
   const grid = document.getElementById("session-grid");
   if (!grid) return;
   const MAX = 4, active = new Map();
-  let dragged = null, preview = null, closing = false;
+  let candidate = null, dragged = null, preview = null, closing = false, suppressClick = false;
   const main = grid.querySelector("main");
   const primary = document.createElement("div");
   primary.className = "split-leaf split-primary";
@@ -40,59 +40,98 @@
     exit.hidden = !split;
     layout(tree);
   };
+  function clearPreview() {
+    preview?.removeAttribute("data-edge");
+    preview = null;
+  }
   function reset() {
+    const pointer = candidate?.pointer;
+    candidate = null;
     dragged = null;
     grid.classList.remove("split-dragging");
-    if (preview) preview.removeAttribute("data-edge");
-    preview = null;
+    document.body.classList.remove("session-dragging");
+    clearPreview();
+    if (pointer !== undefined && grid.hasPointerCapture(pointer)) grid.releasePointerCapture(pointer);
   }
   function dropLayer(leaf) {
     const layer = document.createElement("div");
     layer.className = "split-drop";
     layer.setAttribute("aria-hidden", "true");
     leaf.append(layer);
-    layer.addEventListener("dragover", event => {
-      if (!dragged || active.size >= MAX - 1) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "copy";
-      const r = layer.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (event.clientX - r.left) / r.width));
-      const y = Math.max(0, Math.min(1, (event.clientY - r.top) / r.height));
-      const edges = [["left", x], ["right", 1-x], ["top", y], ["bottom", 1-y]];
+  }
+  function targetAt(x, y) {
+    for (const leaf of leaves()) {
+      const r = leaf.getBoundingClientRect();
+      if (x < r.left || x >= r.right || y < r.top || y >= r.bottom || !r.width || !r.height) continue;
+      const dx = (x - r.left) / r.width, dy = (y - r.top) / r.height;
+      const edges = [["left", dx], ["right", 1-dx], ["top", dy], ["bottom", 1-dy]];
       edges.sort((a, b) => a[1] - b[1]);
-      if (preview !== layer) { preview?.removeAttribute("data-edge"); preview = layer; }
-      layer.dataset.edge = !view.session ? "full" : edges[0][0];
-    });
-    layer.addEventListener("dragleave", event => {
-      if (!layer.contains(event.relatedTarget)) layer.removeAttribute("data-edge");
-    });
-    layer.addEventListener("drop", event => {
-      if (!dragged || !layer.dataset.edge) { reset(); return; }
-      event.preventDefault();
-      event.stopPropagation();
-      const session = dragged, edge = layer.dataset.edge;
-      reset();
-      open(session.id, session.title, leaf, edge);
-    });
+      return {leaf, edge: !view.session ? "full" : edges[0][0]};
+    }
+    return null;
+  }
+  function showPreview(target) {
+    const layer = target?.leaf.querySelector(".split-drop");
+    if (layer !== preview) clearPreview();
+    if (!layer) return;
+    preview = layer;
+    layer.dataset.edge = target.edge;
   }
   dropLayer(primary);
   function bindRow(row, id, title) {
-    if (row.draggable) return;
-    row.draggable = true;
+    // Pointer events avoid relying on the window manager's native drag-and-drop protocol (notably Wayland).
     row.dataset.splitSession = id;
-    row.addEventListener("dragstart", event => {
-      if (event.target.closest("button") || id === view.session || active.has(id)) { event.preventDefault(); return; }
-      if (active.size >= MAX - 1) { event.preventDefault(); toast("At most four sessions can be shown."); return; }
-      dragged = { id, title };
-      event.dataTransfer.setData("application/x-freehand-session", id);
-      event.dataTransfer.effectAllowed = "copy";
-      grid.classList.add("split-dragging");
-    });
-    row.addEventListener("dragend", reset);
+    row.dataset.splitTitle = title || "";
+    row.draggable = false;
   }
-  document.addEventListener("dragend", reset);
-  document.addEventListener("drop", reset);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
+  document.addEventListener("pointerdown", event => {
+    suppressClick = false;
+    if (candidate || !event.isPrimary || event.button !== 0 || event.pointerType === "touch") return;
+    const row = event.target.closest("#sessions [data-split-session]");
+    if (!row || event.target.closest("button")) return;
+    const id = row.dataset.splitSession;
+    if (!id || id === view.session || active.has(id)) return;
+    candidate = {id, title: row.dataset.splitTitle || row.title, pointer: event.pointerId,
+      x: event.clientX, y: event.clientY};
+  }, true);
+  document.addEventListener("pointermove", event => {
+    if (!candidate || event.pointerId !== candidate.pointer) return;
+    if (!(event.buttons & 1)) { reset(); return; }
+    if (!dragged) {
+      if (Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y) < 7) return;
+      suppressClick = true;
+      if (active.size >= MAX - 1) { toast("At most four sessions can be shown."); reset(); return; }
+      dragged = candidate;
+      grid.classList.add("split-dragging");
+      document.body.classList.add("session-dragging");
+      // Capture in the stable parent, so the pointer still works over embedded sessions and rerendered rows.
+      try { grid.setPointerCapture(event.pointerId); } catch { /* pointer already ended */ }
+    }
+    event.preventDefault();
+    showPreview(targetAt(event.clientX, event.clientY));
+  }, true);
+  document.addEventListener("pointerup", event => {
+    if (!candidate || event.pointerId !== candidate.pointer) return;
+    const target = dragged && targetAt(event.clientX, event.clientY);
+    const session = dragged;
+    if (dragged) event.preventDefault();
+    reset();
+    if (target && session) open(session.id, session.title, target.leaf, target.edge);
+  }, true);
+  document.addEventListener("pointercancel", event => {
+    if (candidate?.pointer === event.pointerId) reset();
+  }, true);
+  grid.addEventListener("lostpointercapture", event => {
+    if (candidate?.pointer === event.pointerId) reset();
+  });
+  window.addEventListener("blur", () => { if (candidate) reset(); });
+  document.addEventListener("click", event => {
+    if (!suppressClick || !event.detail) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && candidate) reset(); });
   function focusSession(id) {
     const node = active.get(id);
     if (!node) return false;
