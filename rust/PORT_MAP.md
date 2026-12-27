@@ -1,17 +1,17 @@
 # Port map: FreeHand
 
-12 of 20 units have a Rust port; no original changed since it was recorded.
+13 of 21 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 12 of 20 units | `████████████░░░░░░░░` 60% |
-| Recorded | 12 of 12 ports | `████████████████████` 100% |
-| Matching the original | 1 of 12 ports | `██░░░░░░░░░░░░░░░░░░` 8% |
-| Gate passed | 1 of 12 ports | `██░░░░░░░░░░░░░░░░░░` 8% |
-| Gate passed in the log, not checked here | 11 of 12 ports | `██████████████████░░` 92% |
-| Switched on | 12 of 12 ports | `████████████████████` 100% |
+| Ported | 13 of 21 units | `████████████░░░░░░░░` 62% |
+| Recorded | 13 of 13 ports | `████████████████████` 100% |
+| Matching the original | 2 of 13 ports | `███░░░░░░░░░░░░░░░░░` 15% |
+| Gate passed | 2 of 13 ports | `███░░░░░░░░░░░░░░░░░` 15% |
+| Gate passed in the log, not checked here | 11 of 13 ports | `█████████████████░░░` 85% |
+| Switched on | 13 of 13 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed in the log): check it on this machine with `rust-anything gate rust/gitgraph-records-rs`. 11 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed in the log): check it on this machine with `rust-anything gate rust/gitgraph-records-rs`. 12 more ports have a next step in the table below.
 
 ## Ports
 
@@ -23,6 +23,7 @@
 | [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed in the log, switched on | 128 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/journal-text-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed in the log, switched on | 708 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/modelmetadata-rs` |
 | [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed in the log, switched on | 276 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/bash-format-rs` |
+| [`src/freehand/runtime/cache_points.py`](../src/freehand/runtime/cache_points.py) | [`rust/cache-points-rs`](../rust/cache-points-rs) | gate passed, switched on | 829 | 829/829 | passed | measure the speedup with `rust-anything report rust/cache-points-rs` |
 | [`src/freehand/runtime/other_requests.py`](../src/freehand/runtime/other_requests.py) | [`rust/other-requests-rs`](../rust/other-requests-rs) | gate passed, switched on | 1049 | 1049/1049 | passed | measure the speedup with `rust-anything report rust/other-requests-rs` |
 | [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py) | [`rust/provider-wire-rs`](../rust/provider-wire-rs) | gate passed in the log, switched on | 187 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/provider-wire-rs` |
 | [`src/freehand/runtime/responses_request.py`](../src/freehand/runtime/responses_request.py) | [`rust/responses-request-rs`](../rust/responses-request-rs) | gate passed in the log, switched on | 758 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/responses-request-rs` |
@@ -142,6 +143,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** -
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 276/276 cases match
+
+### `src/freehand/runtime/cache_points.py` in `rust/cache-points-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/cache-points-rs`
+- **Source:** [`src/freehand/runtime/cache_points.py`](../src/freehand/runtime/cache_points.py)
+- **Crate:** [`rust/cache-points-rs`](../rust/cache-points-rs), Python (`pyo3`): [`src/port.rs`](../rust/cache-points-rs/src/port.rs), [`cases.jsonl`](../rust/cache-points-rs/cases.jsonl), [`rust-anything.json`](../rust/cache-points-rs/rust-anything.json)
+- **Recording:** 829 cases, 310.0 KB
+- **Original:** unchanged
+- **Last diff:** 829/829 cases match, 2026-12-27
+- **Last gate:** passed, 829/829 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `cache_points`, `mark_cache_points`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 829/829 cases match
 
 ### `src/freehand/runtime/other_requests.py` in `rust/other-requests-rs`
 
