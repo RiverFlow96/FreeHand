@@ -13,10 +13,13 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Git graph query validation and snapshot fingerprint | Done, switched on in lab | 542 exact + 298 held-out; gate passed; all 10 conditions |
 | Git graph bounded read-only subprocess adapter | Done, switched on in lab | Independent Rust tests + original-vs-native comparisons; no automated arbitrary-process gate |
 | Git graph orchestration (refs/tag resolution/shallow boundary) | Open | Graph still coordinates in Python, native read/parse/state helpers are connected |
-| Settings, sessions, journal storage | Open | No port |
+| Settings: reasoning effort and saved model IDs | Done, switched on in lab | 357 exact + 173 held-out; gate passed |
+| Settings: profile copying/shape validation | Open | Pure reference functions extracted; kept in Python (size gate on combined unit did not pass) |
+| Atomic settings/session-configuration JSON byte writer | Done, switched on in lab | Independent Rust and integration tests; exact JSON bytes, atomic replace, concurrent writers |
+| Session metadata, transcript/journal persistence and auth store | Open | Existing runtime unchanged; next unit |
 | Runtime, tools, providers, auth, quotas | Open | No port |
 | CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point only |
 | Tauri desktop shell + packaging | Open | No port |
 | Standalone app replay, obligations, and lift | Open | No app-wide replay or cutover |
 
-The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 13 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
+The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 16 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
