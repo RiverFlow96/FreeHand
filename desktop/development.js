@@ -10,16 +10,17 @@ function install(session, root, origin) {
   const files = new Map(fs.readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isFile() && types[path.extname(entry.name)])
     .map(({ name }) => [name === "index.html" ? "/" : `/${name}`, path.join(root, name)]));
+  files.set("/pane", files.get("/"));
   session.protocol.handle("http", async (request) => {
     // Keep service authentication, redirects, API streaming and response security headers in charge.
     const response = await session.fetch(request, { bypassCustomProtocolHandlers: true });
     const url = new URL(request.url);
     const file = url.origin === origin() && request.method === "GET" ? files.get(url.pathname) : null;
     // A 404 comes after the service's sign-in check: the service is older than a file added to the UI since.
-    const added = response.status === 404 && url.pathname !== "/";
+    const added = response.status === 404 && !["/", "/pane"].includes(url.pathname);
     if (!file || (response.status !== 200 && !added)) return response;
     let body = await fs.promises.readFile(file);
-    if (url.pathname === "/") {
+    if (url.pathname === "/" || url.pathname === "/pane") {
       // the service puts the chosen theme on the page (server.themed); the page from disk keeps it
       const theme = (await response.text()).match(/^<html[^>]*\sdata-theme="(light|dark)"/m)?.[1];
       if (theme) body = Buffer.from(String(body).replace("<html", `<html data-theme="${theme}"`));
