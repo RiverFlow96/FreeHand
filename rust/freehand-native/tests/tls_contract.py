@@ -13,6 +13,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import parse_qs
 
 from freehand.runtime import providers, agent as runtime
 from provider_contract import sse, msg, ready
@@ -44,7 +45,11 @@ class TLSFixture:
         class Handler(BaseHTTPRequestHandler):
             def log_message(_, *args):pass
             def do_POST(inner):
-                body=json.loads(inner.rfile.read(int(inner.headers["content-length"])))
+                raw=inner.rfile.read(int(inner.headers["content-length"]))
+                if inner.headers.get("content-type","").startswith("application/x-www-form-urlencoded"):
+                    body={k:v[0] for k,v in parse_qs(raw.decode("ascii")).items()}
+                else:
+                    body=json.loads(raw)
                 self.requests.append((inner.path,{k.lower():v for k,v in inner.headers.items()},body))
                 try:fn(inner)
                 except (OSError,BrokenPipeError,ConnectionResetError):pass
