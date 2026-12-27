@@ -85,6 +85,8 @@ const activityGlyph = () => {
   return svg;
 };
 const desktop = window.freehandDesktop || null;
+// Each secondary pane is a same-origin page locked to one existing session.
+const splitSession = location.pathname === "/pane" && window.parent !== window ? location.hash.slice(1) : null;
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
 const view = {
   cwd: undefined, overview: null, session: null, state: null, stream: null, text: null, tool: null,
@@ -2105,6 +2107,7 @@ function showEvent(ev) {
 // A turn ended in session *id*: while the person is elsewhere the Dock (or taskbar) says so, and with notifications
 // on, the system does; a click on it brings the window up on that session.
 function ended(id, title, body) {
+  if (splitSession) return; // The outer page already tracks completions for all sessions.
   const away = document.hidden || !document.hasFocus();
   if (away && desktop && desktop.attention) desktop.attention();
   if (view.notify !== "system") return;
@@ -3216,6 +3219,7 @@ function paintService() {
     `Checked ${new Date(item.checked * 1000).toLocaleTimeString()}${stale ? " · last reported values" : ""}`));
 }
 async function drawService(name, fresh = false) {
+  if (splitSession) return; // The one shared sidebar owns quota polling.
   const changed = name !== serviceLimits.name;
   if (changed) Object.assign(serviceLimits, { name, item: null, at: 0, failed: false,
     revision: serviceLimits.revision + 1 });
@@ -3330,8 +3334,8 @@ async function loadOverview(cwd, current = () => true, refreshSidebar = true) {
   const moved = view.cwd !== data.cwd;
   view.cwd = data.cwd;
   if (moved) queueMicrotask(() => dispatchEvent(new Event("freehand-state")));
-  if (!view.models) prefetchModels();               // so the model picker opens with its list
-  try { localStorage.setItem("freehand.cwd", data.cwd); } catch { /* not kept */ }
+  if (!view.models && !splitSession) prefetchModels();               // so the model picker opens with its list
+  try { if (!splitSession) localStorage.setItem("freehand.cwd", data.cwd); } catch { /* not kept */ }
   applyTheme(data.theme);
   if (!view.state || pickerName() !== previousName) drawModel();
   $("about").textContent = "";                        // the version is in Settings, About
@@ -3479,6 +3483,10 @@ function sessionRow(s, meta) {
     closeMenus();
     popMenu(more, sessionMenu(s.id, s.title, s, more));
   });
+  if (!splitSession) {
+    row.dataset.splitSession = s.id;
+    window.freehandSplit?.bindRow(row, s.id, s.title);
+  }
   row.title = s.title || "";                          // the whole name, where the row cuts it
   row.addEventListener("keydown", (event) => {
     if (event.target !== row) return;
@@ -3866,6 +3874,7 @@ function sessionMenu(id, title, flags = {}, anchor = $("more"), extra = []) {
   };
   return [
     ["Rename", () => renameSession(id, title)],
+    ...(!splitSession && window.freehandSplit && id !== view.session ? [["Open to the right", () => window.freehandSplit.open(id, title)]] : []),
     ...(flags.archived ? [] : [[flags.pinned ? "Unpin" : "Pin to the top", () => flagSession(id, "pinned",
                                                                                          !flags.pinned)]]),
     ...(flags.archived || atWork(flags) || unreadRow(flags) ? [] : [["Mark as unread", markUnread]]),
@@ -4234,6 +4243,7 @@ function putInInput(text) {
 // *going*: the project being opened (openFolder). The draft before is kept where it was written, and from here the
 // page is on the project: the welcome names it, and its draft is the one brought.
 function clearSession(loading = false, going = null) {
+  if (splitSession) { notice("Close this pane to choose a different conversation."); return; }
   window.freehandSuggestions?.leave();
   if (!loading) keepDraft();
   if (going) view.going = going;
@@ -4303,6 +4313,8 @@ function drawOpening(data, opened = false) {
 // carry: the session is being made for what is in the input (picking a model, sending): the text and the images
 // stay where they are, instead of the input showing the new session's empty draft
 async function openSession(id, carry = false, onOpen) {
+  if (splitSession && id !== splitSession) { notice("Choose another session from the shared sidebar."); return false; }
+  if (!splitSession && window.freehandSplit?.focusSession(id)) return false;
   window.freehandSuggestions?.leave();
   const focusStart = typeof document === "undefined" ? null : document.activeElement;
   const load = stopListening();
@@ -4338,7 +4350,7 @@ async function openSession(id, carry = false, onOpen) {
     }
   }
   markSeen(id);
-  keep("freehand.lastSession", id);
+  if (!splitSession) keep("freehand.lastSession", id);
   if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);    // Back goes to the one before
   drawOpening(data, switching && !carry);
   window.freehandSuggestions?.resume();
@@ -7544,7 +7556,7 @@ window.addEventListener("hashchange", () => {
 
 (async function start() {
   const initialLoad = sessionLoad;
-  const wanted = location.hash.slice(1) || recall("freehand.lastSession", "");             // read now: a first message sent meanwhile sets the hash too
+  const wanted = splitSession || location.hash.slice(1) || recall("freehand.lastSession", "");             // read now: a first message sent meanwhile sets the hash too
   try {
     // the folder last looked at (a server kept in the background was started in some other one)
     const last = (() => { try { return localStorage.getItem("freehand.cwd"); } catch { return null; } })();
@@ -7560,6 +7572,8 @@ window.addEventListener("hashchange", () => {
   } catch (err) {
     notice(err.message);
   }
+  // The parent owns the shared sidebar refresh; embedded panes follow only their own session stream.
+  if (splitSession) return;
   // the sidebar follows sessions working elsewhere: often while any works, rarely otherwise
   // (and, while one works, in a tab out of sight too: its end is what a notification says)
   let last = Date.now();

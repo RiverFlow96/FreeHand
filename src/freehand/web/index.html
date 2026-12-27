@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/workbench.css">
 <link rel="stylesheet" href="/panels.css">
 <link rel="stylesheet" href="/file-icons.css">
+<link rel="stylesheet" href="/split.css">
 </head>
 <body>
 <script src="/pen.js"></script>
@@ -85,6 +86,7 @@
     </footer>
   </aside>
 
+  <div id="session-grid">
   <main>
     <header id="head">
       <button id="menu" class="icon" type="button" aria-label="Sessions"></button>
@@ -92,6 +94,7 @@
         <span id="crumb"></span>
         <h1 id="title" title="Rename (Enter or F2)" tabindex="0">New conversation</h1>
       </div>
+      <button id="split-exit" class="icon" type="button" title="Close other panes" aria-label="Close other panes" hidden>⊞</button>
       <div class="head-tools">
         <button id="more" class="icon" type="button" title="Session menu" aria-label="Session menu"
                 aria-haspopup="menu" disabled></button>
@@ -138,6 +141,7 @@
       <div id="hint"></div>
     </div>
   </main>
+  </div>
 
   <div id="scrim"></div>
   <aside id="drawer" hidden aria-label="Details">
@@ -161,5 +165,6 @@
 <script src="/workbench.js"></script>
 <script src="/terminal.js"></script>
 <script src="/panels.js"></script>
+<script src="/split.js"></script>
 </body>
 </html>

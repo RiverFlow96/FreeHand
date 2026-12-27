@@ -214,10 +214,10 @@ dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { colo
   min-width: 0; display: grid; gap: 8px; }
 .git-graph-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .git-graph-toolbar input { min-width: 90px; flex: 1; }
-.git-graph-toolbar select, .git-graph-toolbar input { padding: 5px 7px; border-radius: 5px;
+.git-graph-toolbar select, .git-graph-toolbar input { padding: 5px 7px; border-radius: var(--radius-s);
   border: 1px solid var(--hair); background: var(--bg); color: var(--ink); font: inherit; }
-.git-graph-status { font-size: 12px; color: var(--muted); }
-.git-graph-list { overflow: auto; max-height: 54vh; border: 1px solid var(--hair); border-radius: 7px; }
+.git-graph-status { font-size: var(--text-s); color: var(--muted); }
+.git-graph-list { overflow: auto; max-height: 54vh; border: 1px solid var(--hair); border-radius: var(--radius-m); }
 .git-graph-row { display: flex; align-items: center; min-width: 100%; width: max-content; height: 36px;
   border: none; background: transparent; color: var(--ink); text-align: start; padding: 0 8px 0 3px;
   cursor: pointer; font: inherit; }
@@ -238,10 +238,10 @@ dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { colo
 .git-graph .lane-7 { --lane: var(--graph-l7); }
 .git-graph-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .git-graph-subject { white-space: nowrap; max-width: 350px; overflow: hidden; text-overflow: ellipsis; }
-.git-graph-sha { font-size: 11px; color: var(--muted); }
+.git-graph-sha { font-size: var(--text-xs); color: var(--muted); }
 .git-graph-refs { display: inline-flex; gap: 4px; }
-.git-graph-ref { font-size: 11px; color: var(--ink); border: 1px solid var(--hair); background: var(--hover);
-  border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.git-graph-ref { font-size: var(--text-xs); color: var(--ink); border: 1px solid var(--hair); background: var(--hover);
+  border-radius: var(--radius-xs); padding: 1px 5px; white-space: nowrap; }
 .git-graph-ref.local { border-color: var(--graph-l0); }
 .git-graph-ref.remote { border-color: var(--graph-l2); }
 .git-graph-ref.tag { border-color: var(--graph-l3); }
@@ -249,4 +249,4 @@ dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { colo
 .git-graph-detail { min-width: 0; display: grid; gap: 5px; }
 .git-graph-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .git-graph-detail-head strong { overflow-wrap: anywhere; }
-.git-graph-detail p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.git-graph-detail p { color: var(--muted); font-size: var(--text-s); overflow-wrap: anywhere; }

@@ -1,0 +1,30 @@
+/* The sidebar and workbench remain the original columns; only the conversation area is tiled. */
+#session-grid { position: relative; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+#session-grid > .split-leaf { width: 100%; height: 100%; }
+.split-leaf { position: absolute; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
+.has-splits .split-leaf { border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.split-secondary iframe { width: 100%; height: 100%; display: block; border: 0; background: var(--bg); }
+.split-close { position: absolute; z-index: 8; top: 13px; right: 13px; background: var(--raised); }
+.split-drop { display: none; position: absolute; inset: 0; z-index: 60; }
+.split-dragging .split-drop { display: block; }
+.split-drop[data-edge]::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.split-drop[data-edge="left"]::before { right: 50%; }
+.split-drop[data-edge="right"]::before { left: 50%; }
+.split-drop[data-edge="top"]::before { bottom: 50%; }
+.split-drop[data-edge="bottom"]::before { top: 50%; }
+.has-splits #head, .has-splits #log, .has-splits #dock { padding-left: 14px; padding-right: 14px; }
+.has-splits #head { min-height: 48px; gap: 6px; }
+.has-splits .head-context { min-width: 0; }
+#sessions [draggable="true"] { cursor: grab; }
+#sessions [draggable="true"]:active { cursor: grabbing; }
+.session-pane #session-grid > main { height: 100%; }
+.session-pane #side, .session-pane #menu, .session-pane #split-exit { display: none !important; }
+.session-pane #app:not(.drawer) { grid-template-columns: minmax(0,1fr); }
+.session-pane #head { padding-right: 54px; min-height: 48px; }
+.session-pane #head, .session-pane #log, .session-pane #dock { padding-left: 14px; }
+.session-pane #head .head-context { min-width: 0; }
+.session-pane #head .head-tools { margin-right: 0; }
+.session-pane #scrim { display: none; }
+.session-pane #app.drawer #drawer { position: absolute; inset: 0 0 0 auto; width: min(640px,100%); }
+.session-pane #app.drawer { grid-template-columns: minmax(0,1fr); }

@@ -4,6 +4,7 @@
 // bootstrap) get a short-lived path-scoped ticket, never the session token.
 (() => {
   "use strict";
+  if (location.pathname === "/pane" && window.parent !== window) document.documentElement.classList.add("session-pane");
   const KEY = "freehandAuthToken";
   const params = new URLSearchParams(location.search);
   const given = params.get("token");
