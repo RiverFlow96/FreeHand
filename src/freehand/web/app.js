@@ -3216,7 +3216,7 @@ function paintService() {
   const windows = item?.state === "ok" ? (item.windows || []).filter(w => Number.isFinite(w.used_percent))
     .sort((a, b) => (a.minutes || Infinity) - (b.minutes || Infinity)) : [];
   const left = w => Math.round(Math.max(0, Math.min(100, 100 - w.used_percent)));
-  const stale = serviceLimits.failed || (item?.checked && Date.now() - item.checked * 1000 > 60000)
+  const stale = serviceLimits.failed || item?.stale || (item?.checked && Date.now() - item.checked * 1000 > 60000)
     || windows.some(w => w.resets_at && w.resets_at * 1000 <= Date.now());
   const ring = n => {
     const mark = el("span", "quota-ring" + (n <= 10 ? " low" : ""));
@@ -3239,6 +3239,7 @@ function paintService() {
           el("span", "quota-percent", `${left(w)}%`));
         return group;
       }));
+      if (item.fixture) node.prepend(el("span", "quota-label", "TEST"));
     }
     node.setAttribute("aria-label", windows.length
       ? `${item.source || name} account quota: ${windows.map(w => `${limitName(w)} ${left(w)}% left`).join(", ")}`
@@ -3250,7 +3251,8 @@ function paintService() {
   if (!name) return;
   card.replaceChildren(el("b", "", item?.plan ? `${name} · ${item.plan}` : name));
   if (!windows.length) {
-    const reason = item?.state === "account_mismatch" ? item.detail
+    const reason = item?.fixture ? (item.detail || "Synthetic quota fixture; no real account data.")
+      : item?.state === "account_mismatch" ? item.detail
       : item?.state === "missing" ? "Codex CLI is not installed."
         : item?.state === "signed_out" ? "Sign in to Codex CLI to check quota."
           : "Quota unavailable for this service.";
@@ -3263,7 +3265,8 @@ function paintService() {
     card.append(row);
     if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
   }
-  card.append(el("span", "quota-note", item.account_match === "email"
+  card.append(el("span", "quota-note", item.fixture ? "Synthetic Codex app-server fixture; these are not real account limits."
+    : item.account_match === "email"
     ? "Source: Codex CLI (same sign-in email). Account limits, not model-specific."
     : "Source: Codex CLI account; same Freehand account not verified."));
   if (item.checked) card.append(el("span", "quota-note",
@@ -3294,8 +3297,10 @@ async function drawService(name, fresh = false, account = (view.state || view.ov
     if (revision !== serviceLimits.revision) return;
     serviceLimits.item = (found.items || []).find(item => item.service === name) || null;
     serviceLimits.failed = false;
-  } catch {
+  } catch (err) {
     if (revision !== serviceLimits.revision) return;
+    // An invalidated account/session is not a temporary transport failure.
+    if (err?.httpStatus === 409 || err?.httpStatus === 404 || err?.code === "stale") serviceLimits.item = null;
     serviceLimits.failed = true;
   }
   if (revision !== serviceLimits.revision) return;
