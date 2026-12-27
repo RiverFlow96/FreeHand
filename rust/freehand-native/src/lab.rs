@@ -320,6 +320,7 @@ fn agent_summary(outcome: &Value) -> String {
             .collect(),
     }
 }
+#[cfg(test)]
 fn prepare_agent_turn(
     d: &Dir,
     message: &str,
@@ -400,6 +401,200 @@ fn prepare_agent_turn(
     }
     Ok((pending, events, at, index))
 }
+fn cursor(meta: &Value) -> io::Result<u64> {
+    if let Some(seq) = meta["native_event_seq"].as_u64() {
+        return Ok(seq);
+    }
+    meta["turn"]
+        .as_u64()
+        .and_then(|v| v.checked_mul(4))
+        .ok_or_else(|| invalid("invalid sequence"))
+}
+fn stage_transaction(
+    d: &Dir,
+    mut meta: Value,
+    items: &[Value],
+    messages: Value,
+    records: &[Value],
+    events: usize,
+) -> io::Result<Value> {
+    let log = d.open_dir_nofollow("log")?;
+    let bytes = read(&log, JOURNAL)?;
+    if session_history_rs::port::journal_prefix(bytes.clone())
+        .map_err(|_| invalid("invalid journal"))?
+        != bytes
+    {
+        return Err(invalid("incomplete journal before checkpoint"));
+    }
+    let tx = json!({"items":items});
+    meta["transcript_sha"] = json!(sha(&json_bytes(&tx)?));
+    meta["native_event_seq"] = json!(
+        cursor(&meta)?
+            .checked_add(events as u64)
+            .ok_or_else(|| invalid("event sequence overflow"))?
+    );
+    let turn = meta["turn"].clone();
+    let at = now();
+    let suffix = records
+        .iter()
+        .map(|r| {
+            let mut r = r.clone();
+            r["turn"] = turn.clone();
+            r["ts"] = json!(at);
+            format!("{r}\n")
+        })
+        .collect::<String>();
+    let pending = json!({"base_len":bytes.len(),"base_sha":sha(&bytes),"suffix":suffix,"messages":messages,"transcript":tx,"meta":meta});
+    if records.is_empty() || json_bytes(&pending)?.len() as u64 > MAX {
+        return Err(invalid("checkpoint exceeds bounds"));
+    }
+    Ok(pending)
+}
+fn write_pending(d: &Dir, pending: &Value) -> io::Result<()> {
+    let state = d.open_dir_nofollow(".state")?;
+    write_json(&state, PENDING, pending)?;
+    recover(d)
+}
+fn tool_event(r: &Value) -> io::Result<Value> {
+    Ok(match r["kind"].as_str() {
+        Some("assistant") => json!({"type":"assistant","text":r["text"]}),
+        Some("tool_call") => {
+            json!({"type":"tool_start","name":r["tool"],"args":serde_json::from_str::<Value>(r["args"].as_str().unwrap_or("{}")).map_err(io::Error::other)?})
+        }
+        Some("tool_result") => {
+            json!({"type":"tool_end","name":r["tool"],"ok":r["error"]==false,"status":if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{"fixture"}else{"not run"},"output":r["result"]})
+        }
+        _ => return Err(invalid("unsupported agent event")),
+    })
+}
+/// Close unresolved calls without repeating work. A recorded intent may already have
+/// caused a side effect; we must never claim it definitely did or did not execute.
+fn close_unanswered(items: &[Value], meta: &Value) -> io::Result<(Vec<Value>, Vec<Value>)> {
+    let answered: std::collections::HashSet<_> = items
+        .iter()
+        .filter(|i| i["type"] == "function_call_output")
+        .filter_map(|i| i["call_id"].as_str())
+        .collect();
+    let missing = items
+        .iter()
+        .filter(|i| {
+            i["type"] == "function_call"
+                && i["call_id"].as_str().is_some_and(|x| !answered.contains(x))
+        })
+        .collect::<Vec<_>>();
+    if let Some(pending) = meta["native_pending_call"]["call_id"].as_str()
+        && !missing.iter().any(|c| c["call_id"] == pending)
+    {
+        return Err(invalid("recorded tool intent has no unresolved call"));
+    }
+    let mut records = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for call in &missing {
+        let id = call["call_id"]
+            .as_str()
+            .ok_or_else(|| invalid("invalid missing call ID"))?;
+        if !seen.insert(id) {
+            return Err(invalid("ambiguous duplicate missing call ID"));
+        }
+        let pending = meta["native_pending_call"]["call_id"] == id;
+        let args = call["arguments"]
+            .as_str()
+            .and_then(|s| serde_json::from_str::<Value>(s).ok())
+            .filter(Value::is_object)
+            .unwrap_or(json!({}));
+        if !pending {
+            records.push(json!({"kind":"tool_call","tool":call["name"],"call_id":id,"args":args.to_string(),"fixture":true}));
+        }
+        let output = if pending {
+            "Tool result was not committed before interruption; execution may have occurred. It will not be repeated automatically."
+        } else {
+            "Tool did not start before interruption; it was not run."
+        };
+        records.push(json!({"kind":"tool_result","tool":call["name"],"call_id":id,"result":output,"error":true,"executed":false,"execution_unknown":pending,"fixture":true}));
+    }
+    let (mut repaired, _) = crate::agent_fixture::repair(
+        crate::provider::Protocol::Responses,
+        items.to_vec(),
+        "Interrupted tool; it will not be repeated automatically.",
+    )
+    .map_err(io::Error::other)?;
+    for item in &mut repaired {
+        if item["type"] == "function_call_output"
+            && let Some(r) = records
+                .iter()
+                .find(|r| r["kind"] == "tool_result" && r["call_id"] == item["call_id"])
+        {
+            item["output"] = r["result"].clone();
+        }
+    }
+    Ok((repaired, records))
+}
+fn read_agent_state(d: &Dir) -> io::Result<(Value, Vec<Value>, Value)> {
+    let state = d.open_dir_nofollow(".state")?;
+    let meta = fetch(&state, "meta.json")?;
+    let raw = read(d, "transcript.json")?;
+    if meta["transcript_sha"].as_str() != Some(&sha(&raw)) {
+        return Err(invalid("external transcript edit; refusing agent recovery"));
+    }
+    let tx: Value = serde_json::from_slice(&raw).map_err(io::Error::other)?;
+    let items = tx["items"]
+        .as_array()
+        .ok_or_else(|| invalid("invalid agent checkpoint"))?
+        .clone();
+    Ok((meta, items, fetch(d, "messages.json")?))
+}
+fn terminal_step(d: &Dir, outcome: &Value) -> io::Result<(Value, Vec<Value>)> {
+    let (mut meta, items, messages) = read_agent_state(d)?;
+    if meta["native_active_turn"] != true {
+        return Err(invalid("no durable active turn"));
+    }
+    let status = outcome["status"]
+        .as_str()
+        .ok_or_else(|| invalid("missing terminal status"))?;
+    if !matches!(
+        status,
+        "replied"
+            | "interrupted"
+            | "stopped_refusal"
+            | "stopped_max_turns"
+            | "stopped_limit"
+            | "error"
+            | "error_empty"
+    ) {
+        return Err(invalid("invalid terminal agent status"));
+    }
+    let (items, mut records) = close_unanswered(&items, &meta)?;
+    let mut events = records
+        .iter()
+        .map(tool_event)
+        .collect::<io::Result<Vec<_>>>()?;
+    if status == "interrupted" {
+        records.push(json!({"kind":"interrupt"}));
+        events.push(json!({"type":"interrupt"}));
+    }
+    records.push(json!({"kind":"turn_end","status":status,"summary":agent_summary(outcome)}));
+    meta["status"] = json!(status);
+    meta["native_active_turn"] = json!(false);
+    meta["native_pending_call"] = Value::Null;
+    if outcome["fixture_usage"].is_array() {
+        meta["fixture_usage"] = outcome["fixture_usage"].clone();
+    }
+    if outcome["rounds"].is_u64() {
+        meta["fixture_rounds"] = outcome["rounds"].clone();
+    }
+    let pending = stage_transaction(d, meta, &items, messages, &records, events.len() + 2)?;
+    Ok((pending, events))
+}
+fn recover_agent_turn(d: &Dir) -> io::Result<()> {
+    let state = d.open_dir_nofollow(".state")?;
+    let meta = fetch(&state, "meta.json")?;
+    if meta["native_active_turn"] != true {
+        return Ok(());
+    }
+    let (pending, _) = terminal_step(d, &json!({"status":"interrupted"}))?;
+    write_pending(d, &pending)
+}
+
 fn mark_active(v: &mut Value, active: &HashMap<String, ActiveAgent>) {
     if let Some(o) = v.as_object_mut() {
         if o.contains_key("busy")
@@ -447,6 +642,7 @@ struct ActiveAgent {
     _guard: File,
     cancel: watch::Sender<bool>,
     base: String,
+    message: String,
 }
 pub struct Lab {
     root: Dir,
@@ -507,6 +703,7 @@ impl Lab {
             if read(&dir, "session.json").is_ok() {
                 let _guard = session_lock(&dir)?;
                 recover(&dir)?;
+                recover_agent_turn(&dir)?;
             }
         }
         Ok(Self {
@@ -629,8 +826,7 @@ impl Lab {
             json!({"model":"offline-fixture","instructions":"Native offline fixture. No provider or tool calls.","input":items,"tools":[],"parallel_tool_calls":false,"reasoning":{"effort":"medium"},"store":false,"include":["reasoning.encrypted_content"],"stream":true}),
         )
     }
-    /// A turn is staged entirely in memory, with a cooperative OS lock held until commit.
-    /// If the process dies before redo is written, no synthetic tool result is persisted or retried.
+    /// Reserve the session lock for the duration of the checkpointed agent turn.
     pub fn begin_agent(
         &mut self,
         id: &str,
@@ -651,6 +847,7 @@ impl Lab {
         }
         let guard = session_lock(&d)?;
         recover(&d)?;
+        recover_agent_turn(&d)?;
         let state = d.open_dir_nofollow(".state")?;
         let raw = read(&d, "transcript.json")?;
         let meta = fetch(&state, "meta.json")?;
@@ -662,6 +859,17 @@ impl Lab {
             .as_array()
             .ok_or_else(|| invalid("invalid transcript"))?;
         let base = agent_revision(&d)?;
+        let seed = json!({"text":message.trim(),"items":items});
+        let (mut first, _) = crate::agent_fixture::repair(
+            crate::provider::Protocol::Responses,
+            items.clone(),
+            crate::agent_fixture::LOST,
+        )
+        .map_err(io::Error::other)?;
+        first.push(crate::agent_fixture::user(
+            crate::provider::Protocol::Responses,
+            message.trim(),
+        ));
         let (cancel, rx) = watch::channel(false);
         self.problems.remove(id);
         self.active.insert(
@@ -670,16 +878,178 @@ impl Lab {
                 _guard: guard,
                 cancel,
                 base,
+                message: message.trim().to_owned(),
             },
         );
-        Ok((json!({"text":message.trim(),"items":items}), rx))
+        if let Err(e) = self.checkpoint_agent(
+            id,
+            crate::agent_fixture::Checkpoint {
+                phase: "begin",
+                items: &first,
+                usage: &[],
+                rounds: 0,
+                tools: 0,
+                record: None,
+            },
+        ) {
+            self.abandon_agent(id);
+            return Err(e);
+        }
+        Ok((seed, rx))
     }
     pub fn interrupt_agent(&self, id: &str) -> bool {
         self.active
             .get(id)
             .is_some_and(|a| a.cancel.send(true).is_ok())
     }
-    pub fn finish_agent(&mut self, id: &str, message: &str, outcome: &Value) -> io::Result<()> {
+    pub fn checkpoint_agent(
+        &mut self,
+        id: &str,
+        cp: crate::agent_fixture::Checkpoint<'_>,
+    ) -> io::Result<()> {
+        let active = self
+            .active
+            .get(id)
+            .ok_or_else(|| invalid("no active agent"))?;
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if agent_revision(&d)? != active.base {
+            return Err(invalid(
+                "session changed during agent turn; refusing checkpoint",
+            ));
+        }
+        let previous = self.seq(id)?;
+        if cp.phase == "begin" {
+            let (meta, items, _) = read_agent_state(&d)?;
+            if meta["native_active_turn"] == true {
+                if items == cp.items && meta["fixture_rounds"] == 0 {
+                    return Ok(());
+                }
+                return Err(invalid("conflicting initial agent checkpoint"));
+            }
+        }
+        let (pending, events) = if cp.phase == "begin" {
+            let (mut pending, _, index, at) = prepare_turn(&d, &active.message, None)?;
+            pending["transcript"] = json!({"items":cp.items});
+            pending["meta"]["transcript_sha"] = json!(sha(&json_bytes(&pending["transcript"])?));
+            pending["meta"]["status"] = json!("running");
+            pending["meta"]["native_active_turn"] = json!(true);
+            pending["meta"]["native_pending_call"] = Value::Null;
+            pending["meta"]["native_event_seq"] = json!(
+                previous
+                    .checked_add(1)
+                    .ok_or_else(|| invalid("event sequence overflow"))?
+            );
+            pending["meta"]["fixture_usage"] = json!([]);
+            pending["meta"]["fixture_rounds"] = json!(0);
+            pending["meta"]["fixture_tool_calls"] = json!(0);
+            pending["suffix"] = json!(format!(
+                "{}\n",
+                json!({"kind":"user","turn":pending["meta"]["turn"],"ts":at,"text":active.message,"images":0})
+            ));
+            (
+                pending,
+                vec![json!({"type":"user","text":active.message,"n":index,"images":0,"at":at})],
+            )
+        } else {
+            let (mut meta, prior, messages) = read_agent_state(&d)?;
+            if meta["native_active_turn"] != true {
+                return Err(invalid("missing active checkpoint"));
+            }
+            meta["fixture_usage"] = json!(cp.usage);
+            meta["fixture_rounds"] = json!(cp.rounds);
+            meta["fixture_tool_calls"] = json!(cp.tools);
+            match cp.phase {
+                "round" if meta["native_pending_call"].is_null() => {
+                    if !cp.items.starts_with(&prior)
+                        || prior.iter().any(|i| {
+                            i["type"] == "function_call"
+                                && !prior.iter().any(|r| {
+                                    r["type"] == "function_call_output"
+                                        && r["call_id"] == i["call_id"]
+                                })
+                        })
+                    {
+                        return Err(invalid(
+                            "round altered prior history or has unresolved calls",
+                        ));
+                    }
+                    if cp.record.is_some_and(|r| r["kind"] != "assistant") {
+                        return Err(invalid("unexpected round record"));
+                    }
+                }
+                "tool_start" if meta["native_pending_call"].is_null() => {
+                    let r = cp
+                        .record
+                        .filter(|r| r["kind"] == "tool_call")
+                        .ok_or_else(|| invalid("missing tool intent"))?;
+                    if cp.items != prior
+                        || !prior.iter().any(|i| {
+                            i["type"] == "function_call"
+                                && i["call_id"] == r["call_id"]
+                                && i["name"] == r["tool"]
+                        })
+                        || prior.iter().any(|i| {
+                            i["type"] == "function_call_output" && i["call_id"] == r["call_id"]
+                        })
+                    {
+                        return Err(invalid(
+                            "tool intent does not match unresolved transcript call",
+                        ));
+                    }
+                    meta["native_pending_call"] = r.clone();
+                }
+                "tool_end" if !meta["native_pending_call"].is_null() => {
+                    let r = cp
+                        .record
+                        .filter(|r| r["kind"] == "tool_result")
+                        .ok_or_else(|| invalid("missing tool result"))?;
+                    if r["call_id"] != meta["native_pending_call"]["call_id"]
+                        || r["tool"] != meta["native_pending_call"]["tool"]
+                        || !cp.items.starts_with(&prior)
+                        || cp.items.len() != prior.len() + 1
+                        || cp.items.last().is_none_or(|i| {
+                            i["type"] != "function_call_output"
+                                || i["call_id"] != r["call_id"]
+                                || i["output"] != r["result"]
+                        })
+                    {
+                        return Err(invalid("tool pending ID mismatch"));
+                    }
+                    meta["native_pending_call"] = Value::Null;
+                }
+                _ => return Err(invalid("unexpected checkpoint phase")),
+            }
+            let records = cp.record.map_or_else(
+                || vec![json!({"kind":"fixture_checkpoint"})],
+                |r| vec![r.clone()],
+            );
+            let events = cp
+                .record
+                .map(tool_event)
+                .transpose()?
+                .into_iter()
+                .collect::<Vec<_>>();
+            (
+                stage_transaction(&d, meta, cp.items, messages, &records, events.len())?,
+                events,
+            )
+        };
+        write_pending(&d, &pending)?;
+        self.active.get_mut(id).unwrap().base = agent_revision(&d)?;
+        let stream = self
+            .streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(previous));
+        for e in events {
+            stream.emit(e);
+        }
+        debug_assert_eq!(
+            Some(stream.seq),
+            pending["meta"]["native_event_seq"].as_u64()
+        );
+        Ok(())
+    }
+    pub fn finish_agent(&mut self, id: &str, outcome: &Value) -> io::Result<()> {
         let active = self
             .active
             .remove(id)
@@ -690,33 +1060,28 @@ impl Lab {
                 "session changed during agent turn; refusing commit",
             ));
         }
-        let (pending, events, at, index) = prepare_agent_turn(&d, message.trim(), outcome)?;
-        let mut public = self.snapshot()?.state(id)?;
-        let inspected = crate::inspect_history(pending["transcript"].clone())
-            .map_err(|_| invalid("invalid agent transcript"))?;
-        public["items"] = json!(inspected["items"].as_array().map_or(0, Vec::len));
-        if public["title"].as_str().is_none_or(str::is_empty) {
-            public["title"] = inspected["title"].clone();
-        }
-        public["model"] = json!("offline-fixture");
-        public["service"] = json!("Native offline agent lab");
-        public["busy"] = json!(false);
-        public["stopping"] = json!(false);
+        let (pending, events) = terminal_step(&d, outcome)?;
         let previous = self.seq(id)?;
-        let state = d.open_dir_nofollow(".state")?;
-        write_json(&state, PENDING, &pending)?;
-        recover(&d)?;
+        let mut state = self.snapshot()?.state(id)?;
+        state["items"] = json!(
+            pending["transcript"]["items"]
+                .as_array()
+                .map_or(0, Vec::len)
+        );
+        state["model"] = json!("offline-fixture");
+        state["service"] = json!("Native offline agent lab");
+        state["busy"] = json!(false);
+        state["stopping"] = json!(false);
+        write_pending(&d, &pending)?;
         let stream = self
             .streams
             .entry(id.to_owned())
             .or_insert_with(|| Events::new(previous));
-        stream.emit(json!({"type":"user","text":message.trim(),"n":index,"images":0,"at":at}));
-        for event in events {
-            stream.emit(event);
+        for e in events {
+            stream.emit(e);
         }
-        let status = &pending["meta"]["status"];
-        stream.emit(json!({"type":"turn_end","status":status,"summary":agent_summary(outcome),"state":public,"elapsed_s":0.0,"kept":true}));
-        stream.emit(json!({"type":"idle","state":public}));
+        stream.emit(json!({"type":"turn_end","status":pending["meta"]["status"],"summary":agent_summary(outcome),"state":state,"elapsed_s":0.0,"kept":true}));
+        stream.emit(json!({"type":"idle","state":state}));
         debug_assert_eq!(
             Some(stream.seq),
             pending["meta"]["native_event_seq"].as_u64()
@@ -726,7 +1091,7 @@ impl Lab {
     }
     pub fn abandon_agent(&mut self, id: &str) {
         self.active.remove(id);
-        self.problems.insert(id.to_owned(),"Fixture agent turn failed before commit; staged results were not saved. Reload the committed session.".into());
+        self.problems.insert(id.to_owned(),"Fixture agent checkpoint failed; earlier durable results remain. Reload the committed session.".into());
         self.streams.remove(id); // disconnect stale subscribers; reconnect sees committed snapshot and idle.
         // No new durable sequence is allocated on a failed transaction. The next GET/hello reports idle.
     }
@@ -768,6 +1133,7 @@ impl Lab {
         }
         let _guard = session_lock(&d)?;
         recover(&d)?;
+        recover_agent_turn(&d)?;
         let (pending, answer, index, at) = prepare_turn(&d, message, reply)?;
         // Build event projection before committing; no fallible snapshot read after durable success.
         let mut public_state = self.snapshot()?.state(id)?;
@@ -1119,6 +1485,109 @@ mod tests {
         assert_eq!(lab.seq(&id).unwrap(), 10);
         lab.submit(&id, "third").unwrap();
         assert_eq!(lab.seq(&id).unwrap(), 14);
+    }
+
+    #[test]
+    fn crash_at_tool_intent_closes_unknown_and_unstarted_calls_without_execution() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("lab");
+        let mut lab = Lab::open(&root).unwrap();
+        let id = lab.create().unwrap();
+        let (_seed, _rx) = lab.begin_agent(&id, "test").unwrap();
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let (_, mut items, _) = read_agent_state(&d).unwrap();
+        items.extend([
+            json!({"type":"function_call","call_id":"a","name":"fixture_echo","arguments":"{}"}),
+            json!({"type":"function_call","call_id":"b","name":"fixture_add","arguments":"{}"}),
+        ]);
+        lab.checkpoint_agent(
+            &id,
+            crate::agent_fixture::Checkpoint {
+                phase: "round",
+                items: &items,
+                usage: &[],
+                rounds: 1,
+                tools: 0,
+                record: None,
+            },
+        )
+        .unwrap();
+        let call = json!({"kind":"tool_call","tool":"fixture_echo","call_id":"a","args":"{}","fixture":true});
+        lab.checkpoint_agent(
+            &id,
+            crate::agent_fixture::Checkpoint {
+                phase: "tool_start",
+                items: &items,
+                usage: &[],
+                rounds: 1,
+                tools: 0,
+                record: Some(&call),
+            },
+        )
+        .unwrap();
+        assert_eq!(lab.seq(&id).unwrap(), 2);
+        let invalid_result = json!({"kind":"tool_result","tool":"fixture_echo","call_id":"b","result":"wrong","fixture":true,"error":false,"executed":true});
+        assert!(
+            lab.checkpoint_agent(
+                &id,
+                crate::agent_fixture::Checkpoint {
+                    phase: "tool_end",
+                    items: &items,
+                    usage: &[],
+                    rounds: 1,
+                    tools: 1,
+                    record: Some(&invalid_result)
+                }
+            )
+            .is_err()
+        );
+        assert_eq!(lab.seq(&id).unwrap(), 2);
+        // No result exists on disk; the process stopped between durable intent and result.
+        drop(d);
+        drop(lab);
+        let lab = Lab::open(&root).unwrap();
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let (meta, items, _) = read_agent_state(&d).unwrap();
+        assert_eq!(meta["status"], "interrupted");
+        assert_eq!(meta["native_active_turn"], false);
+        assert!(meta["native_pending_call"].is_null());
+        let results = items
+            .iter()
+            .filter(|i| i["type"] == "function_call_output")
+            .collect::<Vec<_>>();
+        assert_eq!(results.len(), 2);
+        assert!(
+            results[0]["output"]
+                .as_str()
+                .unwrap()
+                .contains("may have occurred")
+        );
+        assert!(
+            results[1]["output"]
+                .as_str()
+                .unwrap()
+                .contains("did not start")
+        );
+        let page = lab.history(&id, "", "").unwrap();
+        let tools = page["history"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["type"] == "tool")
+            .collect::<Vec<_>>();
+        assert_eq!(tools.len(), 2);
+        assert_eq!(tools[0]["status"], "unknown outcome");
+        assert_eq!(tools[1]["status"], "not run");
+        let seq = lab.seq(&id).unwrap();
+        assert_eq!(seq, 8); // two prior events, 3 closure events, interrupt/end/idle
+        drop(d);
+        drop(lab);
+        let lab = Lab::open(&root).unwrap();
+        assert_eq!(lab.seq(&id).unwrap(), seq);
+        assert_eq!(
+            lab.history(&id, "", "").unwrap()["history"],
+            page["history"]
+        );
     }
 
     #[test]

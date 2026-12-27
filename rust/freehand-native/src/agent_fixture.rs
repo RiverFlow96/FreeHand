@@ -8,7 +8,7 @@ const MAX_ROUNDS: u64 = 32;
 const MAX_CALLS: usize = 128;
 const MAX_ITEMS: usize = 4096;
 const MAX_TRANSCRIPT: usize = 8_000_000;
-const LOST: &str = "[harness] the agent process stopped before this tool returned a result; it was not run by the resumed agent.";
+pub(crate) const LOST: &str = "[harness] the agent process stopped before this tool returned a result; it was not run by the resumed agent.";
 
 fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
@@ -129,7 +129,7 @@ fn tool_spec(p: Protocol) -> Vec<Value> {
         Protocol::Anthropic=>json!({"name":name,"description":description,"input_schema":parameters}),
     }).collect()
 }
-fn user(p: Protocol, text: &str) -> Value {
+pub(crate) fn user(p: Protocol, text: &str) -> Value {
     match p {
         Protocol::Responses => {
             json!({"type":"message","role":"user","content":[{"type":"input_text","text":text}]})
@@ -224,6 +224,14 @@ fn refused(resp: &Value) -> bool {
 fn transcript_ok(items: &[Value]) -> bool {
     items.len() <= MAX_ITEMS && serde_json::to_vec(items).is_ok_and(|b| b.len() <= MAX_TRANSCRIPT)
 }
+pub struct Checkpoint<'a> {
+    pub phase: &'static str,
+    pub items: &'a [Value],
+    pub usage: &'a [Value],
+    pub rounds: u64,
+    pub tools: usize,
+    pub record: Option<&'a Value>,
+}
 pub async fn run(
     p: Protocol,
     port: u16,
@@ -231,6 +239,17 @@ pub async fn run(
     max_rounds: u64,
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
+) -> Result<Value> {
+    run_checkpointed(p, port, input, max_rounds, bounds, cancel, |_| Ok(())).await
+}
+pub async fn run_checkpointed(
+    p: Protocol,
+    port: u16,
+    input: Value,
+    max_rounds: u64,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+    mut persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     if port == 0 || !(1..=MAX_ROUNDS).contains(&max_rounds) {
         return Err(Failure::new(
@@ -263,7 +282,15 @@ pub async fn run(
     let mut usage = Vec::new();
     let mut reply = String::new();
     let mut failure = None;
-    let status = loop {
+    persist(Checkpoint {
+        phase: "begin",
+        items: &items,
+        usage: &usage,
+        rounds,
+        tools: 0,
+        record: None,
+    })?;
+    let status = 'rounds: loop {
         if *cancel.borrow() {
             break "interrupted";
         }
@@ -314,6 +341,14 @@ pub async fn run(
                 break "error_empty";
             }
             items.extend(kept.iter().filter(|it| it["role"] == "user").cloned());
+            persist(Checkpoint {
+                phase: "round",
+                items: &items,
+                usage: &usage,
+                rounds,
+                tools: tools.len(),
+                record: None,
+            })?;
             continue;
         }
         empty = 0;
@@ -331,34 +366,62 @@ pub async fn run(
                 Some(json!({"kind":"Protocol","message":"duplicate or missing tool call ID"}));
             break "error";
         }
-        if !answer.is_empty() {
-            trace.push(json!({"kind":"assistant","text":answer}));
+        let assistant = (!answer.is_empty()).then(|| json!({"kind":"assistant","text":answer}));
+        if let Some(a) = &assistant {
+            trace.push(a.clone());
         }
-        let tool_start = tools.len();
-        if incomplete && !calls.is_empty() {
-            // A truncated fixture reply never runs tools. Pair results so the next request is valid.
-            items.extend(kept.iter().cloned());
-            for c in calls {
-                let text = "the response was cut off before this call was complete; it was not run";
-                items.push(result(p, c["call_id"].clone(), text, true));
-                tools.push(json!({"call_id":c["call_id"],"name":c["name"],"result":text,"error":true,"executed":false}));
+        items.extend(kept.iter().cloned());
+        persist(Checkpoint {
+            phase: "round",
+            items: &items,
+            usage: &usage,
+            rounds,
+            tools: tools.len(),
+            record: assistant.as_ref(),
+        })?;
+        for c in calls {
+            if *cancel.borrow() {
+                break 'rounds "interrupted";
             }
-        } else {
-            items.extend(kept.iter().cloned());
-            for c in calls {
-                let (output, err) = tool(c);
-                items.push(result(p, c["call_id"].clone(), &output, err));
-                tools.push(json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":!err}));
-            }
-        }
-        for (c, t) in calls.iter().zip(&tools[tool_start..]) {
             let args = c["arguments"]
                 .as_str()
                 .and_then(|s| serde_json::from_str::<Value>(s).ok())
                 .filter(Value::is_object)
                 .unwrap_or(json!({}));
-            trace.push(json!({"kind":"tool_call","tool":t["name"],"call_id":t["call_id"],"args":args.to_string(),"fixture":true}));
-            trace.push(json!({"kind":"tool_result","tool":t["name"],"call_id":t["call_id"],"result":t["result"],"error":t["error"],"executed":t["executed"],"fixture":true}));
+            let start = json!({"kind":"tool_call","tool":c["name"],"call_id":c["call_id"],"args":args.to_string(),"fixture":true});
+            // Durable intent must succeed before even a synthetic tool is invoked.
+            persist(Checkpoint {
+                phase: "tool_start",
+                items: &items,
+                usage: &usage,
+                rounds,
+                tools: tools.len(),
+                record: Some(&start),
+            })?;
+            trace.push(start);
+            let (output, err) = if incomplete {
+                (
+                    "the response was cut off before this call was complete; it was not run".into(),
+                    true,
+                )
+            } else if *cancel.borrow() {
+                ("the turn was stopped before this tool ran".into(), true)
+            } else {
+                tool(c)
+            };
+            items.push(result(p, c["call_id"].clone(), &output, err));
+            tools.push(json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":!err}));
+            let end = json!({"kind":"tool_result","tool":c["name"],"call_id":c["call_id"],"result":output,"error":err,"executed":!err,"fixture":true});
+            // The next request/tool cannot begin until the result is durable.
+            persist(Checkpoint {
+                phase: "tool_end",
+                items: &items,
+                usage: &usage,
+                rounds,
+                tools: tools.len(),
+                record: Some(&end),
+            })?;
+            trace.push(end);
         }
         seen.extend(batch);
         if !answer.is_empty() {

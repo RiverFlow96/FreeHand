@@ -152,14 +152,20 @@ pub(super) async fn handle(
                     result!(run(lab.clone(), move |l| l.begin_agent(&sid, &msg)).await);
                 let mut closing = f.closing.clone();
                 tokio::spawn(async move {
+                    let checkpoint_lab = lab.clone();
+                    let checkpoint_id = id.clone();
                     let outcome = tokio::select! {
-                        v=agent_fixture::run(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx)=>Some(v),
+                        v=agent_fixture::run_checkpointed(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx,move|cp| {
+                            checkpoint_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?.checkpoint_agent(&checkpoint_id,cp).map_err(|e|provider::Failure::new("Storage",e.to_string()))
+                        })=>Some(v),
                         _=closing.wait_for(|v|*v)=>None
                     };
                     match outcome {
-                        Some(Ok(v)) => {
+                        Some(result) => {
+                            let v = result
+                                .unwrap_or_else(|e| json!({"status":"error","failure":e.value()}));
                             let _ = run(lab, move |l| {
-                                let result = l.finish_agent(&id, &text, &v);
+                                let result = l.finish_agent(&id, &v);
                                 if result.is_err() {
                                     l.abandon_agent(&id);
                                 }
