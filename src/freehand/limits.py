@@ -16,7 +16,6 @@ signed in; its numbers are those of the account Codex is signed in to.
 from __future__ import annotations
 
 import json
-import math
 import os
 import shutil
 import subprocess
@@ -25,7 +24,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from freehand import __version__
+from freehand import __version__, limits_policy
 from freehand.runtime import auth
 
 CODEX_TIMEOUT_S = 15
@@ -139,21 +138,7 @@ def _email(account: dict[str, Any]) -> str:
 
 
 def _codex_windows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
-    windows = []
-    for key in ("primary", "secondary"):
-        w = snapshot.get(key)
-        if not isinstance(w, dict):
-            continue
-        used = w.get("usedPercent")
-        if isinstance(used, bool) or not isinstance(used, (int, float)) or not math.isfinite(used):
-            continue
-        resets, minutes = w.get("resetsAt"), w.get("windowDurationMins")
-        def positive(value: Any) -> bool:
-            return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
-        windows.append({"id": key, "used_percent": max(0.0, min(100.0, float(used))),
-                        "minutes": int(minutes) if positive(minutes) else None,
-                        "resets_at": float(resets) if positive(resets) else None})
-    return windows
+    return limits_policy.windows(snapshot)
 
 
 def chatgpt(account_id: str | None = None) -> dict[str, Any]:
@@ -180,13 +165,11 @@ def chatgpt(account_id: str | None = None) -> dict[str, Any]:
     account = (identity.get("result") or {}).get("account")
     cli_email = _email(account) if isinstance(account, dict) else ""
     current_email = _email(_active_chatgpt(account_id) if account_id is not None else _active_chatgpt())
-    match = "unknown"
-    if cli_email and current_email:
-        if cli_email != current_email:
-            return {**base, "state": "account_mismatch",
-                    "detail": "Codex CLI uses a different email from Freehand. Sign in to the same account."}
-        match = "email"
-    if account_id is not None and match != "email":
+    match = limits_policy.account_match(current_email, cli_email, account_id is not None)
+    if match == "different":
+        return {**base, "state": "account_mismatch",
+                "detail": "Codex CLI uses a different email from Freehand. Sign in to the same account."}
+    if match == "unverified":
         return {**base, "state": "account_mismatch",
                 "detail": "Codex CLI could not verify that it is signed in to this selected ChatGPT account."}
     result = limits.get("result") or {}
