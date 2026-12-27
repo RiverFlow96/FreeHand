@@ -1069,8 +1069,10 @@ name = "freehand-tauri-fixture"
 version = "0.2.0"
 dependencies = [
  "freehand-native",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "tempfile",
 ]
 
 [[package]]

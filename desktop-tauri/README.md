@@ -1,24 +1,84 @@
-# Tauri desktop migration prototype
+# FreeHand Rust Preview (Tauri 2)
 
-Experimental Tauri 2 shell for the offline native migration fixture. It
-launches the Rust loopback server in-process and opens the **unchanged**
-Workbench frontend. It does not invoke Electron, Python, real AI
-providers, or the installed Freehand CLI. It uses a separate app identifier
-and has no IPC commands or remote capabilities. Navigation is restricted
-to the exact server origin. The existing Electron application is untouched.
+Separate, experimental desktop executable. The Tauri window opens the original
+HTML/CSS/JS Workbench over an in-process, authenticated loopback Rust server.
+It does not invoke Electron, Python or real AI providers. No existing FreeHand
+installation, authentication, session store or default home directory is used.
+The product name and app identifier remain separate; installation bundles are
+disabled until production migration and visual/platform testing are complete.
 
-On a system with the Tauri 2 platform development dependencies (on Linux:
-GTK 3, GLib/GIO, WebKitGTK 4.1 and their development headers/libraries):
+## Build on EndeavourOS / Arch Linux (Hyprland)
 
-```sh
-cargo run --locked --manifest-path desktop-tauri/Cargo.toml
+Install the Linux development prerequisites required by Tauri. See the
+[official platform prerequisites](https://v2.tauri.app/start/prerequisites/#linux).
+For this preview the relevant packages are GTK, WebKitGTK 4.1, the compiler
+toolchain and pkg-config. The preview does not add a tray or bundler.
+
+```bash
+sudo pacman -Syu --needed base-devel pkgconf gtk3 webkit2gtk-4.1 librsvg openssl
+# From the FreeHand repository, on feat/rust-migration:
+rustup toolchain install 1.101.0 --profile minimal
+cargo +1.101.0 build --locked --manifest-path desktop-tauri/Cargo.toml
+./desktop-tauri/target/debug/freehand-tauri-fixture --version
 ```
 
-Current verification: dependency resolution and Cargo metadata succeeded.
-The native server compiled and passed its independent contract tests.
-**The desktop shell has not compiled or opened in the cloud laboratory**:
-pkg-config cannot find GLib/GIO development metadata; GTK/WebKitGTK
-development packages are also absent. No Wayland, Windows or macOS native
-window/package verification yet. Packaging is disabled during the prototype.
-No production cutover until the actual app is ported and the desktop
-integration and platform tests pass.
+Under Hyprland, launch normally (GTK selects the available display backend), or
+explicitly select Wayland with `GDK_BACKEND=wayland`. If needed, X11 is a separate
+diagnostic option when XWayland is running. These are GTK settings, not Electron
+Ozone arguments. Wayland has not yet been physically verified in this project.
+
+```bash
+# Test a disposable conversation and the two fictional quota rings:
+GDK_BACKEND=wayland ./desktop-tauri/target/debug/freehand-tauri-fixture --demo-quota
+
+# Test persistence in a separate, new/owner-only preview directory:
+./desktop-tauri/target/debug/freehand-tauri-fixture --lab "$HOME/.local/share/freehand-rust-preview"
+
+# Headless tests of the executable itself (no GTK window):
+./desktop-tauri/target/debug/freehand-tauri-fixture --headless-check
+./desktop-tauri/target/debug/freehand-tauri-fixture --demo-quota --headless-check
+
+# Test, build, then smoke-load a separate Tauri window on an available display:
+bash desktop-tauri/verify-preview.sh --require-window
+```
+
+No argument creates a private temporary writable offline session lab. Additional
+explicit modes are listed by `--help`: read-only sample, supplied read-only
+session snapshot, persistent marked lab, synthetic loopback agent peer and
+synthetic quota fixture. The quota demo shows TEST and sample values, not the
+user's remaining plan. The offline composer replies deterministically, not
+using an AI model. Modes with persisted state require new or owner-only
+directories and reject symlink roots. No provider credentials or live inference.
+
+## Preview security and lifecycle
+
+- Random bearer/ticket from the native loopback server; exactly its origin can
+  navigate. No remote navigation, pop-up windows, WebView permission prompts or
+  exposed IPC commands. The preview uses a separate private temporary WebView
+  profile, deleted when possible at exit. It manages the backend for the full
+  app lifetime and signals shutdown when the actual application exits.
+- The only self-child dispatch accepts the existing synthetic quota RPC peer;
+  this dispatch happens before initializing GTK. The executable headless demo
+  therefore verifies that the packaged backend can run the quota child itself.
+- The smoke flag exits with failure if the expected preview document did not
+  finish loading by the deadline. Page load alone does not prove that all
+  interaction or rendering is correct.
+
+## Verified Linux build
+
+Debian 13 lab, Linux x86-64, Rust 1.101.0, Tauri 2.13.1, Wry 0.58.2.
+Downloaded the distribution-signed development packages into an isolated
+sysroot (GTK 3.24.49, GLib 2.84.4, WebKitGTK 2.54.3, libsoup 3.6.5) and set
+`PKG_CONFIG_LIBDIR` and `PKG_CONFIG_SYSROOT_DIR` to that directory. No system
+package installation or user machine changes were needed. Cargo check, build,
+strict Clippy (all targets), launcher tests and headless checks passed.
+The dynamically linked executable resolves against the lab's existing system
+libraries; no dynamic Python library is linked.
+
+The cloud lab denies Unix-domain display sockets; an isolated authenticated
+Xvfb trial could not establish its display listeners even with the permitted
+execution attempt. Therefore **no actual Tauri window, Wayland rendering,
+visual screenshot or physical mouse/keyboard interaction was verified** here.
+Use the smoke command locally and confirm the UI visually. The headless smoke
+does not require or simulate a graphical display. No claim of production
+cutover or feature-complete replacement.
