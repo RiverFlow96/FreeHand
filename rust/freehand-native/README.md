@@ -126,3 +126,46 @@ snapshot or fixture modes. There is no network-retry idempotency key yet.
     cargo test --locked --manifest-path rust/freehand-native/Cargo.toml
     cargo clippy --locked --manifest-path rust/freehand-native/Cargo.toml -- -D warnings
     RUST_ANYTHING_MODE=old .venv/bin/python rust/freehand-native/tests/lab_contract.py
+
+## Responses HTTP/SSE transport (checkpoint 9)
+
+The transport accepts **only** the synthetic offline-fixture model and a
+positive port on 127.0.0.1. It sends JSON to /v1/responses; no credentials
+are read or transmitted, no system proxy or redirect is followed, and no
+arbitrary host can be selected. It accepts both streamed SSE and terminal
+JSON responses. It incrementally assembles fragmented UTF-8 lines and
+multiline events, retains final output items/usage, replaces repeated
+indexed output-item events, and preserves encrypted reasoning plus
+structured tool calls in the decoded result. It never executes a tool.
+It rejects an interrupted/incomplete transport, nonterminal JSON or
+reported failure; status, error code and retry-after are separately
+reported. Connect/read, overall, keepalive-only and cancellation limits
+are bounded. It does not implement production retries or WebSockets yet.
+
+Two explicit local testing entrypoints:
+
+    printf '%s\n' '{"model":"offline-fixture","input":[],"stream":true}' |
+      rust/freehand-native/target/debug/freehand-native provider-fixture 12345 1000 5000 0
+
+(The arguments are local fake server port, idle ms, total ms, optional
+cancellation timer in ms; 0 means no timer.)
+
+    rust/freehand-native/target/debug/freehand-native web-lab-provider /path/to/new-lab 12345
+
+The latter uses the writable isolated lab and a local fake provider.
+It serializes fixture turns, passes canonical Responses-format history
+with store=false and output IDs stripped, validates the completed reply
+and commits through the durable journal. Tool calls, refusals and
+incomplete responses are not committed or executed. Usage is recorded as
+fixture_usage (zero real model_calls). Browser SSE delivers the committed
+turn, not live token deltas from the upstream fake stream. The original
+web-lab deterministic echo and read-only web-sessions remain available.
+
+    RUST_ANYTHING_MODE=old .venv/bin/python rust/freehand-native/tests/provider_contract.py
+
+The contract tests start ephemeral local servers and compare against
+Python's response assembler and digest. No actual provider credentials,
+API request or subscription usage. Production Chat Completions,
+Anthropic/Copilot, ChatGPT account routes, WebSocket, TLS/real provider
+auth, cumulative metering, tool execution and live cancellation UI still
+need migration.
