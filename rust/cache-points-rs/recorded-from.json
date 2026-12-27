@@ -1,0 +1,73 @@
+{
+  "unit": "src/freehand/runtime/cache_points.py",
+  "files": 1,
+  "fingerprint": "f17b5f228de73101",
+  "file_sha256": {
+    "src/freehand/runtime/cache_points.py": "b066281d042a816380f1e170f850e27df8928373e8f862672a0d69daec39139b"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 829,
+  "cases_hash": "bde6249a47696765",
+  "coverage": {
+    "lines": 43,
+    "reached": 43,
+    "files": [
+      {
+        "file": "src/freehand/runtime/cache_points.py",
+        "lines": 43,
+        "reached": 43,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 829,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 60,
+    "reached": 60,
+    "unreached": [],
+    "never_evaluated": [],
+    "tried": 240,
+    "kept": 6
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/cache-points-rs",
+      "--count",
+      "100",
+      "--inputs",
+      "rust/cache-points-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}
