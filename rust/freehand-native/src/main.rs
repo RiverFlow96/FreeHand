@@ -58,7 +58,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Err(err)=>{println!("{}",err.value());return Err(err.into());}
             }
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        [arg,protocol,port,rounds,cancel] if arg=="agent-fixture" => {
+            let protocol=match protocol.as_str(){"responses"=>freehand_native::provider::Protocol::Responses,"chat"=>freehand_native::provider::Protocol::Chat,"anthropic"=>freehand_native::provider::Protocol::Anthropic,_=>return Err("Invalid fixture protocol".into())};
+            let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
+            if raw.len()>1_000_000{return Err("Fixture input exceeds 1 MB".into());}
+            let input=serde_json::from_slice(&raw)?;
+            let (tx,rx)=tokio::sync::watch::channel(false);
+            let cancel=cancel.parse::<u64>()?;
+            if cancel>0{let tx=tx.clone();tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=tx.send(true);});}
+            let outcome=freehand_native::agent_fixture::run(protocol,port.parse()?,input,rounds.parse()?,freehand_native::provider::Bounds::default(),rx).await;
+            drop(tx);
+            match outcome{Ok(result)=>println!("{result}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
+        }
+        [arg,protocol] if arg=="repair-fixture" => {
+            let protocol=match protocol.as_str(){"responses"=>freehand_native::provider::Protocol::Responses,"chat"=>freehand_native::provider::Protocol::Chat,"anthropic"=>freehand_native::provider::Protocol::Anthropic,_=>return Err("Invalid fixture protocol".into())};
+            let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
+            if raw.len()>1_000_000{return Err("Fixture input exceeds 1 MB".into());}
+            let input:serde_json::Value=serde_json::from_slice(&raw)?;
+            let items=input["items"].as_array().ok_or("history must be an array")?.clone();
+            let text=input["text"].as_str().ok_or("missing repair text")?;
+            let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
+            println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
+        }
+        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

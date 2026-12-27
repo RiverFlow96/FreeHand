@@ -27,6 +27,7 @@ use tokio::{
 };
 include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 
+pub mod agent_fixture;
 mod anthropic;
 mod chat;
 pub mod lab;
