@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any, BinaryIO, Iterator
 
-from freehand import modelmetadata, safepath
+from freehand import modelmetadata, safepath, session_config, session_storage
 from freehand.runtime import auth, imagefiles, osutil, providers
 from freehand.runtime.agent import DEFAULT_CONFIG, base_model, supports_persistent
 
@@ -227,10 +227,7 @@ def _settings_lock() -> Iterator[None]:
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
-    tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    osutil.replace(tmp, path)
+    session_storage.write_json(path, data)
 
 
 def write_settings(data: dict[str, Any]) -> None:
@@ -271,15 +268,8 @@ def model_efforts(config: dict[str, Any], model: str | None = None, *,
 
 def fit_effort(effort: Any, efforts: list[str]) -> Any:
     """The offered level nearest to *effort*, a higher one on a tie; thinking is never turned off in its place."""
-    if not efforts or effort in efforts:
-        return effort
-    levels = modelmetadata.LEVELS
-    at = levels.index(effort) if effort in levels else levels.index(DEFAULT_CONFIG["reasoning_effort"])
-    # A long-running mode is never a nearby level of fixed effort.
-    choices = [e for e in efforts if e not in ("none", "persistent")]
-    if not choices:
-        return "none" if "none" in efforts else effort
-    return min(choices, key=lambda e: (abs(levels.index(e) - at), -levels.index(e)))
+    return session_config.fit_effort(effort, efforts, list(modelmetadata.LEVELS),
+                                     DEFAULT_CONFIG["reasoning_effort"])
 
 
 def model_changes(config: dict[str, Any], model: str) -> dict[str, Any]:

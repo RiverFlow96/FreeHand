@@ -10,13 +10,13 @@ from typing import Any
 import uuid
 import urllib.error
 
-from freehand import session
+from freehand import session, session_config
 from freehand.runtime import auth, osutil, providers
 from freehand.workbench import WorkbenchError, endpoint, require, validate_advanced
 
 
 def config_of(settings: dict) -> dict:
-    return {k: deepcopy(settings[k]) for k in session.CONNECTION_SETTINGS if k in settings}
+    return session_config.connection_config(settings, list(session.CONNECTION_SETTINGS))
 
 
 def label(config: dict) -> str:
@@ -46,10 +46,8 @@ def materialize(settings: dict) -> dict:
     """Migration happens only on an explicit write; merely opening Settings changes no files."""
     data = deepcopy(settings)
     profiles = data.setdefault("connections", {})
-    require(isinstance(profiles, dict) and len(profiles) <= 100, "Invalid connection profiles.")
-    require(all(isinstance(cid, str) and isinstance(p, dict) and isinstance(p.get("name"), str)
-                and isinstance(p.get("config"), dict) for cid, p in profiles.items()),
-            "Each saved connection needs an ID, a name and a configuration object.")
+    problem = session_config.profile_problem(profiles)
+    require(problem is None, problem or "")
     cid = data.get("active_connection")
     if not cid or cid not in profiles:
         require(len(profiles) < 100, "Choose an active connection in config.json before adding another.")
@@ -198,24 +196,9 @@ def validate(config: Any) -> dict:
 def clean_models(models: Any) -> list[str]:
     """The model list a connection saves: nonempty IDs without control characters, de-duplicated in order,
     within the same bounds as the rest of a connection. The error names the limit and the offending count."""
-    require(isinstance(models, list), "models is a list of model IDs.")
-    clean = []
-    seen: set[str] = set()
-    for name in models:
-        require(isinstance(name, str), "models is a list of model IDs.")
-        name = name.strip()
-        if not name:
-            continue
-        require(len(name) <= 1000, f"Each model ID is 1-1000 characters (got {len(name)}).")
-        require(not any(ord(c) < 32 or ord(c) == 127 for c in name),
-                "Each model ID must be a single line without control characters.")
-        if name not in seen:
-            seen.add(name)
-            clean.append(name)
-    require(len(clean) <= 1000, f"models is a list of up to 1000 model IDs (got {len(clean)}).")
-    require(len(json.dumps(clean)) <= 100_000,
-            f"models is a list whose JSON is up to 100000 characters (got {len(json.dumps(clean))}).")
-    return clean
+    parsed = session_config.model_list(models)
+    require("error" not in parsed, parsed.get("error", ""))
+    return parsed["models"]
 
 
 def saved_models(cfg: dict) -> list[str] | None:
