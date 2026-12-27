@@ -125,7 +125,8 @@ def test_sidebar_two_quota_windows_and_service_switch_race(client, chrome_page):
       const real = window.fetch;
       // Keep this synthetic session on the fake plan through normal state-stream updates.
       const realSetState = setState;
-      setState = state => realSetState(state && {...state, service: 'ChatGPT plan'});
+      window.fixtureService = 'ChatGPT plan';
+      setState = state => realSetState(state && {...state, service: window.fixtureService});
       view.state.service = 'ChatGPT plan';
       window.quotaResolve = null;
       window.fetch = (path, options) => String(path).startsWith('/api/workbench/limits')
@@ -150,6 +151,6 @@ def test_sidebar_two_quota_windows_and_service_switch_race(client, chrome_page):
     assert "Codex CLI" in chrome_page.eval("$('service-card').textContent")
     chrome_page.eval("view.state.service = 'ChatGPT plan'; $('service').focus()")
     review_screenshots(chrome_page, "quota-rings")
-    chrome_page.eval("void drawService('OpenAI API')")
+    chrome_page.eval("window.fixtureService = 'OpenAI API'; view.state.service = window.fixtureService; void drawService(window.fixtureService)")
     assert chrome_page.eval("document.querySelectorAll('#service .quota-ring').length") == 0
     assert chrome_page.eval("$('service').textContent") == "OpenAI API"
