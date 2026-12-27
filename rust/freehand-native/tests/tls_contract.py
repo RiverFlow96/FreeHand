@@ -44,6 +44,10 @@ class TLSFixture:
         self.requests=[]
         class Handler(BaseHTTPRequestHandler):
             def log_message(_, *args):pass
+            def do_GET(inner):
+                self.requests.append((inner.path,{k.lower():v for k,v in inner.headers.items()},None))
+                try:fn(inner)
+                except (OSError,BrokenPipeError,ConnectionResetError):pass
             def do_POST(inner):
                 raw=inner.rfile.read(int(inner.headers["content-length"]))
                 if inner.headers.get("content-type","").startswith("application/x-www-form-urlencoded"):
