@@ -130,6 +130,48 @@ def _store(home: Path, data: bytes) -> str:
     return PREFIX + digest
 
 
+def read_snapshot(home: Path, digest: str) -> bytes:
+    """Read a bounded, immutable session image; never follow links or accept arbitrary paths."""
+    folder = home / DIRECTORY
+    if (not re.fullmatch("[0-9a-f]{64}", digest) or osutil.is_link(folder)
+            or osutil.is_link(folder / digest)):
+        raise ValueError("invalid image snapshot.")
+    data = _read(folder / digest, MAX_BYTES)
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("image snapshot has changed.")
+    return data
+
+
+def preview_snapshot(agent: Any, payload: str) -> str | None:
+    """Keep the image the model explicitly added, not other project files or remote URLs."""
+    try:
+        if payload.startswith(PREFIX):
+            digest = payload[len(PREFIX):]
+            read_snapshot(agent.h, digest)
+            return digest
+        cap = agent.cfg.get("image_max_bytes")
+        limit = min(cap, MAX_BYTES) if type(cap) is int and cap > 0 else MAX_BYTES
+        if payload.startswith("data:image/") and ";base64," in payload:
+            encoded = payload.split(";base64,", 1)[1]
+        elif re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", payload) and len(payload) > 32:
+            # Anthropic Messages represents base64 image bytes without a data URL.
+            encoded = payload
+        else:
+            drive = osutil.WINDOWS and re.match(r"^[A-Za-z]:[/\\]", payload)
+            if not drive and payload[:5].lower() != "file:" and re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", payload):
+                return None
+            workdir = Path(agent.cfg.get("workdir") or "/app")
+            return _store(agent.h, local_data(payload, workdir, agent.h, limit))[len(PREFIX):]
+        if len(encoded) > (limit + 2) // 3 * 4:
+            return None
+        data = base64.b64decode(encoded, validate=True)
+        if len(data) > limit or not _looks_complete(data):
+            return None
+        return _store(agent.h, data)[len(PREFIX):]
+    except (OSError, ValueError, RuntimeError):
+        return None  # preview failure must not alter a model call
+
+
 def _url(block: dict[str, Any]) -> str | None:
     kind = block.get("type")
     if kind == "image":
@@ -227,13 +269,7 @@ def outgoing(agent: Any, provider: str) -> list[dict[str, Any]]:
         if url in encoded:
             return encoded[url]
         digest = url[len(PREFIX):]
-        folder = agent.h / DIRECTORY
-        if (not re.fullmatch("[0-9a-f]{64}", digest) or osutil.is_link(folder)
-                or osutil.is_link(folder / digest)):
-            raise ValueError("invalid image snapshot.")
-        data = _read(folder / digest, MAX_BYTES)
-        if hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError("image snapshot has changed.")
+        data = read_snapshot(agent.h, digest)
         encoded[url] = f"data:{image_mime(data)};base64,{base64.b64encode(data).decode('ascii')}"
         return encoded[url]
 

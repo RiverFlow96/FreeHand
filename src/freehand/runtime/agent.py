@@ -430,10 +430,11 @@ VIEW_LABEL_CHARS = 400                 # text a model may add beside the images 
 def image_payload(part: dict[str, Any]) -> str:
     """An image part's data (a data: URL, base64, or a URL), whichever of the three formats it is in."""
     if part.get("type") == "image":
-        src = part.get("source") or {}
-        return str(src.get("data") or src.get("url") or "")
+        src = part.get("source")
+        src = src if isinstance(src, dict) else {}
+        return str(src.get("data") or src.get("url") or part.get("path") or "")
     url = part.get("image_url")
-    return str((url.get("url") if isinstance(url, dict) else url) or "")
+    return str((url.get("url") if isinstance(url, dict) else url) or part.get("path") or "")
 
 
 def image_size(payload: str) -> dict[str, int]:
@@ -489,6 +490,15 @@ def _image_message(item: dict[str, Any]) -> bool:
     parts: list[tuple[str, str]] = []
     _edit_tokens(item.get("content"), parts)
     return any(k == "i" for k, _ in parts) and all(k in ("i", "t") for k, _ in parts)
+
+
+def added_image_payloads(before: list[Any], after: list[Any]) -> list[str]:
+    old: list[tuple[str, str]] = []
+    new: list[tuple[str, str]] = []
+    _edit_tokens(before, old)
+    _edit_tokens(after, new)
+    had = {data for kind, data in old if kind == "i"}
+    return [data for kind, data in new if kind == "i" and data not in had]
 
 
 def viewed_images(before: list[Any], after: list[Any]) -> list[dict[str, int]] | None:
@@ -1095,6 +1105,14 @@ class Agent:
         before, bytes_before = self.saved_len, self.saved_bytes
         old = self.items[:before]
         viewed = viewed_images(old, items) if when != "between turns" else None
+        # Only model-added image parts, never user attachments or filenames guessed from shell output.
+        # The journal carries small content hashes so a preview survives reconnects without base64 in events.
+        previews = []
+        if when != "between turns":
+            for payload in added_image_payloads(old, items)[:8]:
+                digest = _images.preview_snapshot(self, payload)
+                if digest and digest not in previews:
+                    previews.append(digest)
         extra = items[before:]
         append_view = (when == "mid-turn" and bool(extra) and items[:before] == old
                        and all(_image_message(item) for item in extra))
@@ -1117,10 +1135,10 @@ class Agent:
         self.context_est = t1
         self.journal("transcript_edit", when=when, items_before=before, items_after=len(items), tail=len(tail),
                      bytes_before=bytes_before, bytes_after=len(raw), tokens_before=t0 or None, tokens_after_est=t1,
-                     images_before=i0, images_after=i1, viewed=viewed)
+                     images_before=i0, images_after=i1, viewed=viewed, previews=previews)
         self.observe("transcript_edit", when=when, before=before, after=len(items), bytes_before=bytes_before,
                      bytes_after=len(raw), tokens_before=t0 or None, tokens_after_est=t1, images_before=i0,
-                     images_after=i1, viewed=viewed)
+                     images_after=i1, viewed=viewed, previews=previews)
 
     def sync(self) -> bool:
         """Between turns: take up what another Freehand process did with this session since this one last saved it
