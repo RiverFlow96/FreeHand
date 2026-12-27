@@ -2,14 +2,15 @@
 /* Core dimensions live in app.css so the composer works even when this stylesheet cannot load. */
 .has-splits .split-leaf { border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
 .split-secondary iframe { width: 100%; height: 100%; display: block; border: 0; background: var(--bg); }
-.split-close { position: absolute; z-index: 8; top: 13px; right: 13px; background: var(--raised); }
 .has-splits #head, .has-splits #log, .has-splits #dock { padding-left: 14px; padding-right: 14px; }
 .has-splits #head { min-height: 48px; gap: 6px; }
 .has-splits .head-context { min-width: 0; }
+#split-close { width: 30px; height: 30px; }
+#split-close .i { width: 18px; height: 18px; }
 .session-pane #session-grid > main { height: 100%; }
-.session-pane #side, .session-pane #menu, .session-pane #split-exit { display: none !important; }
+.session-pane #side, .session-pane #menu { display: none !important; }
 .session-pane #app:not(.drawer) { grid-template-columns: minmax(0,1fr); }
-.session-pane #head { padding-right: 54px; min-height: 48px; }
+.session-pane #head { padding-right: 14px; min-height: 48px; gap: 6px; }
 .session-pane #head, .session-pane #log, .session-pane #dock { padding-left: 14px; }
 .session-pane #head .head-context { min-width: 0; }
 .session-pane #head .head-tools { margin-right: 0; }

@@ -4236,6 +4236,38 @@ function bringDraft() {
   grow();
 }
 
+// Closing a pane must not drop attachments that are still being read or lose the last edits.
+async function flushPaneDraft() {
+  if (attachmentReads.some(r => r.key === draftKey())) {
+    notice("Finish or remove the pending attachments before closing this pane.");
+    return false;
+  }
+  keepDraft();
+  saveDrafts();
+  return await window.freehandStorage.flush();
+}
+function paneDraftSnapshot(id) {
+  if (view.session !== id) return null;
+  return structuredClone({ text: input.value, images: view.images, files: view.files });
+}
+function importPaneDraft(id, saved) {
+  // The child has already persisted these values. Copy only its own draft, even if a storage event is late.
+  if (saved.text) drafts[id] = saved.text; else delete drafts[id];
+  draftsTouched.delete(id);
+  for (const [name, all, entries] of [["freehand.draftImages", draftImages, saved.images],
+                                     ["freehand.draftFiles", draftFiles, saved.files]]) {
+    const copied = structuredClone(entries);
+    if (all === draftImages) restoreImageURLs(copied);
+    if (copied.length) {
+      all[id] = copied;
+      attachmentsSaved[name][id] = copied.map(item => ({ ...item }));
+    } else {
+      delete all[id];
+      delete attachmentsSaved[name][id];
+    }
+  }
+}
+
 // Text that comes back to the input (a rewound message, messages a stop left unsent) goes before what is being
 // typed there, never in its place.
 function putInInput(text) {

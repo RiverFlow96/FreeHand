@@ -2,7 +2,13 @@
 // Each embedded page owns its original session controller, event stream and draft.
 (() => {
   "use strict";
-  if (location.pathname === "/pane" && window.parent !== window) return;
+  const closeButton = document.getElementById("split-close");
+  if (closeButton) closeButton.append(icon("close"));
+  if (splitSession) {
+    closeButton.hidden = false;
+    closeButton.addEventListener("click", () => { void window.parent.freehandSplit?.close(splitSession); });
+    return;
+  }
   const grid = document.getElementById("session-grid");
   if (!grid) return;
   const MAX = 4, active = new Map();
@@ -12,7 +18,7 @@
   primary.className = "split-leaf split-primary";
   grid.append(primary);
   primary.append(main);
-  const exit = document.getElementById("split-exit");
+  let promoting = null;
   // Never reparent an existing iframe: doing so reloads its document and can lose in-flight UI state.
   let tree = { leaf: primary };
   function replace(node, target, next) {
@@ -37,7 +43,7 @@
   const update = () => {
     const split = active.size > 0;
     grid.classList.toggle("has-splits", split);
-    exit.hidden = !split;
+    closeButton.hidden = !split;
     layout(tree);
   };
   function clearPreview() {
@@ -134,7 +140,7 @@
   document.addEventListener("keydown", event => { if (event.key === "Escape" && candidate) reset(); });
   function focusSession(id) {
     const node = active.get(id);
-    if (!node) return false;
+    if (!node || id === promoting) return false;
     node.frame.contentWindow?.focus();
     node.frame.focus();
     return true;
@@ -149,33 +155,25 @@
     const frame = document.createElement("iframe");
     frame.title = title || "Conversation";
     frame.src = "/pane#" + encodeURIComponent(id);
-    const close = document.createElement("button");
-    close.className = "split-close icon";
-    close.type = "button";
-    close.title = "Close pane";
-    close.setAttribute("aria-label", "Close pane: " + (title || "Conversation"));
-    close.textContent = "×";
-    close.addEventListener("click", () => { void remove(id); });
-    leaf.append(frame, close);
+    leaf.append(frame);
     dropLayer(leaf);
     const children = edge === "left" || edge === "top" ? [{leaf}, {leaf: target}] : [{leaf: target}, {leaf}];
     tree = replace(tree, target, {axis: ["left","right"].includes(edge) ? "horizontal" : "vertical", children});
     grid.append(leaf);
-    active.set(id, { leaf, frame, close });
+    active.set(id, { leaf, frame });
     update();
     return true;
   }
   async function remove(id) {
     const node = active.get(id);
-    if (!node || node.close.disabled) return false;
-    node.close.disabled = true;
+    if (!node || closing) return false;
+    closing = true;
+    node.frame.inert = true;
     try {
-      // Preserve draft text/attachments before unmounting, and don't cancel the agent's running turn.
       const page = node.frame.contentWindow;
-      if (page && typeof page.keepDraft === "function") {
-        page.keepDraft();
-        page.saveDrafts();
-        if (!await page.freehandStorage.flush()) { toast("Draft could not be saved. Keep this pane open and retry."); return false; }
+      if (!page || typeof page.flushPaneDraft !== "function" || !await page.flushPaneDraft()) {
+        toast("Draft could not be saved. Keep this pane open and retry.");
+        return false;
       }
       tree = prune(tree, node.leaf);
       node.leaf.remove();
@@ -185,23 +183,57 @@
     } catch {
       toast("Could not close this pane safely. Try again.");
       return false;
-    } finally { node.close.disabled = false; }
+    } finally {
+      node.frame.inert = false;
+      closing = false;
+    }
   }
-  exit.addEventListener("click", async () => {
-    if (closing) return;
+  async function closePrimary() {
+    if (closing || !active.size) return false;
+    const [id, next] = active.entries().next().value;
+    const old = view.session, page = next.frame.contentWindow;
     closing = true;
+    closeButton.disabled = true;
+    main.inert = true;
+    $("side").inert = true;
+    next.frame.inert = true;
+    let stopped = false, switchStarted = false;
     try {
-      // Flush the primary editor as well: its debounce may still be pending when the last pane is removed.
-      keepDraft();
-      saveDrafts();
-      if (!await window.freehandStorage.flush()) {
+      if (!page || typeof page.flushPaneDraft !== "function" || !await flushPaneDraft() || !await page.flushPaneDraft()) {
         toast("Draft could not be saved. Keep the panes open and retry.");
-        return;
+        return false;
       }
-      for (const id of [...active.keys()]) if (!await remove(id)) break;
-    } finally { closing = false; }
-  });
-  window.freehandSplit = { bindRow, open, focusSession };
+      const saved = page.paneDraftSnapshot(id);
+      if (!saved) { toast("Wait for the other conversation to finish loading."); return false; }
+      importPaneDraft(id, saved);
+      promoting = id;                 // bypass only the duplicate-pane focus while adopting it
+      page.stopListening();           // close the view's stream, never cancel its agent
+      stopped = true;
+      switchStarted = true;
+      if (!await openSession(id)) throw new Error("Could not open the remaining conversation.");
+      tree = replace(prune(tree, primary), next.leaf, {leaf: primary});
+      next.leaf.remove();
+      active.delete(id);
+      update();
+      return true;
+    } catch {
+      // The failed switch must not remove either pane or leave its agent disconnected from the view.
+      if (switchStarted && old) await guard(openSession)(old);
+      if (stopped) await page.openSession(id).catch(() => {});
+      toast("Could not close this pane safely. Try again.");
+      return false;
+    } finally {
+      promoting = null;
+      closing = false;
+      closeButton.disabled = false;
+      main.inert = false;
+      $("side").inert = false;
+      next.frame.inert = false;
+      $("input").focus();
+    }
+  }
+  closeButton.addEventListener("click", () => { void closePrimary(); });
+  window.freehandSplit = { bindRow, open, focusSession, close: remove };
   // Rows drawn while this script was loading are also draggable.
   document.querySelectorAll("[data-split-session]").forEach(row => bindRow(row, row.dataset.splitSession, row.title));
 })();
