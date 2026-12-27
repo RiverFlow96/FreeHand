@@ -15,7 +15,7 @@ const CHILD: &str = "__process-fixture-child";
 
 #[derive(Clone)]
 pub struct Workspace {
-    root: PathBuf,
+    pub(crate) root: PathBuf,
 }
 impl Workspace {
     /// Caller verifies the lab marker before constructing this for Workbench.
@@ -156,7 +156,7 @@ impl Drop for Group {
 pub async fn run(
     workspace: &Workspace,
     args: &Value,
-    mut cancel: watch::Receiver<bool>,
+    cancel: watch::Receiver<bool>,
 ) -> io::Result<Value> {
     let (argv, limits) = config(args)?;
     if *cancel.borrow() {
@@ -180,6 +180,62 @@ pub async fn run(
         .env("PATH", "")
         .env("LANG", "C.UTF-8")
         .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .process_group(0);
+    let captured = capture(cmd, limits.timeout, limits.output, cancel).await?;
+    let output = captured.json();
+    work.close()?;
+    Ok(output)
+}
+pub(crate) struct Captured {
+    pub status: &'static str,
+    pub pid: Option<i32>,
+    pub exit_code: Option<i32>,
+    pub signal: Option<i32>,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+    pub observed: usize,
+    pub duration_ms: u64,
+}
+impl Captured {
+    fn json(&self) -> Value {
+        json!({"status":self.status,"pid":self.pid,"exit_code":self.exit_code,
+        "stdout":String::from_utf8_lossy(&self.stdout),"stderr":String::from_utf8_lossy(&self.stderr),
+        "observed_bytes":self.observed,"truncated":self.status=="output_limit","duration_ms":self.duration_ms})
+    }
+}
+#[cfg(unix)]
+pub(crate) async fn capture(
+    cmd: Command,
+    timeout: Duration,
+    output_limit: usize,
+    cancel: watch::Receiver<bool>,
+) -> io::Result<Captured> {
+    capture_logged(cmd, timeout, output_limit, cancel, None).await
+}
+#[cfg(unix)]
+pub(crate) async fn capture_logged(
+    mut cmd: Command,
+    timeout: Duration,
+    output_limit: usize,
+    mut cancel: watch::Receiver<bool>,
+    mut sink: Option<&mut std::fs::File>,
+) -> io::Result<Captured> {
+    if *cancel.borrow() {
+        return Ok(Captured {
+            status: "cancelled",
+            pid: None,
+            exit_code: None,
+            signal: None,
+            stdout: vec![],
+            stderr: vec![],
+            observed: 0,
+            duration_ms: 0,
+        });
+    }
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
@@ -208,7 +264,7 @@ pub async fn run(
     let mut ee = false;
     let mut status = None;
     let mut observed = 0usize;
-    let deadline = tokio::time::sleep(limits.timeout);
+    let deadline = tokio::time::sleep(timeout);
     tokio::pin!(deadline);
     let reason = loop {
         if oe && ee && status.is_some() {
@@ -221,17 +277,19 @@ pub async fn run(
             r=stdout.read(&mut ob),if !oe=>{
                 let n=r?;if n==0{oe=true;}else{
                     observed=observed.saturating_add(n);
-                    let room=limits.output.saturating_sub(out.len()+err.len());
+                    let room=output_limit.saturating_sub(out.len()+err.len());
                     out.extend_from_slice(&ob[..n.min(room)]);
-                    if observed>limits.output{break "output_limit";}
+                    if let Some(file)=sink.as_deref_mut(){file.write_all(&ob[..n.min(room)])?;file.flush()?;}
+                    if observed>output_limit{break "output_limit";}
                 }
             },
             r=stderr.read(&mut eb),if !ee=>{
                 let n=r?;if n==0{ee=true;}else{
                     observed=observed.saturating_add(n);
-                    let room=limits.output.saturating_sub(out.len()+err.len());
+                    let room=output_limit.saturating_sub(out.len()+err.len());
                     err.extend_from_slice(&eb[..n.min(room)]);
-                    if observed>limits.output{break "output_limit";}
+                    if let Some(file)=sink.as_deref_mut(){file.write_all(&eb[..n.min(room)])?;file.flush()?;}
+                    if observed>output_limit{break "output_limit";}
                 }
             },
             r=child.wait(),if status.is_none()=>{status=Some(r?);}
@@ -250,11 +308,19 @@ pub async fn run(
         }
     }
     group.armed = false;
-    let output = json!({"status":reason,"pid":pid.as_raw_nonzero().get(),"exit_code":status.and_then(|x|x.code()),"stdout":String::from_utf8_lossy(&out),"stderr":String::from_utf8_lossy(&err),"observed_bytes":observed,"truncated":reason=="output_limit","duration_ms":start.elapsed().as_millis() as u64});
-    // Explicit cleanup so any failure is visible; never touch paths outside own tempdir.
-    work.close()?;
-    Ok(output)
+    use std::os::unix::process::ExitStatusExt;
+    Ok(Captured {
+        status: reason,
+        pid: Some(pid.as_raw_pid()),
+        exit_code: status.and_then(|x| x.code()),
+        signal: status.and_then(|x| x.signal()),
+        stdout: out,
+        stderr: err,
+        observed,
+        duration_ms: start.elapsed().as_millis() as u64,
+    })
 }
+
 #[cfg(not(unix))]
 pub async fn run(
     _workspace: &Workspace,

@@ -29,6 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 
 pub mod agent_fixture;
 mod anthropic;
+pub mod bash_adapter;
 mod chat;
 pub mod lab;
 mod lab_http;
