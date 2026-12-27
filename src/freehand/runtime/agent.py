@@ -53,6 +53,7 @@ try:                                   # imported as freehand.runtime.agent
     from . import osutil as _osutil
     from . import calltrace as _trace
     from . import imagefiles as _images
+    from .bash_format import truncate_middle
 except ImportError:                    # run as a script (container mode): its own directory holds the siblings
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import auth as _auth  # noqa: E402
@@ -63,6 +64,7 @@ except ImportError:                    # run as a script (container mode): its o
     import osutil as _osutil  # noqa: E402
     import calltrace as _trace  # noqa: E402
     import imagefiles as _images  # noqa: E402
+    from bash_format import truncate_middle  # noqa: E402
 # Re-exported: the stream helpers live with the providers.
 StreamFailure, StreamInterrupted = _providers.StreamFailure, _providers.StreamInterrupted
 iter_sse, read_stream = _providers.iter_sse, _providers.read_stream
@@ -579,16 +581,6 @@ def dev_message(text: str) -> dict[str, Any]:
 
 def user_message(parts: list[dict[str, Any]]) -> dict[str, Any]:
     return {"type": "message", "role": "user", "content": parts}
-
-
-def truncate_middle(text: str, limit: int, full_path: str | None) -> str:
-    if limit <= 0 or len(text) <= limit:
-        return text
-    head = limit // 2
-    tail = limit - head
-    removed = len(text) - head - tail
-    where = f"; full output: {full_path}" if full_path else ""
-    return text[:head] + f"\n…[{removed} chars truncated{where}]…\n" + text[-tail:]
 
 
 class ModelError(Exception):
