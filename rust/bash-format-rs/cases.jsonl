@@ -1,0 +1,276 @@
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["İstanbul", 100, "İstanbul./x/**/*.json"], "ok": "İstanbul", "post": true}
+{"fn": "truncate_middle", "args": ["eadinga", -1, ".leadinga"], "ok": "eadinga", "post": true}
+{"fn": "truncate_middle", "args": ["tab\tseparated", 1, {"$undefined": true}], "ok": "\n…[12 chars truncated]…\nd", "post": true}
+{"fn": "truncate_middle", "args": ["  padded  ", 7, "tab\tseparated"], "ok": "  p\n…[3 chars truncated; full output: tab\tseparated]…\ned  ", "post": true}
+{"fn": "truncate_middle", "args": ["a:b:c", 7, "ab"], "ok": "a:b:c", "post": true}
+{"fn": "truncate_middle", "args": ["key_name-1emoji 👍🏽 mix", 0, {"$undefined": true}], "ok": "key_name-1emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["", 0, ""], "ok": "", "post": true}
+{"fn": "truncate_middle", "args": [":", 42, "a..b"], "ok": ":", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 7, "ΣΊΣΥΦΟΣHELLO"], "ok": "emo\n…[5 chars truncated; full output: ΣΊΣΥΦΟΣHELLO]…\n mix", "post": true}
+{"fn": "truncate_middle", "args": ["tab\tseparated", 100, "pa"], "ok": "tab\tseparated", "post": true}
+{"fn": "truncate_middle", "args": ["ünïcödé", 100, "NÏCÖDÉ"], "ok": "ünïcödé", "post": true}
+{"fn": "truncate_middle", "args": ["abc", 255, "  padded  "], "ok": "abc", "post": true}
+{"fn": "truncate_middle", "args": ["Hello World", 2147483647, "HELLO"], "ok": "Hello World", "post": true}
+{"fn": "truncate_middle", "args": ["ab", 2147483647, "src/a/b.ts"], "ok": "ab", "post": true}
+{"fn": "truncate_middle", "args": ["Hello World", -100, "abc"], "ok": "Hello World", "post": true}
+{"fn": "truncate_middle", "args": ["a", 7, "a..ba😀b😀c"], "ok": "a", "post": true}
+{"fn": "truncate_middle", "args": ["a:b:cΣΊΣΥΦΟΣ", 2147483647, {"$undefined": true}], "ok": "a:b:cΣΊΣΥΦΟΣ", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 2, {"$undefined": true}], "ok": "e\n…[10 chars truncated]…\nx", "post": true}
+{"fn": "truncate_middle", "args": ["straße", 9223372036854775807, "{name} has {count} items"], "ok": "straße", "post": true}
+{"fn": "truncate_middle", "args": ["HELLO", 0, "key_name-1"], "ok": "HELLO", "post": true}
+{"fn": "truncate_middle", "args": ["key_name-1", -1, "a.b.c"], "ok": "key_name-1", "post": true}
+{"fn": "truncate_middle", "args": ["hello world", -2147483648, "日本語のテキストHello World"], "ok": "hello world", "post": true}
+{"fn": "truncate_middle", "args": ["  padded  ", 0, {"$undefined": true}], "ok": "  padded  ", "post": true}
+{"fn": "truncate_middle", "args": [".leading", 9223372036854775807, {"$undefined": true}], "ok": ".leading", "post": true}
+{"fn": "truncate_middle", "args": ["  padded  trailing.", 0, "n"], "ok": "  padded  trailing.", "post": true}
+{"fn": "truncate_middle", "args": ["HELLO  padded  ", -1, "😀a"], "ok": "HELLO  padded  ", "post": true}
+{"fn": "truncate_middle", "args": ["  padded  ", 100, "  "], "ok": "  padded  ", "post": true}
+{"fn": "truncate_middle", "args": ["{name} has {count} items", 42, {"$undefined": true}], "ok": "{name} has {count} items", "post": true}
+{"fn": "truncate_middle", "args": ["b", -1, "src/a/b.ts"], "ok": "b", "post": true}
+{"fn": "truncate_middle", "args": ["trailing.", -100, "hello world"], "ok": "trailing.", "post": true}
+{"fn": "truncate_middle", "args": ["﻿bom", 0, {"$undefined": true}], "ok": "﻿bom", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", -2147483648, {"$undefined": true}], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mixabc", 100, "JI 👍🏽 MIX"], "ok": "emoji 👍🏽 mixabc", "post": true}
+{"fn": "truncate_middle", "args": ["key_name-1", 100, {"$undefined": true}], "ok": "key_name-1", "post": true}
+{"fn": "truncate_middle", "args": ["ΣΊΣΥΦΟΣ", 255, "{name} has {count} items"], "ok": "ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "truncate_middle", "args": ["a..b", 2, "hello"], "ok": "a\n…[2 chars truncated; full output: hello]…\nb", "post": true}
+{"fn": "truncate_middle", "args": ["AS {COUNT", 100, "{name} has {count} items"], "ok": "AS {COUNT", "post": true}
+{"fn": "truncate_middle", "args": ["😀", 255, {"$undefined": true}], "ok": "😀", "post": true}
+{"fn": "truncate_middle", "args": ["a😀b😀c", 9223372036854775807, {"$undefined": true}], "ok": "a😀b😀c", "post": true}
+{"fn": "truncate_middle", "args": ["ΣΊΣΥΦΟΣ:", 9223372036854775807, "  padded  "], "ok": "ΣΊΣΥΦΟΣ:", "post": true}
+{"fn": "truncate_middle", "args": ["/x/**", 42, "a./x/**/*.json"], "ok": "/x/**", "post": true}
+{"fn": "truncate_middle", "args": [":", 7, ":"], "ok": ":", "post": true}
+{"fn": "truncate_middle", "args": ["..b", 1, "a..b"], "ok": "\n…[2 chars truncated; full output: a..b]…\nb", "post": true}
+{"fn": "truncate_middle", "args": ["é", 100, "emoji 👍🏽 mix"], "ok": "é", "post": true}
+{"fn": "truncate_middle", "args": ["a", 0, "a"], "ok": "a", "post": true}
+{"fn": "truncate_middle", "args": ["tab\tseparated", 100, "line1\nline2"], "ok": "tab\tseparated", "post": true}
+{"fn": "truncate_middle", "args": ["  padded  ", 1, {"$undefined": true}], "ok": "\n…[9 chars truncated]…\n ", "post": true}
+{"fn": "truncate_middle", "args": ["a..b", 7, {"$undefined": true}], "ok": "a..b", "post": true}
+{"fn": "truncate_middle", "args": ["a.b.c", 255, "ünïcödé"], "ok": "a.b.c", "post": true}
+{"fn": "truncate_middle", "args": ["a:b:c", -2147483648, "😀"], "ok": "a:b:c", "post": true}
+{"fn": "truncate_middle", "args": ["src/a/b.ts", 100, "emoji 👍🏽 mix"], "ok": "src/a/b.ts", "post": true}
+{"fn": "truncate_middle", "args": ["a😀b😀c", 1, "emoji 👍🏽 mix"], "ok": "\n…[4 chars truncated; full output: emoji 👍🏽 mix]…\nc", "post": true}
+{"fn": "truncate_middle", "args": ["é", 9223372036854775807, "a.b.c"], "ok": "é", "post": true}
+{"fn": "truncate_middle", "args": ["trailing.😀", 0, {"$undefined": true}], "ok": "trailing.😀", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 255, "J"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["hello", -1, {"$undefined": true}], "ok": "hello", "post": true}
+{"fn": "truncate_middle", "args": ["{name} has {count} items", 100, "key_name-1  padded  "], "ok": "{name} has {count} items", "post": true}
+{"fn": "truncate_middle", "args": ["straße", 7, {"$undefined": true}], "ok": "straße", "post": true}
+{"fn": "truncate_middle", "args": ["日本語のテキストab", 255, {"$undefined": true}], "ok": "日本語のテキストab", "post": true}
+{"fn": "truncate_middle", "args": [":", -100, "İstanbul  padded  "], "ok": ":", "post": true}
+{"fn": "truncate_middle", "args": ["{name} has {count} items", 0, {"$undefined": true}], "ok": "{name} has {count} items", "post": true}
+{"fn": "truncate_middle", "args": ["key_name-1HELLO", -2147483648, "tab\tseparated"], "ok": "key_name-1HELLO", "post": true}
+{"fn": "truncate_middle", "args": [":key", 7, "ns:key.path"], "ok": ":key", "post": true}
+{"fn": "truncate_middle", "args": ["src/a/b.ts", 100, "ns:key.pathhello world"], "ok": "src/a/b.ts", "post": true}
+{"fn": "truncate_middle", "args": ["ΣΥΦ", 1, "ΣΊΣΥΦΟΣ"], "ok": "\n…[2 chars truncated; full output: ΣΊΣΥΦΟΣ]…\nΦ", "post": true}
+{"fn": "truncate_middle", "args": ["key_name-1", 1, "😀"], "ok": "\n…[9 chars truncated; full output: 😀]…\n1", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", -1, {"$undefined": true}], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["key_name-1", 255, "src/a/b.ts"], "ok": "key_name-1", "post": true}
+{"fn": "truncate_middle", "args": ["line1\nline2", 2, "straße"], "ok": "l\n…[9 chars truncated; full output: straße]…\n2", "post": true}
+{"fn": "truncate_middle", "args": ["Hello World😀", 42, "Wo"], "ok": "Hello World😀", "post": true}
+{"fn": "truncate_middle", "args": ["日本語のテキスト", 42, {"$undefined": true}], "ok": "日本語のテキスト", "post": true}
+{"fn": "truncate_middle", "args": ["./x/**/*.json", 9223372036854775807, "abtrailing."], "ok": "./x/**/*.json", "post": true}
+{"fn": "truncate_middle", "args": [".leading", 0, {"$undefined": true}], "ok": ".leading", "post": true}
+{"fn": "truncate_middle", "args": ["😀", 0, "trailing."], "ok": "😀", "post": true}
+{"fn": "truncate_middle", "args": ["hello", 255, "straßeΣΊΣΥΦΟΣ"], "ok": "hello", "post": true}
+{"fn": "truncate_middle", "args": ["ns:key.path", -1, "key"], "ok": "ns:key.path", "post": true}
+{"fn": "truncate_middle", "args": ["é", -2147483648, {"$undefined": true}], "ok": "é", "post": true}
+{"fn": "truncate_middle", "args": ["  padded  ", 100, "  padded  "], "ok": "  padded  ", "post": true}
+{"fn": "truncate_middle", "args": ["HELLO", 42, "  padded  "], "ok": "HELLO", "post": true}
+{"fn": "truncate_middle", "args": ["İstanbul", 7, "abcsrc/a/b.ts"], "ok": "İst\n…[1 chars truncated; full output: abcsrc/a/b.ts]…\nnbul", "post": true}
+{"fn": "truncate_middle", "args": ["HELLO", 2147483647, "a:b:c"], "ok": "HELLO", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, {"$undefined": true}], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["HELLO", 2, "key_name-1"], "ok": "H\n…[3 chars truncated; full output: key_name-1]…\nO", "post": true}
+{"fn": "truncate_middle", "args": ["hello world", 0, "tab\tseparated./x/**/*.json"], "ok": "hello world", "post": true}
+{"fn": "truncate_middle", "args": ["ns:key.path", 255, "key_name-1"], "ok": "ns:key.path", "post": true}
+{"fn": "truncate_middle", "args": [":", 7, {"$undefined": true}], "ok": ":", "post": true}
+{"fn": "truncate_middle", "args": ["hello world", -2147483648, ""], "ok": "hello world", "post": true}
+{"fn": "truncate_middle", "args": ["trailing.emoji 👍🏽 mix", 2147483647, "IX"], "ok": "trailing.emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["日本語のテキスト", 0, ""], "ok": "日本語のテキスト", "post": true}
+{"fn": "truncate_middle", "args": ["héllo wörld", 9223372036854775807, "src/a/b.ts"], "ok": "héllo wörld", "post": true}
+{"fn": "truncate_middle", "args": ["👍🏽 thumbs", 9223372036854775807, "src/a/b.ts"], "ok": "👍🏽 thumbs", "post": true}
+{"fn": "truncate_middle", "args": ["日本語", 9223372036854775807, "src/a/b.ts"], "ok": "日本語", "post": true}
+{"fn": "truncate_middle", "args": ["", 9223372036854775807, "src/a/b.ts"], "ok": "", "post": true}
+{"fn": "truncate_middle", "args": ["é", 9223372036854775807, "src/a/b.ts"], "ok": "é", "post": true}
+{"fn": "truncate_middle", "args": ["İstanbul", 9223372036854775807, "src/a/b.ts"], "ok": "İstanbul", "post": true}
+{"fn": "truncate_middle", "args": ["straße", 9223372036854775807, "src/a/b.ts"], "ok": "straße", "post": true}
+{"fn": "truncate_middle", "args": ["ılık ırmak", 9223372036854775807, "src/a/b.ts"], "ok": "ılık ırmak", "post": true}
+{"fn": "truncate_middle", "args": ["👨‍👩‍👧 family", 9223372036854775807, "src/a/b.ts"], "ok": "👨‍👩‍👧 family", "post": true}
+{"fn": "truncate_middle", "args": ["a b", 9223372036854775807, "src/a/b.ts"], "ok": "a b", "post": true}
+{"fn": "truncate_middle", "args": ["ΣΊΣΥΦΟΣ", 9223372036854775807, "src/a/b.ts"], "ok": "ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "truncate_middle", "args": ["a😀b", 9223372036854775807, "src/a/b.ts"], "ok": "a😀b", "post": true}
+{"fn": "truncate_middle", "args": ["﻿bom", 9223372036854775807, "src/a/b.ts"], "ok": "﻿bom", "post": true}
+{"fn": "truncate_middle", "args": ["a²b x½ y①", 9223372036854775807, "src/a/b.ts"], "ok": "a²b x½ y①", "post": true}
+{"fn": "truncate_middle", "args": ["aⅠb Ⅻ", 9223372036854775807, "src/a/b.ts"], "ok": "aⅠb Ⅻ", "post": true}
+{"fn": "truncate_middle", "args": ["a𐐀b 𝐀bc", 9223372036854775807, "src/a/b.ts"], "ok": "a𐐀b 𝐀bc", "post": true}
+{"fn": "truncate_middle", "args": ["कि ٣٤", 9223372036854775807, "src/a/b.ts"], "ok": "कि ٣٤", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", -7, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", -1, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 0, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 2147483648, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", -2147483649, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9007199254740993, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", -9223372036854775808, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "héllo wörld"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "👍🏽 thumbs"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "日本語"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, ""], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "é"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "İstanbul"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "straße"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "ılık ırmak"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "👨‍👩‍👧 family"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "a b"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "ΣΊΣΥΦΟΣ"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "a😀b"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "﻿bom"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "a²b x½ y①"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "aⅠb Ⅻ"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "a𐐀b 𝐀bc"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "कि ٣٤"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", {"$int": "9223372036854775808"}, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", {"$int": "-9223372036854775809"}, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", {"$int": "18446744073709551616"}, "src/a/b.ts"], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "truncate_middle", "args": ["", 0, null], "ok": "", "post": true,"from":{"source":"inputs","line":1,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", -1, null], "ok": "abc", "post": true,"from":{"source":"inputs","line":2,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abcdef", 1, ""], "ok": "\n…[5 chars truncated]…\nf", "post": true,"from":{"source":"inputs","line":3,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🔥あé́ñ", 3, "/tmp/空"], "ok": "🔥\n…[2 chars truncated; full output: /tmp/空]…\ńñ", "post": true,"from":{"source":"inputs","line":4,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀", 5, null], "ok": "𐀀𐀀\n…[5 chars truncated]…\n𐀀𐀀𐀀", "post": true,"from":{"source":"inputs","line":5,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 23, "/tmp/out"], "ok": "aaaaaaaaaaa\n…[37 chars truncated; full output: /tmp/out]…\naaaaaaaaaaaa", "post": true,"from":{"source":"inputs","line":6,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a🧊あé🧊\ta🧊a\t\nあ🧊é🧊\n\téé\néaあé\taaあ\ta\ta\nあé🧊\t", 43, ""], "ok": "a🧊あé🧊\ta🧊a\t\nあ🧊é🧊\n\téé\néaあé\taaあ\ta\ta\nあé🧊\t", "post": true,"from":{"source":"inputs","line":7,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aaああ\n🧊あé🧊🧊あ\né🧊é🧊\tあé\tあ\t🧊あaéあ\n\ta🧊あéあ🧊\n\nあéあ🧊\téa\n\naéaあa\t\t\na🧊a🧊a\néああ🧊\taあaéé\né🧊a\téa\na", 98, null], "ok": "aaああ\n🧊あé🧊🧊あ\né🧊é🧊\tあé\tあ\t🧊あaéあ\n\ta🧊あéあ🧊\n\nあéあ🧊\téa\n\naéaあa\t\t\na🧊a🧊a\néああ🧊\taあaéé\né🧊a\téa\na", "post": true,"from":{"source":"inputs","line":8,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あ\néaああああ🧊é\n🧊\néaあ🧊ああ\nあ\ta\té🧊🧊aéé\n\né🧊aa\t\t\n\n\ta\nあaa🧊\naaé🧊\nああ\taa\tあ🧊あ\téé\téé\t\n\t🧊aa\téaあ🧊ああéあé", 16, null], "ok": "あ\néaああああ\n…[68 chars truncated]…\naあ🧊ああéあé", "post": true,"from":{"source":"inputs","line":9,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊aあああaé\t\t\tあ\ta\tあa\n🧊あ\t🧊あaあ🧊éé🧊éあé\tあ\té🧊é\n\nああéあé\tあ🧊🧊🧊🧊aéa\t\t\na\n🧊あaあé\néé🧊ああ\tあé\t", 43, "路线"], "ok": "🧊aあああaé\t\t\tあ\ta\tあa\n🧊あ\t🧊\n…[30 chars truncated; full output: 路线]…\néa\t\t\na\n🧊あaあé\néé🧊ああ\tあé\t", "post": true,"from":{"source":"inputs","line":10,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aあ\nああé🧊🧊\naaa\t\n\n\ta🧊🧊éaéa\t\naéé🧊🧊é\nあ\n\taあ🧊a\té", 14, null], "ok": "aあ\nああé🧊\n…[27 chars truncated]…\n\taあ🧊a\té", "post": true,"from":{"source":"inputs","line":11,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\néa\n\t\t🧊\n\t\n\nあ\taああ\n\taaaé\té🧊ああaééあ🧊🧊\t\t\néあ\t🧊", 82, "路线"], "ok": "\néa\n\t\t🧊\n\t\n\nあ\taああ\n\taaaé\té🧊ああaééあ🧊🧊\t\t\néあ\t🧊", "post": true,"from":{"source":"inputs","line":12,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n🧊\n\n", 18, ""], "ok": "\n🧊\n\n", "post": true,"from":{"source":"inputs","line":13,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\néあ\n\t\n\téa\na🧊🧊\t\n🧊é🧊éaあ\t\n\nあééé\t🧊a\téaaé\t\téaaあ\t\t🧊a\néあ🧊\t", -2, "/tmp/out"], "ok": "\néあ\n\t\n\téa\na🧊🧊\t\n🧊é🧊éaあ\t\n\nあééé\t🧊a\téaaé\t\téaaあ\t\t🧊a\néあ🧊\t", "post": true,"from":{"source":"inputs","line":14,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あaあ\n\taaあaa\nééé\t\naa\n\t\t🧊éあ🧊\n\néあa\taa\t🧊🧊🧊あ🧊aああ\ta\t🧊🧊🧊\té", 108, "/tmp/out"], "ok": "あaあ\n\taaあaa\nééé\t\naa\n\t\t🧊éあ🧊\n\néあa\taa\t🧊🧊🧊あ🧊aああ\ta\t🧊🧊🧊\té", "post": true,"from":{"source":"inputs","line":15,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aあaあa\naaあa\n🧊\nあ\t", 29, "/tmp/out"], "ok": "aあaあa\naaあa\n🧊\nあ\t", "post": true,"from":{"source":"inputs","line":16,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\n\néé🧊a\n\na🧊aaé🧊\t🧊あ🧊あaaa\néあaあ\t\nああ\taéaあ\néé\n\n\t\t\né🧊\na\nあ\t🧊\n\tああ🧊あaé\n\t\n\t\t🧊\nあ\t🧊🧊あ🧊あaéあ\n\t🧊éa\t\n\té\né", 57, "路线"], "ok": "🧊\n\néé🧊a\n\na🧊aaé🧊\t🧊あ🧊あaaa\néあaあ\n…[32 chars truncated; full output: 路线]…\né\n\t\n\t\t🧊\nあ\t🧊🧊あ🧊あaéあ\n\t🧊éa\t\n\té\né", "post": true,"from":{"source":"inputs","line":17,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あé🧊éa\t🧊éああééa\naaaaaé🧊a\n🧊\né🧊a\na\tあ\ta🧊aaa\n\ta\n🧊aé\té\taあa🧊🧊\té\t🧊あa\t\t\n\naa🧊éé🧊あ🧊é", 48, ""], "ok": "あé🧊éa\t🧊éああééa\naaaaaé🧊a\n🧊\n…[24 chars truncated]…\naあa🧊🧊\té\t🧊あa\t\t\n\naa🧊éé🧊あ🧊é", "post": true,"from":{"source":"inputs","line":18,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n", 25, "/tmp/out"], "ok": "\n", "post": true,"from":{"source":"inputs","line":19,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\ta🧊あ\n\n\t🧊\néé\néあé\naあéa\néa\taéあa\né\t\nあ🧊\n🧊a\n\n\t\n\t\né\t🧊あ\t\nあ\nあé", 110, "/tmp/out"], "ok": "\ta🧊あ\n\n\t🧊\néé\néあé\naあéa\néa\taéあa\né\t\nあ🧊\n🧊a\n\n\t\n\t\né\t🧊あ\t\nあ\nあé", "post": true,"from":{"source":"inputs","line":20,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\néaああé\né\na\néあéあé\nあ", 67, ""], "ok": "\néaああé\né\na\néあéあé\nあ", "post": true,"from":{"source":"inputs","line":21,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é\nééaa\n🧊あ🧊あ\n\ta\n\néééあ\t\n\t🧊\tああ🧊éaéa🧊あéあ\t\t\naéああé🧊🧊aé🧊é\n\t\né\n🧊a\n\n\nあ\n🧊ああ\ta\n🧊aあ\nあ\taé\nあ\n🧊", 23, "/tmp/out"], "ok": "é\nééaa\n🧊あ🧊あ\n…[57 chars truncated; full output: /tmp/out]…\n🧊aあ\nあ\taé\nあ\n🧊", "post": true,"from":{"source":"inputs","line":22,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n🧊é\t\na\t\taéあ🧊あé\nあaあ\t\n🧊aあ\naあéé\tあaé\n\téa\t\ta\ta\t\néa", 45, null], "ok": "\n🧊é\t\na\t\taéあ🧊あé\nあaあ\t\n🧊aあ\naあéé\tあaé\n\téa\t\ta\ta\t\néa", "post": true,"from":{"source":"inputs","line":23,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é\n🧊\t\t\nあああ🧊あaあaéaあ🧊éaあ\n\n\t\naあé🧊\t\t🧊é\taa🧊あ\ta🧊あ🧊\ta🧊\n\t\n🧊🧊aé\tああ\n\n\nあ🧊\t\ta\n\t\ta\t\té🧊\nあ🧊\téあ\n🧊éあa\té", 77, "/tmp/out"], "ok": "é\n🧊\t\t\nあああ🧊あaあaéaあ🧊éaあ\n\n\t\naあé🧊\t\t🧊é\taa🧊あ\n…[8 chars truncated; full output: /tmp/out]…\n\n\t\n🧊🧊aé\tああ\n\n\nあ🧊\t\ta\n\t\ta\t\té🧊\nあ🧊\téあ\n🧊éあa\té", "post": true,"from":{"source":"inputs","line":24,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["ああ\na🧊あああé\na🧊🧊\t\t🧊\naあa\néあ\n\na🧊a\n\tああéaあ\n🧊a🧊あ\t\ta\na", 82, "路线"], "ok": "ああ\na🧊あああé\na🧊🧊\t\t🧊\naあa\néあ\n\na🧊a\n\tああéaあ\n🧊a🧊あ\t\ta\na", "post": true,"from":{"source":"inputs","line":25,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aあ\t\t\taaa\n\t🧊\naaあéあa\n🧊🧊\té", 97, "/tmp/out"], "ok": "aあ\t\t\taaa\n\t🧊\naaあéあa\n🧊🧊\té", "post": true,"from":{"source":"inputs","line":26,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊ああ\né\n\n🧊\t🧊🧊aaあ\tあ", 59, "/tmp/out"], "ok": "🧊ああ\né\n\n🧊\t🧊🧊aaあ\tあ", "post": true,"from":{"source":"inputs","line":27,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊あ\t\ta\t\n🧊あ\t\naaaあ\n\t\nあéあ\tあ\t", 98, "/tmp/out"], "ok": "🧊あ\t\ta\t\n🧊あ\t\naaaあ\n\t\nあéあ\tあ\t", "post": true,"from":{"source":"inputs","line":28,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\né\na\né\tあa🧊\t\n\n\n", 72, null], "ok": "🧊\né\na\né\tあa🧊\t\n\n\n", "post": true,"from":{"source":"inputs","line":29,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊éa🧊", 80, ""], "ok": "🧊éa🧊", "post": true,"from":{"source":"inputs","line":30,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é\n\ta🧊éあ🧊\téあ\t\tあé\néあ\t🧊é\tééé🧊a🧊🧊🧊\n\n\n🧊\nééあa\nあ\t\t🧊éあ🧊a\n\t\na\n\nあ🧊é🧊a\n\t\t🧊\nあああ🧊あé🧊é\taéé\né🧊\n\téééaaa🧊あaあ\n\n", 4, null], "ok": "é\n\n…[89 chars truncated]…\n\n\n", "post": true,"from":{"source":"inputs","line":31,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n🧊ああ\téあ🧊\t\tああa🧊é🧊\n\tああ\té\t🧊a🧊\téaaa\na\n🧊\nあé🧊\n\té\ta\n\t\taあé🧊🧊🧊\n🧊あa\tあ\néé🧊\ta🧊\t\n🧊\né\na\n\tあ\tあ🧊\né🧊\t\t\n🧊あ\n\nééééé🧊🧊", 102, ""], "ok": "\n🧊ああ\téあ🧊\t\tああa🧊é🧊\n\tああ\té\t🧊a🧊\téaaa\na\n🧊\nあé🧊\n\té\ta\n\t\taあé🧊🧊🧊\n🧊あa\tあ\néé🧊\ta🧊\t\n🧊\né\na\n\tあ\tあ🧊\né🧊\t\t\n🧊あ\n\nééééé🧊🧊", "post": true,"from":{"source":"inputs","line":32,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aああ🧊\tééa🧊\n\t\t\t🧊\tあaaé🧊🧊a\nあ🧊あ\néaあ\té🧊\n\tあé\té\né🧊🧊aあéあ\n🧊\taああé🧊\ta\né\té", 59, "/tmp/out"], "ok": "aああ🧊\tééa🧊\n\t\t\t🧊\tあaaé🧊🧊a\nあ🧊あ\néa\n…[2 chars truncated; full output: /tmp/out]…\né🧊\n\tあé\té\né🧊🧊aあéあ\n🧊\taああé🧊\ta\né\té", "post": true,"from":{"source":"inputs","line":33,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a\nあ\t\t\t", 89, "路线"], "ok": "a\nあ\t\t\t", "post": true,"from":{"source":"inputs","line":34,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é🧊🧊\na\t\n\tééあaa\t\n🧊é\ta\t\n\taあ\tあ\nああ🧊\ta🧊ああ\ta\n\t🧊\na\t\tあ\n🧊aあ\t🧊\nああ🧊aa\tあ🧊aé🧊\n🧊a\t🧊\nあ\tあa\néa\né🧊a\t\naあé\n🧊é\n🧊あ\t", 22, null], "ok": "é🧊🧊\na\t\n\tééあ\n…[70 chars truncated]…\n\naあé\n🧊é\n🧊あ\t", "post": true,"from":{"source":"inputs","line":35,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\tああaa\na\n🧊🧊\n🧊\n\tあ🧊a🧊aaa\néああééあaéあ\taé\n\nあ🧊あ\t🧊あa🧊\n\té\t\nあé🧊\t\nあ\nあa\t\téé\n🧊aあ\t\taééé\t🧊a\n\téa\t🧊aé", 13, "路线"], "ok": "🧊\tああaa\n…[71 chars truncated; full output: 路线]…\n\téa\t🧊aé", "post": true,"from":{"source":"inputs","line":36,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\téあ🧊aあ\tあ\téあ\n\taa\té\n\ta🧊🧊é🧊éあ🧊\té\nああé🧊🧊aéé\t🧊\n🧊aa🧊\tあ\n🧊\t\t\naa\té\taé\n🧊🧊\nあéあaa🧊", 26, "/tmp/out"], "ok": "\téあ🧊aあ\tあ\téあ\n\t\n…[43 chars truncated; full output: /tmp/out]…\n\taé\n🧊🧊\nあéあaa🧊", "post": true,"from":{"source":"inputs","line":37,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n\néあé\tあa🧊a\t\n🧊\t🧊éé🧊あ\t\n🧊a\nあaa🧊\n\t\na", 42, "路线"], "ok": "\n\néあé\tあa🧊a\t\n🧊\t🧊éé🧊あ\t\n🧊a\nあaa🧊\n\t\na", "post": true,"from":{"source":"inputs","line":38,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あああ\nあ🧊a\nあ🧊a\n\n🧊\taé🧊🧊\n🧊🧊éa\tあaあ🧊🧊éé\tあ\n🧊あéaé🧊é\t\n\taéあ\t\n\t🧊\t🧊aé\t🧊\tあ\néあ\tああa🧊\na\tあaあ\tああ🧊あé🧊é\t🧊あé🧊\nあ\naあ\ta\naaa", 16, "/tmp/out"], "ok": "あああ\nあ🧊a\n\n…[82 chars truncated; full output: /tmp/out]…\naあ\ta\naaa", "post": true,"from":{"source":"inputs","line":39,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a\nあ\nあ🧊é\néあé🧊a\taéé🧊a\t\taéé\tあaéaéあa🧊a\tあaああé\n\n\na\taé\n\naa🧊é", 109, "/tmp/out"], "ok": "a\nあ\nあ🧊é\néあé🧊a\taéé🧊a\t\taéé\tあaéaéあa🧊a\tあaああé\n\n\na\taé\n\naa🧊é", "post": true,"from":{"source":"inputs","line":40,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あ\na\néあ\n🧊\n🧊a\n\n🧊🧊\n\né\t🧊é\naa\tあ🧊a\nあ\nあ🧊\néあ\n🧊\t\taé\t\téあ🧊é\té\n🧊🧊éé🧊éあああ\t🧊🧊🧊a\t\n🧊\né🧊🧊\téé\naaéé\né\t\n\t", 0, "/tmp/out"], "ok": "あ\na\néあ\n🧊\n🧊a\n\n🧊🧊\n\né\t🧊é\naa\tあ🧊a\nあ\nあ🧊\néあ\n🧊\t\taé\t\téあ🧊é\té\n🧊🧊éé🧊éあああ\t🧊🧊🧊a\t\n🧊\né🧊🧊\téé\naaéé\né\t\n\t", "post": true,"from":{"source":"inputs","line":41,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\t\n\tあéa\néa\n\taa\t🧊あ\t\t\n🧊\t🧊aああ\ta🧊a\t", 59, ""], "ok": "🧊\t\n\tあéa\néa\n\taa\t🧊あ\t\t\n🧊\t🧊aああ\ta🧊a\t", "post": true,"from":{"source":"inputs","line":42,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\néa🧊\n🧊a\téあ🧊\t\nああ\téaあééあ🧊\n\t\nあaa🧊\nあaあ\né\né\t\n🧊🧊\n\nあa🧊🧊ああ🧊\né🧊ééあ\n\t\t\n\n\ta\t🧊\tあ\na🧊\t\n", 0, "路线"], "ok": "\néa🧊\n🧊a\téあ🧊\t\nああ\téaあééあ🧊\n\t\nあaa🧊\nあaあ\né\né\t\n🧊🧊\n\nあa🧊🧊ああ🧊\né🧊ééあ\n\t\t\n\n\ta\t🧊\tあ\na🧊\t\n", "post": true,"from":{"source":"inputs","line":43,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\tあ\n🧊\nあ\n\ta\n\n\t\taééあ🧊🧊aa\taaa\tあa\taé\n\nああa\t\néあ\té\na\n\na\nあ🧊aé\t\ta\n🧊", 100, ""], "ok": "\tあ\n🧊\nあ\n\ta\n\n\t\taééあ🧊🧊aa\taaa\tあa\taé\n\nああa\t\néあ\té\na\n\na\nあ🧊aé\t\ta\n🧊", "post": true,"from":{"source":"inputs","line":44,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é\n\néa\na\n🧊🧊🧊aa\n\néaaあ\t\tあ\n\t\n\na\n\n🧊\n\n\n", 97, ""], "ok": "é\n\néa\na\n🧊🧊🧊aa\n\néaaあ\t\tあ\n\t\n\na\n\n🧊\n\n\n", "post": true,"from":{"source":"inputs","line":45,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["éa\nああ🧊ああ🧊🧊あ🧊aa🧊a\n🧊あ\tあa🧊🧊é\t", 42, ""], "ok": "éa\nああ🧊ああ🧊🧊あ🧊aa🧊a\n🧊あ\tあa🧊🧊é\t", "post": true,"from":{"source":"inputs","line":46,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\né\n\t\n\n🧊あ\nあ\tあ🧊a\n\n\néあéa\téあ🧊\téあ🧊\n\n\n🧊éあa\n\tあ\n\n\ta\n🧊éあ\n\né\t\taあ\na\n\nあaあ\t\t🧊é\néあ\nあa\t", 40, ""], "ok": "\né\n\t\n\n🧊あ\nあ\tあ🧊a\n\n\néあé\n…[32 chars truncated]…\naあ\na\n\nあaあ\t\t🧊é\néあ\nあa\t", "post": true,"from":{"source":"inputs","line":47,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é\n\na\t\t🧊🧊éあ🧊aあéaéaあaéあ🧊a\t\té\téé\n🧊🧊あéé🧊あ🧊aa🧊\tあa🧊éあéあa", 35, "/tmp/out"], "ok": "é\n\na\t\t🧊🧊éあ🧊aあéaéa\n…[15 chars truncated; full output: /tmp/out]…\nあéé🧊あ🧊aa🧊\tあa🧊éあéあa", "post": true,"from":{"source":"inputs","line":48,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\nあééa\tあaé🧊\taé\ta\né\n🧊🧊ééaé🧊🧊\n\n\t\t\téあ\na🧊ああéa\téa🧊\tあé\taéああéあaaあaaあ🧊é\n\nあああééé\n\té\t\n\t🧊\té🧊\nあ🧊\t\ta🧊あ\t🧊aaéあ🧊", 45, "路线"], "ok": "\nあééa\tあaé🧊\taé\ta\né\n🧊🧊éé\n…[50 chars truncated; full output: 路线]…\né\t\n\t🧊\té🧊\nあ🧊\t\ta🧊あ\t🧊aaéあ🧊", "post": true,"from":{"source":"inputs","line":49,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["é🧊あ\ta", 85, ""], "ok": "é🧊あ\ta", "post": true,"from":{"source":"inputs","line":50,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n\té🧊", 75, ""], "ok": "\n\té🧊", "post": true,"from":{"source":"inputs","line":51,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aéあ\né🧊é\t\n🧊\n🧊あ\naあ\na\nあ\nあ\t\t\té\nあaaéa🧊🧊\nあaあ🧊あ\téaa\n\t🧊\n🧊🧊\né🧊\ta\té\n\té\n\n\na\taあ\t\t\tあa\n🧊\n🧊aaaé\t", 59, "/tmp/out"], "ok": "aéあ\né🧊é\t\n🧊\n🧊あ\naあ\na\nあ\nあ\t\t\té\nあa\n…[22 chars truncated; full output: /tmp/out]…\né🧊\ta\té\n\té\n\n\na\taあ\t\t\tあa\n🧊\n🧊aaaé\t", "post": true,"from":{"source":"inputs","line":52,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a🧊ééaa🧊\tあ\té🧊🧊a\té\nあ🧊éあ\tああ", 90, ""], "ok": "a🧊ééaa🧊\tあ\té🧊🧊a\té\nあ🧊éあ\tああ", "post": true,"from":{"source":"inputs","line":53,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あ🧊\néaé🧊\téaéé\n\n\nあ🧊é\t\nあ\t\t", 118, ""], "ok": "あ🧊\néaé🧊\téaéé\n\n\nあ🧊é\t\nあ\t\t", "post": true,"from":{"source":"inputs","line":54,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あaあé🧊\n🧊\ta\n🧊éé\t🧊あaé\t🧊ああ\néé\n🧊\néaaéあ🧊あ🧊あ🧊あ\nあé\té🧊\n\n🧊aあé", 19, "/tmp/out"], "ok": "あaあé🧊\n🧊\ta\n…[32 chars truncated; full output: /tmp/out]…\né\té🧊\n\n🧊aあé", "post": true,"from":{"source":"inputs","line":55,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\tééa🧊é\nあ🧊あ\taあ", 106, ""], "ok": "\tééa🧊é\nあ🧊あ\taあ", "post": true,"from":{"source":"inputs","line":56,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aéa🧊\t🧊é", 105, "/tmp/out"], "ok": "aéa🧊\t🧊é", "post": true,"from":{"source":"inputs","line":57,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aéé🧊\na\tあaaéé\t\nあ\t\t\té\taé🧊あ\t\t\té\tあ\n\t🧊\n\né🧊aéあ🧊\tあé\tあé🧊aあああ\t\n\néé\n\n\n🧊🧊éa\t\tあ", 3, "路线"], "ok": "a\n…[64 chars truncated; full output: 路线]…\n\tあ", "post": true,"from":{"source":"inputs","line":58,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n\t🧊éa🧊🧊あ🧊ああ🧊🧊éaあéa\t\né\té\n\na\téあ🧊", 105, "路线"], "ok": "\n\t🧊éa🧊🧊あ🧊ああ🧊🧊éaあéa\t\né\té\n\na\téあ🧊", "post": true,"from":{"source":"inputs","line":59,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aa\nééあ🧊aaéa\n\n\n\n\téaあa\t\né🧊\nああ\t\ta\ta🧊あああ🧊\n\t\tééé🧊あéあaéa\t\n🧊é🧊あ🧊\taああ\t🧊\t\ta\n🧊\t\n🧊🧊a\n\na\naé\nあ", 57, null], "ok": "aa\nééあ🧊aaéa\n\n\n\n\téaあa\t\né🧊\nああ\t\n…[24 chars truncated]…\n🧊é🧊あ🧊\taああ\t🧊\t\ta\n🧊\t\n🧊🧊a\n\na\naé\nあ", "post": true,"from":{"source":"inputs","line":60,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\té🧊\n\t\n\taあ🧊\n🧊\n", 83, "路线"], "ok": "\té🧊\n\t\n\taあ🧊\n🧊\n", "post": true,"from":{"source":"inputs","line":61,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aああ🧊ああ\taaあ\n\nあ\t🧊a🧊a\taéa\n🧊\n", 41, ""], "ok": "aああ🧊ああ\taaあ\n\nあ\t🧊a🧊a\taéa\n🧊\n", "post": true,"from":{"source":"inputs","line":62,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\t\t\na🧊\n\n🧊\té🧊\tあé\néあ🧊🧊🧊\t🧊", 115, null], "ok": "\t\t\na🧊\n\n🧊\té🧊\tあé\néあ🧊🧊🧊\t🧊", "post": true,"from":{"source":"inputs","line":63,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あa\t🧊🧊🧊\t🧊éééあ\taaéa\t🧊é\nあ\nあ🧊\n\ta\ta\n\n\nあa", 25, null], "ok": "あa\t🧊🧊🧊\t🧊éééあ\n…[10 chars truncated]…\n\nあ🧊\n\ta\ta\n\n\nあa", "post": true,"from":{"source":"inputs","line":64,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\tあéa\né\t\nあa\n🧊\né🧊🧊あéあ\t🧊\n", 65, "路线"], "ok": "\tあéa\né\t\nあa\n🧊\né🧊🧊あéあ\t🧊\n", "post": true,"from":{"source":"inputs","line":65,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a🧊a\n🧊\t🧊\té\naあ🧊éa🧊é\nあ\nあ\né\n", 81, "/tmp/out"], "ok": "a🧊a\n🧊\t🧊\té\naあ🧊éa🧊é\nあ\nあ\né\n", "post": true,"from":{"source":"inputs","line":66,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aあ\ta🧊é🧊あa\n\naaéあ\né🧊\n\n\n🧊\téあ\t🧊ああ🧊🧊é🧊\t\nああ🧊\n🧊\t\nあééé\ta\t\ta\n\na\t\t🧊あ🧊🧊\naあああ🧊\na", 95, "路线"], "ok": "aあ\ta🧊é🧊あa\n\naaéあ\né🧊\n\n\n🧊\téあ\t🧊ああ🧊🧊é🧊\t\nああ🧊\n🧊\t\nあééé\ta\t\ta\n\na\t\t🧊あ🧊🧊\naあああ🧊\na", "post": true,"from":{"source":"inputs","line":67,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あa\n🧊🧊a🧊aé\ta\n\néééa\ta\na\t\n\né\té\naéあééaあ🧊a\nあ\tあa", 24, ""], "ok": "あa\n🧊🧊a🧊aé\ta\n\n…[18 chars truncated]…\nあééaあ🧊a\nあ\tあa", "post": true,"from":{"source":"inputs","line":68,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["ああ\naああ\tあéa\t\n\n🧊aaa🧊\né\nあ\néあ\té\né🧊", 22, null], "ok": "ああ\naああ\tあéa\t\n…[8 chars truncated]…\né\nあ\néあ\té\né🧊", "post": true,"from":{"source":"inputs","line":69,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\n", 57, ""], "ok": "🧊\n", "post": true,"from":{"source":"inputs","line":70,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\tああ\n\na\t\n\t\ta🧊\t\n\té🧊aああé\naé🧊\t🧊éaあ\tあああ🧊\n🧊\na\nあ\tあ\n\na\t\n🧊\taéあ\n\t🧊ああaあ\nあéあ\nあéaé\nああ🧊", 96, ""], "ok": "🧊\tああ\n\na\t\n\t\ta🧊\t\n\té🧊aああé\naé🧊\t🧊éaあ\tあああ🧊\n🧊\na\nあ\tあ\n\na\t\n🧊\taéあ\n\t🧊ああaあ\nあéあ\nあéaé\nああ🧊", "post": true,"from":{"source":"inputs","line":71,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n🧊\tあ\néa🧊é\n\t🧊a\na\naa", 112, null], "ok": "\n🧊\tあ\néa🧊é\n\t🧊a\na\naa", "post": true,"from":{"source":"inputs","line":72,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊\t\té\n\ta\téaあa🧊aéあ\t\taあa🧊a\tééé🧊\téa\na\n\té\nあ\t\n\ta🧊aa\né\ta🧊éa🧊\n🧊あ\téé🧊🧊🧊あ\tあ\ta\ta🧊é🧊\nあaaあaéa", 115, ""], "ok": "🧊\t\té\n\ta\téaあa🧊aéあ\t\taあa🧊a\tééé🧊\téa\na\n\té\nあ\t\n\ta🧊aa\né\ta🧊éa🧊\n🧊あ\téé🧊🧊🧊あ\tあ\ta\ta🧊é🧊\nあaaあaéa", "post": true,"from":{"source":"inputs","line":73,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n🧊\t\taéa\t\t🧊a🧊あ\t\n\t\n🧊éé🧊🧊é\t\na\n🧊🧊é\t🧊あ\n🧊a\néあ🧊あ\n\taあ\t\té\tあ\n\n🧊\n🧊\t🧊aa\t\té\t🧊aé", -2, "路线"], "ok": "\n🧊\t\taéa\t\t🧊a🧊あ\t\n\t\n🧊éé🧊🧊é\t\na\n🧊🧊é\t🧊あ\n🧊a\néあ🧊あ\n\taあ\t\té\tあ\n\n🧊\n🧊\t🧊aa\t\té\t🧊aé", "post": true,"from":{"source":"inputs","line":74,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊a🧊あ", 23, "路线"], "ok": "🧊a🧊あ", "post": true,"from":{"source":"inputs","line":75,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\n\nあéééé🧊\na🧊\t\téあ🧊\t\tあ🧊あ\n\na\t\n\té\nあaa🧊\n🧊🧊🧊aéあé\n\nあ\néああé\taaa\na", 44, null], "ok": "\n\nあéééé🧊\na🧊\t\téあ🧊\t\tあ🧊あ\n\n…[11 chars truncated]…\n\n🧊🧊🧊aéあé\n\nあ\néああé\taaa\na", "post": true,"from":{"source":"inputs","line":76,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\t\tあ\nああ\t🧊a\téaéé\n\t\n🧊a\t\t\nあ🧊aéé\t\n\tあ\n\nあ🧊🧊\tあ\n\t\néa\t\t🧊a\n\n\n🧊あ\nééあ\n🧊\na\taéa🧊\tあ🧊aa", 0, "/tmp/out"], "ok": "\t\tあ\nああ\t🧊a\téaéé\n\t\n🧊a\t\t\nあ🧊aéé\t\n\tあ\n\nあ🧊🧊\tあ\n\t\néa\t\t🧊a\n\n\n🧊あ\nééあ\n🧊\na\taéa🧊\tあ🧊aa", "post": true,"from":{"source":"inputs","line":77,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\t\tあ🧊a\taé🧊あ\té\ta\ta🧊あééaあ\n\ta\n\n\n\té🧊é\n🧊\n🧊\né🧊aa\t🧊éあ\t\nあ🧊あaéあ\n\né\t🧊\n🧊\tああ\t\néaあé\naあééあ🧊aあ🧊あé", 47, "路线"], "ok": "\t\tあ🧊a\taé🧊あ\té\ta\ta🧊あééaあ\n\n…[34 chars truncated; full output: 路线]…\n🧊\n🧊\tああ\t\néaあé\naあééあ🧊aあ🧊あé", "post": true,"from":{"source":"inputs","line":78,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊あaééあaa🧊éa\nあ🧊\t\n\n\né\t🧊aé🧊éあéああa🧊a🧊ああé🧊é\tあ\nあa\taé🧊🧊あaあ\n\téあéa\n\naあ\na\t\té🧊あaaaああ🧊éあaééa\n🧊\n\t\n\t\t🧊\naa\t🧊\t\n", 25, ""], "ok": "🧊あaééあaa🧊éa\n\n…[70 chars truncated]…\n\n\t\n\t\t🧊\naa\t🧊\t\n", "post": true,"from":{"source":"inputs","line":79,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊é\t🧊あ\n\tああé\taééé\na\nあ\t\n\nééa\n🧊\t\n\na\t\tあ🧊ééあ\t🧊🧊\n\tあ\t\té🧊\naああaaé\ta\t\n\ta\t\té🧊\n\té\na\nあaあ\na", 81, "路线"], "ok": "🧊é\t🧊あ\n\tああé\taééé\na\nあ\t\n\nééa\n🧊\t\n\na\t\tあ🧊ééあ\t🧊🧊\n\tあ\t\té🧊\naああaaé\ta\t\n\ta\t\té🧊\n\té\na\nあaあ\na", "post": true,"from":{"source":"inputs","line":80,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aあ\nあ🧊aé\t\té\t🧊🧊\t\t\nあ\n\t\t\na\na🧊éa\t\néé\t", 0, null], "ok": "aあ\nあ🧊aé\t\té\t🧊🧊\t\t\nあ\n\t\t\na\na🧊éa\t\néé\t", "post": true,"from":{"source":"inputs","line":81,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あ🧊\nééaaéé\nあaéあ\t\té\néaあ\n", 6, "路线"], "ok": "あ🧊\n\n…[16 chars truncated; full output: 路线]…\naあ\n", "post": true,"from":{"source":"inputs","line":82,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["aあa\té🧊🧊\n\né\té🧊éあé🧊\t🧊\tああ\nああaa\na🧊éé\n🧊\t\t\n🧊aあ🧊éあ🧊🧊\ta\naあé\tあああa\tあ\taé\taa🧊", 29, "路线"], "ok": "aあa\té🧊🧊\n\né\té🧊é\n…[36 chars truncated; full output: 路线]…\né\tあああa\tあ\taé\taa🧊", "post": true,"from":{"source":"inputs","line":83,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a\naa\t\ta\taéあaあ🧊ああ\t🧊\tあ\n🧊あaあa\t🧊\t🧊あ\taあ\nあ🧊é\t🧊a\té🧊\téあ🧊あ\n\nあa\n🧊éa\tあ\n\ta\t\téあa\t\nあ🧊🧊\n\tあ\néa\t🧊ああéa🧊🧊", 83, "路线"], "ok": "a\naa\t\ta\taéあaあ🧊ああ\t🧊\tあ\n🧊あaあa\t🧊\t🧊あ\taあ\nあ🧊é\t🧊a\n…[3 chars truncated; full output: 路线]…\n\téあ🧊あ\n\nあa\n🧊éa\tあ\n\ta\t\téあa\t\nあ🧊🧊\n\tあ\néa\t🧊ああéa🧊🧊", "post": true,"from":{"source":"inputs","line":84,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\t\nあ\t\t🧊éa\taあ\t\n🧊🧊あa\naé🧊é\téあ", 106, "路线"], "ok": "\t\nあ\t\t🧊éa\taあ\t\n🧊🧊あa\naé🧊é\téあ", "post": true,"from":{"source":"inputs","line":85,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\né\nあ\n\t🧊aあa🧊\n\n\t\taaa\naa🧊あ🧊\ta\tあéあ🧊🧊\nあéa🧊\t", 14, "/tmp/out"], "ok": "\né\nあ\n\t🧊\n…[24 chars truncated; full output: /tmp/out]…\n🧊\nあéa🧊\t", "post": true,"from":{"source":"inputs","line":86,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["ああ\n🧊\nあé🧊", 77, ""], "ok": "ああ\n🧊\nあé🧊", "post": true,"from":{"source":"inputs","line":87,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\t\n\n\té\nあ\té\t🧊éああaあaééあé\n🧊ああé\n\nあa\né\t🧊\téあ\té\né\né\t\n\na\n\t\n🧊あ🧊\t🧊a\n\t🧊\t\né\t\n🧊\n\té\naあ\n\nあa\n\tあ🧊🧊あ\ta🧊\nあ\nééé\n\ta", 73, "/tmp/out"], "ok": "\t\n\n\té\nあ\té\t🧊éああaあaééあé\n🧊ああé\n\nあa\né\t🧊\té\n…[20 chars truncated; full output: /tmp/out]…\n\n\t🧊\t\né\t\n🧊\n\té\naあ\n\nあa\n\tあ🧊🧊あ\ta🧊\nあ\nééé\n\ta", "post": true,"from":{"source":"inputs","line":88,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あ\né🧊あ\t🧊a🧊\nあé\né\nあaéあ\n\n\téé\t🧊\té\tあ\t\n\n\tあa🧊あaa🧊éé\t\t\t🧊\n🧊\n🧊a\n🧊\n\n\téaあé\né\tあ🧊\taaあa🧊aa🧊🧊é\n\na\téあ🧊é\t\t🧊あ\n\téé", 106, "/tmp/out"], "ok": "あ\né🧊あ\t🧊a🧊\nあé\né\nあaéあ\n\n\téé\t🧊\té\tあ\t\n\n\tあa🧊あaa🧊éé\t\t\t🧊\n🧊\n🧊a\n🧊\n\n\téaあé\né\tあ🧊\taaあa🧊aa🧊🧊é\n\na\téあ🧊é\t\t🧊あ\n\téé", "post": true,"from":{"source":"inputs","line":89,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\taé🧊\tあ\tééあああ\n\n\tあ\tあaaéあa\tあééあ🧊🧊ああ\nあ🧊aa🧊\taあ\t🧊ああa\té\na", 12, "路线"], "ok": "\taé🧊\tあ\n…[38 chars truncated; full output: 路线]…\nあa\té\na", "post": true,"from":{"source":"inputs","line":90,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["🧊🧊🧊ééあ\té\t\n\tああéé\t🧊a🧊\né\na\ta\nあaéあ\t🧊あéa\t\na\nééあ\t\tああ🧊\t🧊\t🧊\tあ🧊a🧊🧊é\t\n\ta\ta", 91, "/tmp/out"], "ok": "🧊🧊🧊ééあ\té\t\n\tああéé\t🧊a🧊\né\na\ta\nあaéあ\t🧊あéa\t\na\nééあ\t\tああ🧊\t🧊\t🧊\tあ🧊a🧊🧊é\t\n\ta\ta", "post": true,"from":{"source":"inputs","line":91,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["ああaaa🧊\t🧊🧊éa🧊あa🧊\nあ🧊aaé", 43, ""], "ok": "ああaaa🧊\t🧊🧊éa🧊あa🧊\nあ🧊aaé", "post": true,"from":{"source":"inputs","line":92,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["éあ\na🧊éあé\t\t🧊\t\tあé\n\né🧊あaé🧊あéああ🧊", 32, null], "ok": "éあ\na🧊éあé\t\t🧊\t\tあé\n\né🧊あaé🧊あéああ🧊", "post": true,"from":{"source":"inputs","line":93,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["あ\téあ\t\t\naaあ\n\n🧊あéあ🧊a🧊é🧊あ\na🧊\n🧊", 98, "路线"], "ok": "あ\téあ\t\t\naaあ\n\n🧊あéあ🧊a🧊é🧊あ\na🧊\n🧊", "post": true,"from":{"source":"inputs","line":94,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\taé\t\téa\naé🧊\ta\naé\n\téaあ\t🧊a🧊あ🧊あa🧊\té🧊é\taあ\naé\taéaé\n🧊あ\n\n\né🧊aaé\n\t\n\n\néé\né", 106, "/tmp/out"], "ok": "\taé\t\téa\naé🧊\ta\naé\n\téaあ\t🧊a🧊あ🧊あa🧊\té🧊é\taあ\naé\taéaé\n🧊あ\n\n\né🧊aaé\n\t\n\n\néé\né", "post": true,"from":{"source":"inputs","line":95,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["\t🧊é🧊éé🧊a🧊🧊\na\t\t🧊🧊é\t🧊\n\t\nあa\nééあ\t\t\n\t\ta\n🧊aé", 74, "/tmp/out"], "ok": "\t🧊é🧊éé🧊a🧊🧊\na\t\t🧊🧊é\t🧊\n\t\nあa\nééあ\t\t\n\t\ta\n🧊aé", "post": true,"from":{"source":"inputs","line":96,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", null, null], "error": "TypeError: limit must be integer", "post": true,"from":{"source":"inputs","line":97,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", 1.5, null], "error": "TypeError: limit must be integer", "post": true,"from":{"source":"inputs","line":98,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", "2", null], "error": "TypeError: limit must be integer", "post": true,"from":{"source":"inputs","line":99,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", [], null], "error": "TypeError: limit must be integer", "post": true,"from":{"source":"inputs","line":100,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", {}, null], "error": "TypeError: limit must be integer", "post": true,"from":{"source":"inputs","line":101,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["abc", true, null], "ok": "\n…[2 chars truncated]…\nc", "post": true,"from":{"source":"inputs","line":102,"file":"rust/bash-format-rs/parity-inputs.jsonl"}}
+{"fn": "truncate_middle", "args": ["a", 9223372036854775807, "src/a/b.ts"], "ok": "a", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 1, "src/a/b.ts"], "ok": "\n…[11 chars truncated; full output: src/a/b.ts]…\nx", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "s"], "ok": "emoji 👍🏽 mix", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["aa", 9223372036854775807, "src/a/b.ts"], "ok": "aa", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["aaa", 9223372036854775807, "src/a/b.ts"], "ok": "aaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 2, "src/a/b.ts"], "ok": "e\n…[10 chars truncated; full output: src/a/b.ts]…\nx", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 3, "src/a/b.ts"], "ok": "e\n…[9 chars truncated; full output: src/a/b.ts]…\nix", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "sr"], "ok": "emoji 👍🏽 mix", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "src"], "ok": "emoji 👍🏽 mix", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["éé", 9223372036854775807, "src/a/b.ts"], "ok": "éé", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["emoji 👍🏽 mix", 9223372036854775807, "éé"], "ok": "emoji 👍🏽 mix", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["", 100, "İstanbul./x/**/*.json"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["a", 100, "İstanbul./x/**/*.json"], "ok": "a", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 0, "İstanbul./x/**/*.json"], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 1, "İstanbul./x/**/*.json"], "ok": "\n…[7 chars truncated; full output: İstanbul./x/**/*.json]…\nl", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", -1, "İstanbul./x/**/*.json"], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 100, ""], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 100, "a"], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["aa", 100, "İstanbul./x/**/*.json"], "ok": "aa", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["aaa", 100, "İstanbul./x/**/*.json"], "ok": "aaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 2, "İstanbul./x/**/*.json"], "ok": "İ\n…[6 chars truncated; full output: İstanbul./x/**/*.json]…\nl", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 3, "İstanbul./x/**/*.json"], "ok": "İ\n…[5 chars truncated; full output: İstanbul./x/**/*.json]…\nul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 100, "aa"], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 100, "aaa"], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["éé", 100, "İstanbul./x/**/*.json"], "ok": "éé", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["İstanbul", 100, "éé"], "ok": "İstanbul", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["", -1, ".leadinga"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["e", -1, ".leadinga"], "ok": "e", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", 0, ".leadinga"], "ok": "eadinga", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", 1, ".leadinga"], "ok": "\n…[6 chars truncated; full output: .leadinga]…\na", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", -1, ""], "ok": "eadinga", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", -1, "."], "ok": "eadinga", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["ea", -1, ".leadinga"], "ok": "ea", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["ead", -1, ".leadinga"], "ok": "ead", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", 2, ".leadinga"], "ok": "e\n…[5 chars truncated; full output: .leadinga]…\na", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", 3, ".leadinga"], "ok": "e\n…[4 chars truncated; full output: .leadinga]…\nga", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", -1, ".l"], "ok": "eadinga", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", -1, ".le"], "ok": "eadinga", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["éé", -1, ".leadinga"], "ok": "éé", "post": true,"from":{"source":"boundary"}}
+{"fn": "truncate_middle", "args": ["eadinga", -1, "éé"], "ok": "eadinga", "post": true,"from":{"source":"boundary"}}
