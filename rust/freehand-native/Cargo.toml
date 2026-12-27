@@ -26,6 +26,7 @@ provider-wire-rs = { path = "../provider-wire-rs" }
 tool-pairs-rs = { path = "../tool-pairs-rs" }
 bash-format-rs = { path = "../bash-format-rs" }
 responses-request-rs = { path = "../responses-request-rs" }
+other-requests-rs = { path = "../other-requests-rs" }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
