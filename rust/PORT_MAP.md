@@ -1,16 +1,16 @@
 # Port map: FreeHand
 
-9 of 17 units have a Rust port; no original changed since it was recorded.
+10 of 18 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 9 of 17 units | `███████████░░░░░░░░░` 53% |
-| Recorded | 9 of 9 ports | `████████████████████` 100% |
-| Matching the original | 9 of 9 ports | `████████████████████` 100% |
-| Gate passed | 9 of 9 ports | `████████████████████` 100% |
-| Switched on | 9 of 9 ports | `████████████████████` 100% |
+| Ported | 10 of 18 units | `███████████░░░░░░░░░` 56% |
+| Recorded | 10 of 10 ports | `████████████████████` 100% |
+| Matching the original | 10 of 10 ports | `████████████████████` 100% |
+| Gate passed | 10 of 10 ports | `████████████████████` 100% |
+| Switched on | 10 of 10 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 8 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 9 more ports have a next step in the table below.
 
 ## Ports
 
@@ -21,6 +21,7 @@
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed, switched on | 156 | 156/156 | passed | measure the speedup with `rust-anything report rust/gitpaths-rs` |
 | [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed, switched on | 128 | 128/128 | passed | measure the speedup with `rust-anything report rust/journal-text-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed, switched on | 708 | 708/708 | passed | measure the speedup with `rust-anything report rust/modelmetadata-rs` |
+| [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed, switched on | 276 | 276/276 | passed | measure the speedup with `rust-anything report rust/bash-format-rs` |
 | [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py) | [`rust/provider-wire-rs`](../rust/provider-wire-rs) | gate passed, switched on | 187 | 187/187 | passed | measure the speedup with `rust-anything report rust/provider-wire-rs` |
 | [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py) | [`rust/tool-pairs-rs`](../rust/tool-pairs-rs) | gate passed, switched on | 188 | 188/188 | passed | measure the speedup with `rust-anything report rust/tool-pairs-rs` |
 | [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed, switched on | 357 | 357/357 | passed | measure the speedup with `rust-anything report rust/session-config-rs` |
@@ -122,6 +123,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** `bundled_efforts`, `bundled`, `lookup`
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 708/708 cases match
+
+### `src/freehand/runtime/bash_format.py` in `rust/bash-format-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/bash-format-rs`
+- **Source:** [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py)
+- **Crate:** [`rust/bash-format-rs`](../rust/bash-format-rs), Python (`pyo3`): [`src/port.rs`](../rust/bash-format-rs/src/port.rs), [`cases.jsonl`](../rust/bash-format-rs/cases.jsonl), [`rust-anything.json`](../rust/bash-format-rs/rust-anything.json)
+- **Recording:** 276 cases, 56.0 KB
+- **Original:** unchanged
+- **Last diff:** 276/276 cases match, 2026-12-27
+- **Last gate:** passed, 276/276 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `truncate_middle`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 276/276 cases match
 
 ### `src/freehand/runtime/provider_wire.py` in `rust/provider-wire-rs`
 
