@@ -1,0 +1,19 @@
+[package]
+name = "session-storage-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+python = ["dep:pyo3", "pyo3/extension-module", "pyo3/abi3-py39"]
+
+[dependencies]
+tempfile = "3"
+pyo3 = { version = "0.30", optional = true }
+
+[workspace]
