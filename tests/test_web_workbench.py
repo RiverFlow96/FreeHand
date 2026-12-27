@@ -589,3 +589,64 @@ def test_git_history_survives_missing_graph_script(client, chrome_page):
     chrome_page.eval("document.querySelector('.commit-row').click()")
     chrome_page.wait_for("document.querySelector('.git-patch').textContent.includes('legacy history')")
     assert not chrome_page.exceptions
+
+
+def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page):
+    from browser_ui import review_screenshots
+    ids = [create(client) for _ in range(5)]
+    for i, sid in enumerate(ids):
+        assert client.request(f"/api/sessions/{sid}/title", {"title": f"Session {i+1}"})[0] == 200
+        c = client.hub.controller(sid)
+        text = f"Fixture conversation {i+1}"
+        c.agent.items.append(c.agent.provider.user([{"type": "input_text", "text": text}]))
+        c.agent.journal("user", text=text)
+        c.agent.save_transcript()
+        c.save_messages([{"time": i+1, "text": text, "items": 0, "commit": None}])
+        c.mine()
+    page = chrome_page
+    start(page, client, ids[0])
+    page.wait_for(f"Boolean(document.querySelector('[data-split-session=\"{ids[1]}\"]'))")
+    # Drag a real sidebar row into the right half. The preview must exist before the drop.
+    page.eval(f"""window.dragData = new DataTransfer();
+        document.querySelector('[data-split-session="{ids[1]}"]').dispatchEvent(
+          new DragEvent('dragstart', {{bubbles:true, cancelable:true, dataTransfer:dragData}}));
+        window.targetLayer = document.querySelector('.split-primary .split-drop');
+        window.rect = targetLayer.getBoundingClientRect();
+        targetLayer.dispatchEvent(new DragEvent('dragover', {{bubbles:true, cancelable:true,
+          dataTransfer:dragData, clientX:rect.right-8, clientY:rect.y+rect.height/2}}));""")
+    assert page.eval("targetLayer.dataset.edge") == "right"
+    assert page.eval("getComputedStyle(targetLayer, '::before').content") != "none"
+    review_screenshots(page, "split-drag-preview")
+    page.eval("targetLayer.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dragData}))")
+    page.wait_for("document.querySelector('.split-secondary iframe')?.contentDocument?.getElementById('title')?.textContent === 'Session 2'")
+    page.eval("window.secondDocument = document.querySelector('.split-secondary iframe').contentDocument")
+    # Tile both halves vertically for a true 2×2 grid.
+    assert page.eval(f"freehandSplit.open('{ids[2]}', 'Session 3', document.querySelector('.split-primary'), 'bottom')")
+    assert page.eval(f"freehandSplit.open('{ids[3]}', 'Session 4', document.querySelector('.split-secondary'), 'bottom')")
+    page.wait_for("[...document.querySelectorAll('.split-secondary iframe')].every(f=>/^Session [234]$/.test(f.contentDocument?.getElementById('title')?.textContent || ''))")
+    assert page.eval("document.querySelectorAll('.split-leaf').length") == 4
+    assert page.eval("document.querySelector('.split-secondary iframe').contentDocument === secondDocument")
+    assert page.eval("document.querySelectorAll('.split-secondary iframe').length") == 3
+    # The outer composer and every secondary composer stay distinct.
+    page.eval("""document.getElementById('input').value='primary draft'; keepDraft(); saveDrafts();
+         for (const frame of document.querySelectorAll('.split-secondary iframe')) {
+           const w=frame.contentWindow, input=w.document.getElementById('input');
+           input.value='draft '+w.document.getElementById('title').textContent;
+           w.keepDraft(); w.saveDrafts();
+         }""")
+    page.eval("document.querySelector('.split-secondary iframe').contentWindow.freehandStorage.flush()")
+    review_screenshots(page, "split-four-sessions")
+    assert not page.eval(f"freehandSplit.open('{ids[4]}', 'Session 5')")
+    assert not page.eval(f"freehandSplit.open('{ids[1]}', 'duplicate')")
+    # Selecting an already open session focuses that pane without replacing the primary.
+    page.eval(f"openSession('{ids[1]}')")
+    assert page.eval("view.session") == ids[0]
+    assert page.eval("document.getElementById('input').value") == "primary draft"
+    page.eval("document.getElementById('split-exit').click()")
+    page.wait_for("document.querySelectorAll('.split-leaf').length===1")
+    from test_workbench import get
+    drafts = json.loads(get(client, "state")[1]["freehand.drafts"])
+    assert drafts[ids[0]] == "primary draft"
+    assert {drafts[i] for i in ids[1:4]} == {"draft Session 2", "draft Session 3", "draft Session 4"}
+    assert all(client.hub.controller(i).agent.meta["model_calls"] == 0 for i in ids)
+    assert not page.exceptions

@@ -1919,3 +1919,14 @@ def test_opening_before_the_assistant_record_is_written_keeps_the_stream(project
     saved = project.request(path)[1]
     assert not saved["said"]
     assert [e["text"] for e in saved["history"] if e["type"] == "assistant"] == [answer]
+
+
+def test_only_split_pane_may_be_embedded_by_same_origin(client):
+    main_headers, main_body = client.raw("/")
+    pane_headers, pane_body = client.raw("/pane")
+    assert b"split.js" in main_body and b"split.js" in pane_body
+    assert "frame-ancestors 'none'" in main_headers["Content-Security-Policy"]
+    assert "frame-ancestors 'self'" in pane_headers["Content-Security-Policy"]
+    assert client.request("/pane?token=bad", token=False)[0] == 403
+    assert client.request("/pane", headers={"Host": "bad.example"}, token=False)[0] == 403
+    assert client.request("/api/workbench/state", token=False)[0] == 403
