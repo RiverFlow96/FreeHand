@@ -1,0 +1,73 @@
+{
+  "unit": "src/freehand/session_history.py",
+  "files": 1,
+  "fingerprint": "d9fc8e2e06cc8de0",
+  "file_sha256": {
+    "src/freehand/session_history.py": "4e67260249c545a6c3ea3c1805e555f37095cd761f034614cf810c8f6795888f"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 518,
+  "cases_hash": "1544000b5e456042",
+  "coverage": {
+    "lines": 32,
+    "reached": 32,
+    "files": [
+      {
+        "file": "src/freehand/session_history.py",
+        "lines": 32,
+        "reached": 32,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 518,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 28,
+    "reached": 28,
+    "unreached": [],
+    "never_evaluated": [],
+    "tried": 824,
+    "kept": 11
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/session-history-rs",
+      "--count",
+      "90",
+      "--inputs",
+      "rust/session-history-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}

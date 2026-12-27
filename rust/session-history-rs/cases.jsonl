@@ -1,0 +1,518 @@
+{"fn": "transcript_items", "args": [[]], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [["a", 1]], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"a": "b"}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [0], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [null], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [true], "ok": [], "post": true}
+{"fn": "transcript_items", "args": ["x"], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"a": {"b": "c"}}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"extra": {"keep": "v1"}}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": [], "post": true}
+{"fn": "transcript_items", "args": [[3, 1, 2]], "ok": [], "post": true}
+{"fn": "clip_title", "args": ["a.b.c", 42], "ok": "a.b.c", "post": true}
+{"fn": "clip_title", "args": ["trailing.hello world", 2147483647], "ok": "trailing.hello world", "post": true}
+{"fn": "clip_title", "args": ["emoji 👍🏽 mixa😀b😀c", -1], "ok": "emoji 👍🏽…", "post": true}
+{"fn": "clip_title", "args": ["a", 42], "ok": "a", "post": true}
+{"fn": "clip_title", "args": [".leading  padded  ", 2], "ok": ".…", "post": true}
+{"fn": "clip_title", "args": ["ΣΊΣΥΦΟΣ", 1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["src/a/b.ts", 9223372036854775807], "ok": "src/a/b.ts", "post": true}
+{"fn": "clip_title", "args": ["é", 255], "ok": "é", "post": true}
+{"fn": "clip_title", "args": ["hello", 255], "ok": "hello", "post": true}
+{"fn": "clip_title", "args": ["ünïcödé", -1], "ok": "ünïcö…", "post": true}
+{"fn": "clip_title", "args": ["  padded  ", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["hello", 100], "ok": "hello", "post": true}
+{"fn": "clip_title", "args": ["straße", 2], "ok": "s…", "post": true}
+{"fn": "clip_title", "args": ["a😀b😀c", 1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["emoji 👍🏽 mixünïcödé", 2147483647], "ok": "emoji 👍🏽 mixünïcödé", "post": true}
+{"fn": "clip_title", "args": ["é", 100], "ok": "é", "post": true}
+{"fn": "clip_title", "args": ["日本語のテキスト", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["tab\tseparated", 2147483647], "ok": "tab\tseparated", "post": true}
+{"fn": "clip_title", "args": ["trailing.", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["é日本語のテキスト", 2147483647], "ok": "é日本語のテキスト", "post": true}
+{"fn": "clip_title", "args": ["src/a/b.ts", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["ab", 9223372036854775807], "ok": "ab", "post": true}
+{"fn": "clip_title", "args": ["😀", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["key_name-1", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["absrc/a/b.ts", 2], "ok": "a…", "post": true}
+{"fn": "clip_title", "args": ["a😀b😀c", -1], "ok": "a😀b…", "post": true}
+{"fn": "clip_title", "args": ["ΣΊΣΥΦΟΣ", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["trailing.", 2147483647], "ok": "trailing.", "post": true}
+{"fn": "clip_title", "args": ["a😀b😀c", 7], "ok": "a😀b😀c", "post": true}
+{"fn": "clip_title", "args": ["", 100], "ok": "", "post": true}
+{"fn": "clip_title", "args": ["straße", 42], "ok": "straße", "post": true}
+{"fn": "clip_title", "args": ["straße", 7], "ok": "straße", "post": true}
+{"fn": "clip_title", "args": ["./x/**/*.json", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["key_name-1", 0], "ok": "key_name…", "post": true}
+{"fn": "clip_title", "args": ["line1\nline2", 2], "ok": "l…", "post": true}
+{"fn": "clip_title", "args": ["  padded  ", 1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["hello world", 2], "ok": "h…", "post": true}
+{"fn": "clip_title", "args": ["tab\tseparated", 255], "ok": "tab\tseparated", "post": true}
+{"fn": "clip_title", "args": ["./x/**/*.json", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a..bkey_name-1", 2147483647], "ok": "a..bkey_name-1", "post": true}
+{"fn": "clip_title", "args": ["a", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a😀b😀c", 100], "ok": "a😀b😀c", "post": true}
+{"fn": "clip_title", "args": ["  padded  ", 2147483647], "ok": "  padded  ", "post": true}
+{"fn": "clip_title", "args": ["ünïcödé", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["HELLO", 7], "ok": "HELLO", "post": true}
+{"fn": "clip_title", "args": ["./x/**/*.json", 2], "ok": ".…", "post": true}
+{"fn": "clip_title", "args": [":", 255], "ok": ":", "post": true}
+{"fn": "clip_title", "args": ["", 42], "ok": "", "post": true}
+{"fn": "clip_title", "args": ["😀", -1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["Hello World", 2147483647], "ok": "Hello World", "post": true}
+{"fn": "clip_title", "args": ["a:b:cline1\nline2", 9223372036854775807], "ok": "a:b:cline1\nline2", "post": true}
+{"fn": "clip_title", "args": ["😀straße", 0], "ok": "😀straß…", "post": true}
+{"fn": "clip_title", "args": ["﻿bom", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["Hello World", 100], "ok": "Hello World", "post": true}
+{"fn": "clip_title", "args": ["HELLO", 1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["ns:key.path{name} has {count} items", 255], "ok": "ns:key.path{name} has {count} items", "post": true}
+{"fn": "clip_title", "args": ["emoji 👍🏽 mix", 9223372036854775807], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "clip_title", "args": ["ab.leading", 1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["line1\nline2", 2147483647], "ok": "line1\nline2", "post": true}
+{"fn": "clip_title", "args": ["é", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": [":", 2147483647], "ok": ":", "post": true}
+{"fn": "clip_title", "args": ["a..b", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["日本語のテキスト", 7], "ok": "日本語のテキ…", "post": true}
+{"fn": "clip_title", "args": ["tab\tseparated", 0], "ok": "tab\tseparate…", "post": true}
+{"fn": "clip_title", "args": ["src/a/b.ts", 255], "ok": "src/a/b.ts", "post": true}
+{"fn": "clip_title", "args": ["tab\tseparated", 9223372036854775807], "ok": "tab\tseparated", "post": true}
+{"fn": "clip_title", "args": ["éns:key.path", -1], "ok": "éns:key.pa…", "post": true}
+{"fn": "clip_title", "args": ["key_name-1", 255], "ok": "key_name-1", "post": true}
+{"fn": "clip_title", "args": ["hello", 9223372036854775807], "ok": "hello", "post": true}
+{"fn": "clip_title", "args": ["﻿bom", 1], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["hello world", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a😀b😀c", -2147483648], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["Hello World", 2], "ok": "H…", "post": true}
+{"fn": "clip_title", "args": ["ünïcödé", -100], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a..b", 42], "ok": "a..b", "post": true}
+{"fn": "clip_title", "args": ["  padded  ", 7], "ok": "  padd…", "post": true}
+{"fn": "clip_title", "args": ["", 0], "ok": "", "post": true}
+{"fn": "clip_title", "args": ["  padded  emoji 👍🏽 mix", 9223372036854775807], "ok": "  padded  emoji 👍🏽 mix", "post": true}
+{"fn": "clip_title", "args": ["tab\tseparated", -1], "ok": "tab\tseparat…", "post": true}
+{"fn": "clip_title", "args": ["ns:key.pathhello", -1], "ok": "ns:key.pathhel…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", 7], "ok": "a.b.c", "post": true}
+{"fn": "clip_title", "args": ["emoji 👍🏽 mix", 42], "ok": "emoji 👍🏽 mix", "post": true}
+{"fn": "clip_title", "args": ["{name} has {count} itemsabc", -1], "ok": "{name} has {count}…", "post": true}
+{"fn": "clip_title", "args": ["a..b", 0], "ok": "a..…", "post": true}
+{"fn": "clip_title", "args": ["İstanbul", 42], "ok": "İstanbul", "post": true}
+{"fn": "clip_title", "args": ["ab", 0], "ok": "a…", "post": true}
+{"fn": "clip_title", "args": ["a..b", 2], "ok": "a…", "post": true}
+{"fn": "clip_title", "args": ["a😀b😀c", 2147483647], "ok": "a😀b😀c", "post": true}
+{"fn": "clip_title", "args": [".leading", -1], "ok": ".leadi…", "post": true}
+{"fn": "clip_title", "args": ["héllo wörld", 42], "ok": "héllo wörld", "post": true}
+{"fn": "clip_title", "args": ["👍🏽 thumbs", 42], "ok": "👍🏽 thumbs", "post": true}
+{"fn": "clip_title", "args": ["日本語", 42], "ok": "日本語", "post": true}
+{"fn": "clip_title", "args": ["é", 42], "ok": "é", "post": true}
+{"fn": "clip_title", "args": ["ılık ırmak", 42], "ok": "ılık ırmak", "post": true}
+{"fn": "clip_title", "args": ["👨‍👩‍👧 family", 42], "ok": "👨‍👩‍👧 family", "post": true}
+{"fn": "clip_title", "args": ["a b", 42], "ok": "a b", "post": true}
+{"fn": "clip_title", "args": ["ΣΊΣΥΦΟΣ", 42], "ok": "ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "clip_title", "args": ["a😀b", 42], "ok": "a😀b", "post": true}
+{"fn": "clip_title", "args": ["﻿bom", 42], "ok": "﻿bom", "post": true}
+{"fn": "clip_title", "args": ["a²b x½ y①", 42], "ok": "a²b x½ y①", "post": true}
+{"fn": "clip_title", "args": ["aⅠb Ⅻ", 42], "ok": "aⅠb Ⅻ", "post": true}
+{"fn": "clip_title", "args": ["a𐐀b 𝐀bc", 42], "ok": "a𐐀b 𝐀bc", "post": true}
+{"fn": "clip_title", "args": ["कि ٣٤", 42], "ok": "कि ٣٤", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", -7], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", -1], "ok": "a.b…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", 0], "ok": "a.b.…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", 2147483648], "ok": "a.b.c", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", -2147483649], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", 9007199254740993], "ok": "a.b.c", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", 9223372036854775807], "ok": "a.b.c", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", -9223372036854775808], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", {"$int": "9223372036854775808"}], "ok": "a.b.c", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", {"$int": "-9223372036854775809"}], "ok": "…", "post": true}
+{"fn": "clip_title", "args": ["a.b.c", {"$int": "18446744073709551616"}], "ok": "a.b.c", "post": true}
+{"fn": "first_user_title", "args": [{"a": "b"}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": ["x"], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"a": {"b": "c"}}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [0], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [null], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [[]], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [["a", 1]], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [true], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"extra": {"keep": "v1"}}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": "", "post": true}
+{"fn": "first_user_title", "args": [[3, 1, 2]], "ok": "", "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [3]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [73]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": []}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [58, 213]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [0, 223, 59, 75, 78]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [202, 88, 53, 206]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [188, 30]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [152, 24]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [254, 214, 200, 215, 13]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [237, 103]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [149, 143]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [179]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [153, 126, 160]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [173, 61]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [99, 128]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [104, 155, 29, 43]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [218, 211, 13, 76, 84]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [101, 248]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [198, 79, 123, 55]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [4, 48, 18, 120]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [200, 157, 185, 203]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [42]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [240, 72]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [250, 34, 168, 159, 106]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [139]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [147, 118, 171, 164, 132]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [177, 251, 79]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [105, 109, 113, 75]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [103, 184, 118, 57]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [79, 7, 2, 70, 190]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [252, 36, 125, 181]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [177, 145, 241]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [47, 85, 172]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [197, 57]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [236, 204, 120, 106]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [195, 192]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [91, 223, 222]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [190]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [97, 3, 56]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [10, 24, 69, 221]}], "ok": {"$bytes": [10]}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [191, 10, 141]}], "ok": {"$bytes": [191, 10]}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [141]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [67, 118, 120]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [119, 164, 243, 149, 247]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [221, 25]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [166, 220]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [135, 134, 207]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [195, 44]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [201, 234, 53]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [74]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [254, 47]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [149, 185, 134]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [130, 225, 3]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [248, 123, 149]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [25]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [147, 134, 223, 75]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [172, 151, 24, 215]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [163]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [62, 203]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [71, 158, 9]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [233]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [226]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [178, 170, 213, 0]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [181, 216, 28]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 84, 213, 196, 28]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [160, 72, 74]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [213]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [20, 161, 250, 196]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [2, 33]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [57, 198, 252, 151, 146]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [222, 255, 91, 94, 99]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [104]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [227, 51]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [108]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [61, 53, 159, 251]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [83, 68]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [176, 88, 174, 140]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [13, 116]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [19, 171]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [9, 205]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [223, 209, 208, 18, 170]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [55]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [122, 236, 80, 230]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [134, 184]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [129, 193, 66]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [95, 110, 50, 211]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [204, 229, 44, 55, 146]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [249, 141, 66]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [139, 18]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [156, 11, 54, 130]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [0]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [0, 1, 255]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "journal_prefix", "args": [{"$bytes": [104, 101, 108, 108, 111]}], "ok": {"$bytes": []}, "post": true}
+{"fn": "transcript_items", "args": [null], "ok": [], "post": true,"from":{"source":"inputs","line":1,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": [{}], "ok": [], "post": true,"from":{"source":"inputs","line":2,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": [[]], "ok": [], "post": true,"from":{"source":"inputs","line":3,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": [{"items": [null, {"role": "user", "content": "abc"}, "bad"]}], "ok": [{"role": "user", "content": "abc"}], "post": true,"from":{"source":"inputs","line":4,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": [[{"role": "assistant"}, 1, {"role": "user", "content": []}, {"$dict": [[1, 2]]}]], "ok": [{"role": "assistant"}, {"role": "user", "content": []}, {"$dict": [[1, 2]]}], "post": true,"from":{"source":"inputs","line":5,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": [{"items": {}}], "ok": [], "post": true,"from":{"source":"inputs","line":6,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": [{"$dict": [["items", [{"a": "b"}]]]}], "ok": [{"a": "b"}], "post": true,"from":{"source":"inputs","line":7,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["", 80], "ok": "", "post": true,"from":{"source":"inputs","line":8,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["hi", 1], "ok": "…", "post": true,"from":{"source":"inputs","line":9,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["hello world", 8], "ok": "hello…", "post": true,"from":{"source":"inputs","line":10,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["hello world", 0], "ok": "hello…", "post": true,"from":{"source":"inputs","line":11,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["abc", -1], "ok": "a…", "post": true,"from":{"source":"inputs","line":12,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["abc", -999], "ok": "…", "post": true,"from":{"source":"inputs","line":13,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["a b c", 3], "ok": "a…", "post": true,"from":{"source":"inputs","line":14,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀", 80], "ok": "文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文…", "post": true,"from":{"source":"inputs","line":15,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,", 80], "ok": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x…", "post": true,"from":{"source":"inputs","line":16,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["somethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomething", 80], "ok": "somethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethi…", "post": true,"from":{"source":"inputs","line":17,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": [{"$utf16": [56575, 97, 32, 98]}, 3], "ok": {"$utf16": [56575, 97, 8230]}, "post": true,"from":{"source":"inputs","line":18,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["abc", {"$int": "9223372036854775809"}], "ok": "abc", "post": true,"from":{"source":"inputs","line":19,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "clip_title", "args": ["abc", {"$int": "-9223372036854775809"}], "ok": "…", "post": true,"from":{"source":"inputs","line":20,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [null], "ok": "", "post": true,"from":{"source":"inputs","line":21,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[]], "ok": "", "post": true,"from":{"source":"inputs","line":22,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[1, {}, {"role": "user", "content": "\n hello world \n next"}]], "ok": "hello world ", "post": true,"from":{"source":"inputs","line":23,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": "<context>hidden</context>\n Hola 👋"}]], "ok": "Hola 👋", "post": true,"from":{"source":"inputs","line":24,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [{"type": "input_text", "text": "<context>ctx"}, {"type": "image"}, {"text": "</context>\n hello"}]}]], "ok": "hello", "post": true,"from":{"source":"inputs","line":25,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": 5}, {"role": "user", "content": "not first"}]], "ok": "", "post": true,"from":{"source":"inputs","line":26,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "assistant", "content": "skip"}, {"role": "user", "content": "first second"}]], "ok": "first", "post": true,"from":{"source":"inputs","line":27,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa z"}]], "ok": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…", "post": true,"from":{"source":"inputs","line":28,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": {"$utf16": [56575, 97]}}]], "ok": {"$utf16": [56575, 97]}, "post": true,"from":{"source":"inputs","line":29,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": "\u001c \n  "}]], "ok": "", "post": true,"from":{"source":"inputs","line":30,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": []}], "ok": {"$bytes": []}, "post": true,"from":{"source":"inputs","line":31,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [112, 97, 114, 116, 105, 97, 108]}], "ok": {"$bytes": []}, "post": true,"from":{"source":"inputs","line":32,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 125, 10]}], "ok": {"$bytes": [123, 125, 10]}, "post": true,"from":{"source":"inputs","line":33,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 125, 13, 10, 112, 97, 114, 116, 105, 97, 108]}], "ok": {"$bytes": [123, 125, 13, 10]}, "post": true,"from":{"source":"inputs","line":34,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 125, 10, 123, 34, 120, 34, 58]}], "ok": {"$bytes": [123, 125, 10]}, "post": true,"from":{"source":"inputs","line":35,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [255, 10, 250]}], "ok": {"$bytes": [255, 10]}, "post": true,"from":{"source":"inputs","line":36,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [10, 10]}], "ok": {"$bytes": [10, 10]}, "post": true,"from":{"source":"inputs","line":37,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "journal_prefix", "args": [{"$bytes": [102, 111, 111, 0, 10, 98, 97, 114]}], "ok": {"$bytes": [102, 111, 111, 0, 10]}, "post": true,"from":{"source":"inputs","line":38,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [null, 42, "ignore", {"text": "kept"}]}]], "ok": "kept", "post": true,"from":{"source":"inputs","line":39,"file":"rust/session-history-rs/parity-inputs.jsonl"}}
+{"fn": "transcript_items", "args": ["user"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["usex"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["usera"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["items"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["itemx"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["itemsa"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [1.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [2.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [0.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["a"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["aa"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [""], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [[1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [[1, 1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [" "], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [" a"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [3.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["aaa"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [[1, 1, 1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [" ,;:-"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [" ,;:x"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [" ,;:-a"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["…"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["…a"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["role"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["rolx"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["rolea"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["content"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["contenx"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["contenta"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["text"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["texx"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["texta"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["</context>"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["</contextx"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["</context>a"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [-1.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [-2.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [80.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [81.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [79.0], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["auser"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["aitems"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [1.0000000000000002], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [0.9999999999999999], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["é"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["a "], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [2.0000000000000004], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [1.9999999999999998], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["éé"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["a ,;:-"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["a…"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["arole"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["acontent"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["atext"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["a</context>"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [-0.9999999999999999], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [-1.0000000000000002], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [5e-324], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [-5e-324], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [80.00000000000001], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [79.99999999999999], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": ["éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [["a"]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [["a", 1, "a"]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [["a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [["a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a"]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "transcript_items", "args": [["a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a", 1, "a"]], "ok": [], "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["user", 42], "ok": "user", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["usex", 42], "ok": "usex", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["usera", 42], "ok": "usera", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.", 42], "ok": "a.", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", 1], "ok": "…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", 2], "ok": "a…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ", 42], "ok": " ", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["x", 42], "ok": "x", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" a", 42], "ok": " a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b", 42], "ok": "a.b", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", 3], "ok": "a.…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ,;:-", 42], "ok": " ,;:-", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ,;:x", 42], "ok": " ,;:x", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ,;:-a", 42], "ok": " ,;:-a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["…", 42], "ok": "…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["…a", 42], "ok": "…a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["items", 42], "ok": "items", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["itemx", 42], "ok": "itemx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["itemsa", 42], "ok": "itemsa", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["role", 42], "ok": "role", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["rolx", 42], "ok": "rolx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["rolea", 42], "ok": "rolea", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["content", 42], "ok": "content", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["contenx", 42], "ok": "contenx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["contenta", 42], "ok": "contenta", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["text", 42], "ok": "text", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["texx", 42], "ok": "texx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["texta", 42], "ok": "texta", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["</context>", 42], "ok": "</context>", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["</contextx", 42], "ok": "</contextx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["</context>a", 42], "ok": "</context>a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", -2], "ok": "a.…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.c", 42], "ok": "a.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca", 42], "ok": "a.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.", 42], "ok": "a.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca.b.ca…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", 80], "ok": "a.b.c", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", 81], "ok": "a.b.c", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a.b.c", 79], "ok": "a.b.c", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["auser", 42], "ok": "auser", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["é", 42], "ok": "é", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a ", 42], "ok": "a ", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["éé", 42], "ok": "éé", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a ,;:-", 42], "ok": "a ,;:-", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a…", 42], "ok": "a…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["aitems", 42], "ok": "aitems", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["arole", 42], "ok": "arole", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["acontent", 42], "ok": "acontent", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["atext", 42], "ok": "atext", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["a</context>", 42], "ok": "a</context>", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé", 42], "ok": "ééééééééééééééééééééééééééééééééééééééééé…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["user", 2147483647], "ok": "user", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["usex", 2147483647], "ok": "usex", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["usera", 2147483647], "ok": "usera", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["t", 2147483647], "ok": "t", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["tr", 2147483647], "ok": "tr", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["", 2147483647], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["trailing.hello world", 1], "ok": "…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["trailing.hello world", 2], "ok": "t…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["trailing.hello world", 0], "ok": "trailing.hello…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ", 2147483647], "ok": " ", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["x", 2147483647], "ok": "x", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" a", 2147483647], "ok": " a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["tra", 2147483647], "ok": "tra", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["trailing.hello world", 3], "ok": "tr…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ,;:-", 2147483647], "ok": " ,;:-", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ,;:x", 2147483647], "ok": " ,;:x", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": [" ,;:-a", 2147483647], "ok": " ,;:-a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["…", 2147483647], "ok": "…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["…a", 2147483647], "ok": "…a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["items", 2147483647], "ok": "items", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["itemx", 2147483647], "ok": "itemx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["itemsa", 2147483647], "ok": "itemsa", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["role", 2147483647], "ok": "role", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["rolx", 2147483647], "ok": "rolx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["rolea", 2147483647], "ok": "rolea", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["content", 2147483647], "ok": "content", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["contenx", 2147483647], "ok": "contenx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["contenta", 2147483647], "ok": "contenta", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["text", 2147483647], "ok": "text", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["texx", 2147483647], "ok": "texx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["texta", 2147483647], "ok": "texta", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["</context>", 2147483647], "ok": "</context>", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["</contextx", 2147483647], "ok": "</contextx", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["</context>a", 2147483647], "ok": "</context>a", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["trailing.hello world", -1], "ok": "trailing.hello…", "post": true,"from":{"source":"boundary"}}
+{"fn": "clip_title", "args": ["trailing.hello world", -2], "ok": "trailing.hello…", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["user"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["usex"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["usera"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [1.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [2.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [0.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["a"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["aa"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [""], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["role"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["rolx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["rolea"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["content"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["contenx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["contenta"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["text"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["texx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["texta"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["</context>"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["</contextx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["</context>a"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [-1.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [-2.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [80.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [81.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [79.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["items"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["itemx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["itemsa"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [" "], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [" a"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [3.0], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["aaa"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [" ,;:-"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [" ,;:x"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [" ,;:-a"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["…"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["…a"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["auser"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [1.0000000000000002], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [0.9999999999999999], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["é"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["arole"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["acontent"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["atext"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["a</context>"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [-0.9999999999999999], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [-1.0000000000000002], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [5e-324], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [-5e-324], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [80.00000000000001], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [79.99999999999999], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["aitems"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["a "], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [2.0000000000000004], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [1.9999999999999998], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["éé"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["a ,;:-"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["a…"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["xx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": ["xxx"], "ok": "", "post": true,"from":{"source":"boundary"}}
+{"fn": "first_user_title", "args": [[1, {}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": 5}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": ""}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": []}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [null]}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[1, {}, {"role": "user", "content": ""}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [null, 42]}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": 5}, {"role": "user", "content": 5}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [null, 42, "ignore", {"text": ""}]}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [{"role": "user", "content": [null, 42, "ignore", {"text": "kept"}]}]}]], "ok": "", "post": true,"from":{"source":"search"}}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [{"type": "input_text", "text": "<context>ctx"}, {"type": "image"}]}]], "ok": "<context>ctx", "post": true,"from":{"source":"search"}}

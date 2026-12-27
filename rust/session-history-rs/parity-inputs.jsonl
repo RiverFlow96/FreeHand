@@ -1,0 +1,39 @@
+{"fn": "transcript_items", "args": [null]}
+{"fn": "transcript_items", "args": [{}]}
+{"fn": "transcript_items", "args": [[]]}
+{"fn": "transcript_items", "args": [{"items": [null, {"role": "user", "content": "abc"}, "bad"]}]}
+{"fn": "transcript_items", "args": [[{"role": "assistant"}, 1, {"role": "user", "content": []}, {"$dict": [[1, 2]]}]]}
+{"fn": "transcript_items", "args": [{"items": {}}]}
+{"fn": "transcript_items", "args": [{"$dict": [["items", [{"a": "b"}]]]}]}
+{"fn": "clip_title", "args": ["", 80]}
+{"fn": "clip_title", "args": ["hi", 1]}
+{"fn": "clip_title", "args": ["hello world", 8]}
+{"fn": "clip_title", "args": ["hello world", 0]}
+{"fn": "clip_title", "args": ["abc", -1]}
+{"fn": "clip_title", "args": ["abc", -999]}
+{"fn": "clip_title", "args": ["a b c", 3]}
+{"fn": "clip_title", "args": ["文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀文😀", 80]}
+{"fn": "clip_title", "args": ["x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,", 80]}
+{"fn": "clip_title", "args": ["somethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomethingsomething", 80]}
+{"fn": "clip_title", "args": [{"$utf16": [56575, 97, 32, 98]}, 3]}
+{"fn": "clip_title", "args": ["abc", {"$int": "9223372036854775809"}]}
+{"fn": "clip_title", "args": ["abc", {"$int": "-9223372036854775809"}]}
+{"fn": "first_user_title", "args": [null]}
+{"fn": "first_user_title", "args": [[]]}
+{"fn": "first_user_title", "args": [[1, {}, {"role": "user", "content": "\n hello world \n next"}]]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": "<context>hidden</context>\n Hola 👋"}]]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [{"type": "input_text", "text": "<context>ctx"}, {"type": "image"}, {"text": "</context>\n hello"}]}]]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": 5}, {"role": "user", "content": "not first"}]]}
+{"fn": "first_user_title", "args": [[{"role": "assistant", "content": "skip"}, {"role": "user", "content": "first second"}]]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa z"}]]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": {"$utf16": [56575, 97]}}]]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": "\u001c \n  "}]]}
+{"fn": "journal_prefix", "args": [{"$bytes": []}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [112, 97, 114, 116, 105, 97, 108]}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 125, 10]}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 125, 13, 10, 112, 97, 114, 116, 105, 97, 108]}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [123, 125, 10, 123, 34, 120, 34, 58]}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [255, 10, 250]}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [10, 10]}]}
+{"fn": "journal_prefix", "args": [{"$bytes": [102, 111, 111, 0, 10, 98, 97, 114]}]}
+{"fn": "first_user_title", "args": [[{"role": "user", "content": [null, 42, "ignore", {"text": "kept"}]}]]}
