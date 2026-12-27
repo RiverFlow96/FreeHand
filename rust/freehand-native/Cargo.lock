@@ -270,6 +270,7 @@ dependencies = [
  "journal-text-rs",
  "provider-wire-rs",
  "reqwest",
+ "responses-request-rs",
  "rustix",
  "serde_json",
  "session-history-rs",
@@ -890,6 +891,16 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "responses-request-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
