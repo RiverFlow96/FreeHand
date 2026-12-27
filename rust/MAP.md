@@ -24,7 +24,8 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Production live session orchestration, locking and auth store | Open | Still coordinated by Python; native writer strictly isolated |
 | Responses wire line/completion helpers | Done, switched on in installed host | 187 exact + 62 held-out; 10/10 condition outcomes; copied runtime stays stdlib-only |
 | Responses HTTP/SSE transport and output digest | Native loopback prototype verified | Fragmented SSE/JSON, terminal/errors/usage, deadlines/cancellation, exact differential fixture tests; writable lab integration |
-| Production runtime, tools, other providers, auth, quotas | Open | No production cutover; real account transport and retries still original |
+| Chat Completions and Anthropic Messages HTTP/SSE normalization | Native loopback prototype verified | SDK/Python differential tests, fragmented tool calls, signatures, refusal, cache accounting and JSON; shared bounded transport |
+| Production runtime, tools, auth, quotas | Open | No production cutover; real account transport, request conversion and retries still original |
 | Standalone native CLI and HTTP/SSE Workbench fixture | Prototype verified | Native history inspection, embedded assets, isolated loopback HTTP/SSE with 8 independent tests |
 | Production CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point remains; only subset exercised in fixture |
 | Tauri desktop shell + packaging | Scaffold only | In-process native server and exact-origin navigation; Cargo metadata verified, native builds blocked by absent Linux development dependencies |
