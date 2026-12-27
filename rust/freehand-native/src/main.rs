@@ -34,7 +34,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}",running.address);
             tokio::signal::ctrl_c().await?;
         }
-        [arg,port,idle,total,cancel] if arg=="provider-fixture" => {
+        [arg,port,idle,total,cancel] if matches!(arg.as_str(),"provider-fixture"|"provider-chat-fixture"|"provider-anthropic-fixture") => {
             let port=port.parse::<u16>()?;
             let idle=idle.parse::<u64>()?;
             let total=total.parse::<u64>()?;
@@ -50,14 +50,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=cancel_tx.send(true);});
             }
             let bounds=freehand_native::provider::Bounds{idle:std::time::Duration::from_millis(idle),total:std::time::Duration::from_millis(total)};
-            let outcome=freehand_native::provider::call_fixture(port,body,bounds,rx).await;
+            let protocol=match arg.as_str(){"provider-chat-fixture"=>freehand_native::provider::Protocol::Chat,"provider-anthropic-fixture"=>freehand_native::provider::Protocol::Anthropic,_=>freehand_native::provider::Protocol::Responses};
+            let outcome=freehand_native::provider::call_protocol_fixture(protocol,port,body,bounds,rx).await;
             drop(tx);
             match outcome{
                 Ok(result)=>println!("{result}"),
                 Err(err)=>{println!("{}",err.value());return Err(err.into());}
             }
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | provider-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

@@ -1,7 +1,25 @@
-//! OpenAI Responses wire/HTTP adapter, enabled only against an explicit loopback fixture.
+//! Responses, Chat Completions and Anthropic HTTP adapter for explicit loopback fixtures.
 //! No credentials, auth headers, proxies, arbitrary redirects or real provider traffic.
 #![forbid(unsafe_code)]
+use crate::{anthropic, chat};
 use futures_util::StreamExt;
+
+#[derive(Clone, Copy, Default)]
+pub enum Protocol {
+    #[default]
+    Responses,
+    Chat,
+    Anthropic,
+}
+impl Protocol {
+    fn path(self) -> &'static str {
+        match self {
+            Self::Responses => "/v1/responses",
+            Self::Chat => "/v1/chat/completions",
+            Self::Anthropic => "/v1/messages",
+        }
+    }
+}
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -23,7 +41,7 @@ pub struct Failure {
     pub retry_after: Option<f64>,
 }
 impl Failure {
-    fn new(kind: &'static str, message: impl Into<String>) -> Self {
+    pub(crate) fn new(kind: &'static str, message: impl Into<String>) -> Self {
         Self {
             kind,
             message: message.into(),
@@ -42,14 +60,14 @@ impl fmt::Display for Failure {
     }
 }
 impl std::error::Error for Failure {}
-type Result<T> = std::result::Result<T, Failure>;
+pub(crate) type Result<T> = std::result::Result<T, Failure>;
 fn interrupted() -> Failure {
     Failure::new(
         "StreamInterrupted",
         "the stream ended before response.completed",
     )
 }
-fn truth(v: &Value) -> bool {
+pub(crate) fn truth(v: &Value) -> bool {
     match v {
         Value::Null => false,
         Value::Bool(b) => *b,
@@ -59,14 +77,14 @@ fn truth(v: &Value) -> bool {
         Value::Object(o) => !o.is_empty(),
     }
 }
-fn error_payload(v: &Value) -> Value {
+pub(crate) fn error_payload(v: &Value) -> Value {
     if v.is_object() {
         v.clone()
     } else {
         json!({"message":v.as_str().unwrap_or("invalid error")})
     }
 }
-fn failure(code: Option<&str>, message: String, err: &Value) -> Failure {
+pub(crate) fn failure(code: Option<&str>, message: String, err: &Value) -> Failure {
     let retry_after = err["retry_after_ms"]
         .as_f64()
         .or_else(|| err["retry_after_ms"].as_str()?.parse().ok())
@@ -137,10 +155,13 @@ pub struct Responses {
     terminal: Option<Value>,
     stopped: bool,
     reply_activity: bool,
+    chat: Option<chat::Chat>,
+    anthropic: Option<anthropic::Messages>,
+    anthropic_done: bool,
 }
 impl Responses {
     pub fn feed(&mut self, chunk: &[u8]) -> Result<()> {
-        if self.terminal.is_some() || self.stopped {
+        if self.terminal.is_some() || self.stopped || self.anthropic_done {
             return Ok(());
         }
         self.total = self
@@ -159,7 +180,7 @@ impl Responses {
                 let line = std::mem::take(&mut self.partial);
                 self.line(line)?;
             }
-            if self.terminal.is_some() || self.stopped {
+            if self.terminal.is_some() || self.stopped || self.anthropic_done {
                 break;
             }
         }
@@ -201,6 +222,12 @@ impl Responses {
         if self.count > MAX_EVENTS {
             return Err(Failure::new("Limit", "too many SSE events"));
         }
+        if let Some(chat) = &mut self.chat {
+            if truth(&d["choices"]) || truth(&d["usage"]) {
+                self.reply_activity = true;
+            }
+            return chat.chunk(d, &mut self.observed);
+        }
         let kind = d["type"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -209,6 +236,10 @@ impl Responses {
             .to_owned();
         if !matches!(kind.as_str(), "ping" | "keepalive") {
             self.reply_activity = true;
+        }
+        if let Some(anthropic) = &mut self.anthropic {
+            self.anthropic_done = anthropic.chunk(d, &kind, &mut self.observed)?;
+            return Ok(());
         }
         self.observed.push((kind.clone(), d.clone()));
         match kind.as_str() {
@@ -268,7 +299,7 @@ impl Responses {
         std::mem::take(&mut self.reply_activity)
     }
     pub fn is_finished(&self) -> bool {
-        self.terminal.is_some() || self.stopped
+        self.terminal.is_some() || self.stopped || self.anthropic_done
     }
     pub fn finish(mut self) -> Result<(Value, Vec<(String, Value)>)> {
         if !self.is_finished() {
@@ -279,6 +310,13 @@ impl Responses {
             if !self.is_finished() {
                 self.dispatch()?;
             }
+        }
+        if let Some(anthropic) = self.anthropic.take() {
+            return Ok((anthropic.finish(self.anthropic_done)?, self.observed));
+        }
+        if let Some(chat) = self.chat.take() {
+            let response = chat.finish(self.stopped, &mut self.observed)?;
+            return Ok((response, self.observed));
         }
         let response = self.terminal.ok_or_else(interrupted)?;
         Ok((response, self.observed))
@@ -383,6 +421,15 @@ pub async fn call_fixture(
     port: u16,
     body: Value,
     bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+) -> Result<Value> {
+    call_protocol_fixture(Protocol::Responses, port, body, bounds, cancel).await
+}
+pub async fn call_protocol_fixture(
+    protocol: Protocol,
+    port: u16,
+    body: Value,
+    bounds: Bounds,
     mut cancel: watch::Receiver<bool>,
 ) -> Result<Value> {
     if port == 0 || !body.is_object() || !matches!(body["model"].as_str(), Some("offline-fixture"))
@@ -405,7 +452,7 @@ pub async fn call_fixture(
     let start = Instant::now();
     let resp = bounded(
         client
-            .post(format!("http://127.0.0.1:{port}/v1/responses"))
+            .post(format!("http://127.0.0.1:{port}{}", protocol.path()))
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(wire)
             .send(),
@@ -434,7 +481,11 @@ pub async fn call_fixture(
     let streaming = status.is_success()
         && (ctype.contains("event-stream") || truth(&body["stream"]) && !ctype.contains("json"));
     let mut chunks = resp.bytes_stream();
-    let mut parser = Responses::default();
+    let mut parser = Responses {
+        chat: matches!(protocol, Protocol::Chat).then(chat::Chat::default),
+        anthropic: matches!(protocol, Protocol::Anthropic).then(anthropic::Messages::default),
+        ..Default::default()
+    };
     let mut raw = Vec::new();
     let mut last_reply = Instant::now();
     loop {
@@ -503,11 +554,23 @@ pub async fn call_fixture(
             Vec::new(),
         )
     };
-    let response = validate(data).map_err(|mut e| {
+    let response = (match protocol {
+        Protocol::Responses => validate(data),
+        Protocol::Chat if streaming => Ok(data),
+        Protocol::Chat => chat::from_json(data),
+        Protocol::Anthropic if streaming => Ok(data),
+        Protocol::Anthropic => anthropic::normalize(data),
+    })
+    .map_err(|mut e| {
         if e.retry_after.is_none() {
             e.retry_after = retry;
         }
         e
     })?;
-    Ok(json!({"response":response,"events":events,"digest":digest(&response,true)?}))
+    let summary = match protocol {
+        Protocol::Responses => digest(&response, true)?,
+        Protocol::Chat => chat::digest(&response, true)?,
+        Protocol::Anthropic => anthropic::digest(&response)?,
+    };
+    Ok(json!({"response":response,"events":events,"digest":summary}))
 }
