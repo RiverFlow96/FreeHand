@@ -126,7 +126,10 @@ class AgentLabContract(unittest.TestCase):
         self.message(s,"stop after first")
         self.assertTrue(self.reached.wait(3))
         self.assertTrue(self.page(s)["state"]["busy"])
-        self.assertEqual(self.page(s)["history"],[]) # whole turn stays staged until termination
+        live=self.page(s)
+        self.assertEqual([e["type"] for e in live["history"]],["user","assistant","tool"])
+        self.assertEqual(live["history"][-1]["output"],"safe")
+        self.assertEqual(live["seq"],4) # user, assistant, tool intent and result are already durable
         self.message(s,"duplicate",expected=409)
         if os.name=="posix":
             import fcntl
@@ -140,16 +143,18 @@ class AgentLabContract(unittest.TestCase):
         _,items,m=self.files(s);self.assertEqual(Responses().open_calls(items),[])
         self.assertEqual(m["fixture_tool_calls"],1)
 
-    def test_process_crash_before_commit_rolls_back_without_replay(self):
+    def test_process_crash_retains_completed_round_without_replay(self):
         s=self.create();self.script=[reply("first",[("a","fixture_add",'{"a":2,"b":3}')]),"wait"]
         self.message(s,"interrupted by crash")
         self.assertTrue(self.reached.wait(3))
         self.proc.kill();self.proc.communicate(timeout=5);self.release.set()
         self.start();page=self.page(s)
-        self.assertFalse(page["state"]["busy"]);self.assertEqual(page["history"],[]);self.assertEqual(page["seq"],0)
+        self.assertFalse(page["state"]["busy"]);self.assertEqual(page["history"][-1]["status"],"interrupted");self.assertEqual(page["seq"],7)
+        self.assertEqual([e["type"] for e in page["history"]].count("tool"),1)
+        _,items,_=self.files(s);self.assertEqual(Responses().open_calls(items),[])
         self.assertEqual(len(self.fixture.requests),2)
         self.script=[reply("new")];self.message(s,"new request");page=self.wait_idle(s)
-        self.assertEqual([e["text"] for e in page["history"] if e["type"]=="user"],["new request"])
+        self.assertEqual([e["text"] for e in page["history"] if e["type"]=="user"],["interrupted by crash","new request"])
         self.assertEqual(len(self.fixture.requests),3)
 
     def test_external_edit_conflict_leaves_user_files_untouched(self):
@@ -161,10 +166,11 @@ class AgentLabContract(unittest.TestCase):
         self.release.set()
         p=self.wait_idle(s)
         self.assertEqual((d/"transcript.json").read_bytes(),changed)
-        self.assertEqual((d/"log/journal.jsonl").read_bytes(),b"")
-        self.assertEqual(p["seq"],0)
+        rows=[json.loads(x) for x in (d/"log/journal.jsonl").read_text().splitlines()]
+        self.assertEqual([r["kind"] for r in rows],["user"])
+        self.assertEqual(p["seq"],1)
         c,event=self.stream(s,0);hello=event();c.close()
-        self.assertIn("failed before commit",hello["problem"])
+        self.assertIn("checkpoint failed",hello["problem"])
 
     def test_refusal_discards_rejected_output(self):
         s=self.create();self.script=[reply("first",[("a","fixture_add",'{"a":2,"b":3}')]),reply(calls=[("bad","fixture_echo",'{"text":"no"}')],refused=True)]
