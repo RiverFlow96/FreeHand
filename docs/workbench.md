@@ -32,6 +32,7 @@ See [web-ui.md](web-ui.md) for general interface behaviour and keyboard interact
 |---|---|
 | Worktrees | List, create and open isolated branches/folders, and remove clean worktrees. Dirty worktrees are never force-removed, and conversations are not copied automatically. |
 | Git | Status, working-tree and staged diffs, per-file stage/unstage, commit, commit inspection, branch switch/create/merge/safe delete, remotes, fetch/pull/push and stash. Pull is fast-forward only; force push is not offered. |
+| Git history | Native commit graph with all refs or current HEAD, parent/merge connections, branch and tag labels, search of loaded commits, more history, and a read-only patch inspector. |
 | Merge conflicts | Displays Git's conflict state so you can resolve files in an editor and stage them. Not a built-in three-way merge editor. |
 | Integrated terminal | Independent PTYs, multiple tabs, keyboard/paste, `Ctrl-C`, resize and exit status. Terminal output is never sent to the model automatically. |
 | Diff review | Add file references, selected lines and review comments from Git or turn diffs into the composer draft; nothing is sent until you send it. |
@@ -47,10 +48,25 @@ See [web-ui.md](web-ui.md) for general interface behaviour and keyboard interact
 | Service health | Shows process status, version, disk, Git, draft storage status, copyable diagnostics, draft export and desktop service restart. |
 | Connections | Named profiles with protocol, endpoint, key variable, private credential storage, gateways, retry/timeout limits, extra request parameters and environment policy. |
 | Skills | Import, paste, edit, confirm replacement and remove user `SKILL.md` files. Manages user skills only and never runs install scripts. |
-| Usage | Aggregates local session tokens and costs by model and period, with unknown-price indicators and custom budgets. Not a provider billing or subscription-balance API. |
+| Usage | Aggregates local session tokens and costs by model and period. Separately, the sidebar displays actual remaining subscription windows when the service reports them through a supported reader. |
 | Activity | Lists running, failed/stopped and unread conversations with open, stop and mark-read actions. Never retries tasks automatically. |
 | Trash and recovery | Lists deleted sessions, restores them, or permanently deletes them after typing the session ID. Deleting a conversation does not delete workspace files. |
 | Personalization | English and Simplified Chinese interface labels, font size, font family, density and remappable shortcuts synced with the desktop menu. Model output, diagnostics and Git output are not translated. |
+
+### Git history and plan usage
+
+Open **Git → History** to inspect the local commit graph. Use **All refs** to include local branches,
+remote-tracking refs, tags and detached HEAD, or choose the current HEAD scope. Select a commit to inspect its patch.
+Search operates on loaded commits; loading more expands the same snapshot, up to 1,000 commits.
+Refresh when refs change. History reads Git locally without fetching remote objects, writing to the index or running
+an agent turn. A shallow history is explicitly identified.
+
+When the active service reports plan limits, the sidebar footer shows both available window rings (for ChatGPT,
+typically five hours and seven days) and remaining percentages. Hover or focus to see reset times and the
+source; click for Usage. ChatGPT limits are reported by the local, signed-in Codex CLI's account API; they are not
+per-model estimates. A known mismatch with the Freehand account hides the rings; if account agreement cannot be
+verified, the tooltip identifies the source. Unsupported services and missing windows are never estimated. No
+model inference is needed to retrieve limits.
 
 ## Files and context boundaries
 
