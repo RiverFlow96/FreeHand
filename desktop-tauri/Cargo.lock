@@ -964,6 +964,7 @@ dependencies = [
  "getrandom 0.4.4",
  "httpdate",
  "journal-text-rs",
+ "other-requests-rs",
  "provider-wire-rs",
  "reqwest",
  "responses-request-rs",
@@ -2232,6 +2233,18 @@ name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
+
+[[package]]
+name = "other-requests-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
 
 [[package]]
 name = "pango"
