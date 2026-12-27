@@ -39,13 +39,14 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.providers
-    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs
+    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request
     from .calltrace import mark_cache_points
 except ImportError:                    # run as a script (container mode)
     import auth as _auth  # noqa: E402
     import imagefiles  # noqa: E402
     import provider_wire  # noqa: E402
     import tool_pairs  # noqa: E402
+    import responses_request  # noqa: E402
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
@@ -352,34 +353,19 @@ class Responses:
 
     def body(self, agent: Any, plan: bool) -> dict[str, Any]:
         cfg = agent.cfg
-        effort = cfg.get("reasoning_effort") or "medium"
-        persistent = effort == "persistent"
-        items = [{k: v for k, v in it.items() if k != "id"} if it.get("type") in self.UNSENT_ID and "id" in it else it
-                 for it in self.sendable(imagefiles.outgoing(agent, self.name))
-                 if persistent or it.get("type") not in self.TIMING]
-        body: dict[str, Any] = {
-            "model": deployment(cfg["model"], cfg.get("accounts")), "instructions": agent.prompt, "input": items, "tools": agent.tools,
-            "parallel_tool_calls": bool(cfg.get("parallel_tool_calls", True)),
-            "reasoning": {"effort": effort},
-            "store": False, "include": ["reasoning.encrypted_content"],
-            "stream": bool(cfg.get("stream", True)) or plan,       # a ChatGPT sign-in requires streaming
-        }
-        if persistent:
-            # A separate summary request must not start its own clock. The task replays its original cutoff.
-            if getattr(agent, "_compacting", False):
-                body.pop("reasoning")
-            else:
-                body["reasoning"] = {"experimental": {"persistent": {"deadline": "24h"}}}
-                body["tools"] = [*agent.tools, {"type": "clock"}]
-        if cfg.get("service_tier") is not None:
-            body["service_tier"] = cfg["service_tier"]
-        if cfg.get("reasoning_summary") and "reasoning" in body:
-            body["reasoning"]["summary"] = cfg["reasoning_summary"]
-        if cfg.get("prompt_cache_key", True):
-            body["prompt_cache_key"] = agent.meta["session_id"]
-        if cfg.get("max_output_tokens") and not plan:            # rejected with a ChatGPT sign-in
-            body["max_output_tokens"] = int(cfg["max_output_tokens"])
-        return body
+        cache_enabled = cfg.get("prompt_cache_key", True)
+        return responses_request.build_response_request({
+            "model": deployment(cfg["model"], cfg.get("accounts")), "prompt": agent.prompt,
+            "items": imagefiles.outgoing(agent, self.name), "tools": agent.tools,
+            "effort": cfg.get("reasoning_effort") or "medium",
+            "parallel_tool_calls": cfg.get("parallel_tool_calls", True),
+            "stream": cfg.get("stream", True), "plan": plan,
+            "compacting": getattr(agent, "_compacting", False),
+            "service_tier": cfg.get("service_tier"), "summary": cfg.get("reasoning_summary"),
+            "cache_enabled": cache_enabled, "session_id": agent.meta["session_id"] if cache_enabled else None,
+            # A ChatGPT sign-in rejects max_output_tokens and requires streaming.
+            "max_output_tokens": int(cfg["max_output_tokens"]) if cfg.get("max_output_tokens") and not plan else None,
+        })
 
     def send(self, agent: Any, token: str | None, kind: str) -> dict[str, Any]:
         cfg = agent.cfg
@@ -1217,7 +1203,11 @@ def deployment(model: Any, accounts: Any) -> str:
     {"gw-": "team-a"} sends gw-gpt-6-astra as gw/gpt-6-astra@team-a. Everything else (display, price,
     context window) keeps the configured name; a model under no listed prefix goes as it is."""
     name = str(model or "")
-    for prefix, account in (accounts or {}).items() if isinstance(accounts, dict) else ():
+    if not isinstance(accounts, dict):
+        return name
+    if all(isinstance(prefix, str) and isinstance(account, str) for prefix, account in accounts.items()):
+        return responses_request.deployment_name(name, [[prefix, account] for prefix, account in accounts.items()])
+    for prefix, account in accounts.items():
         if prefix and account and name.startswith(prefix) and len(name) > len(prefix):
             return f"{prefix.rstrip('-')}/{name[len(prefix):]}@{account}"
     return name
