@@ -23,6 +23,8 @@
   // a commit message being written outlives the Git panel being drawn again (a stage, an unstage, a refresh), one per
   // repository; it is let go once committed
   const commitDrafts = new Map();
+  const gitViews = new Map();
+  const graphStates = new Map();
   const filesAt = new Map();                          // the Files list's folder and options, per conversation
   // pages of the settings window (the workbench draws them there) and the settings tab each is on
   const settingsTab = { workspaces: "workspaces", usage: "usage", trash: "trash",
@@ -674,6 +676,7 @@
       const heading = row(summary, more);
       heading.classList.add("git-heading");
       body.replaceChildren(heading, tabs, content);
+      const viewKey = sid + "\0" + data.root;
       const views = {
         Changes() {
           const chosen = new Set(), list = el("div", "git-files"), patch = el("div", "git-patch diff");
@@ -761,15 +764,24 @@
           if (data.files.length) show(data.files[0], false).catch(() => {});
         },
         History() {
-          content.replaceChildren();
-          const detail = el("pre", "git-patch");
-          for (const line of data.log.split("\n").filter(Boolean)) {
-            content.append(button(line, async () => {
-              const found = await request("git-commit", { commit: line.split("\t")[0] }, sid);
-              detail.textContent = found.patch + (found.cut ? "\n[Truncated]" : "");
-            }, "commit-row"));
-          }
-          content.append(detail, el("h3", "", "Stashes"), el("pre", "", data.stashes.join("\n") || "No stashes"));
+          const state = graphStates.get(viewKey) || {};
+          graphStates.set(viewKey, state);
+          const legacy = () => {
+            content.replaceChildren();
+            const detail = el("pre", "git-patch");
+            for (const line of data.log.split("\n").filter(Boolean)) {
+              content.append(button(line, async () => {
+                const found = await request("git-commit", { commit: line.split("\t")[0] }, sid);
+                detail.textContent = found.patch + (found.cut ? "\n[Truncated]" : "");
+              }, "commit-row"));
+            }
+            content.append(detail, el("h3", "", "Stashes"), el("pre", "", data.stashes.join("\n") || "No stashes"));
+          };
+          window.FreehandGitGraph.mount(content, {
+            request: (name, query) => request(name, query, sid),
+            active: () => active(body) && view.session === sid,
+            state, stashes: data.stashes, copy, fallback: legacy,
+          });
         },
         Branches() {
           content.replaceChildren();
@@ -818,11 +830,14 @@
       };
       for (const [name, draw] of Object.entries(views)) {
         const tab = button(name, () => {
+          gitViews.set(viewKey, name);
           tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.name === name)); draw();
         });
         tab.dataset.name = name; tabs.append(tab);
       }
-      tabs.firstChild.classList.add("on"); views.Changes();
+      const initial = gitViews.get(viewKey) || "Changes";
+      tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.name === initial));
+      views[initial]();
     },
     async preview(body, sid) {
       const saved = recall("freehand.previewURLs", {});

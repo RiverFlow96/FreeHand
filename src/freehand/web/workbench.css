@@ -207,3 +207,46 @@ dialog.settings .card.conn-sub .model-checklist-row input[type="checkbox"] { wid
 dialog.settings .card.conn-sub .model-checklist-row .model-checklist-name { overflow-wrap: anywhere; }
 dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { color: var(--muted);
   font-size: var(--text-s); flex: none; }
+
+/* Git History: compact rows sharing the same lane coordinates, with native scrolling and focus. */
+.git-graph { --graph-l0: #2486bd; --graph-l1: #ad67c4; --graph-l2: #419b6f; --graph-l3: #c07832;
+  --graph-l4: #bf546e; --graph-l5: #6787d6; --graph-l6: #639c9e; --graph-l7: #a58d42;
+  min-width: 0; display: grid; gap: 8px; }
+.git-graph-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.git-graph-toolbar input { min-width: 90px; flex: 1; }
+.git-graph-toolbar select, .git-graph-toolbar input { padding: 5px 7px; border-radius: 5px;
+  border: 1px solid var(--hair); background: var(--bg); color: var(--ink); font: inherit; }
+.git-graph-status { font-size: 12px; color: var(--muted); }
+.git-graph-list { overflow: auto; max-height: 54vh; border: 1px solid var(--hair); border-radius: 7px; }
+.git-graph-row { display: flex; align-items: center; min-width: 100%; width: max-content; height: 36px;
+  border: none; background: transparent; color: var(--ink); text-align: start; padding: 0 8px 0 3px;
+  cursor: pointer; font: inherit; }
+.git-graph-row:hover, .git-graph-row.match { background: var(--hover); }
+.git-graph-row[aria-pressed="true"] { background: var(--hover); box-shadow: inset 3px 0 var(--accent); }
+.git-graph-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.git-graph-lanes { flex: none; }
+.git-graph-edge { stroke: var(--lane); stroke-width: 1.7; }
+.git-graph-node { stroke: var(--bg); stroke-width: 1.5; fill: var(--lane); }
+.git-graph-node.is-head { stroke: var(--lane); fill: var(--bg); stroke-width: 2; }
+.git-graph .lane-0 { --lane: var(--graph-l0); }
+.git-graph .lane-1 { --lane: var(--graph-l1); }
+.git-graph .lane-2 { --lane: var(--graph-l2); }
+.git-graph .lane-3 { --lane: var(--graph-l3); }
+.git-graph .lane-4 { --lane: var(--graph-l4); }
+.git-graph .lane-5 { --lane: var(--graph-l5); }
+.git-graph .lane-6 { --lane: var(--graph-l6); }
+.git-graph .lane-7 { --lane: var(--graph-l7); }
+.git-graph-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.git-graph-subject { white-space: nowrap; max-width: 350px; overflow: hidden; text-overflow: ellipsis; }
+.git-graph-sha { font-size: 11px; color: var(--muted); }
+.git-graph-refs { display: inline-flex; gap: 4px; }
+.git-graph-ref { font-size: 11px; color: var(--ink); border: 1px solid var(--hair); background: var(--hover);
+  border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.git-graph-ref.local { border-color: var(--graph-l0); }
+.git-graph-ref.remote { border-color: var(--graph-l2); }
+.git-graph-ref.tag { border-color: var(--graph-l3); }
+.git-graph-ref.head { font-weight: 600; border-color: var(--accent); }
+.git-graph-detail { min-width: 0; display: grid; gap: 5px; }
+.git-graph-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.git-graph-detail-head strong { overflow-wrap: anywhere; }
+.git-graph-detail p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }

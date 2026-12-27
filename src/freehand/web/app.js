@@ -3141,62 +3141,104 @@ function modelName(name, text) {
   return span;
 }
 
-// The service beside Settings. Where it reports what is left of a plan (/api/workbench/limits), a ring shows its
-// shortest limit and hovering lists them all; a service that reports nothing is a name only.
-const serviceLimits = { name: null, item: null, at: 0, asking: false, drawn: "" };
+// The service beside Settings reports account quota, not the selected model's context or token cost.
+const serviceLimits = { name: null, item: null, at: 0, pending: null, revision: 0, drawn: "", failed: false };
 function limitName(w) {
-  return w.minutes >= 10080 ? "Weekly limit" : w.minutes >= 1440 ? `${Math.round(w.minutes / 1440)}-day limit`
+  return w.minutes === 10080 ? "Weekly limit" : w.minutes >= 1440 ? `${Math.round(w.minutes / 1440)}-day limit`
     : w.minutes ? `${Math.round(w.minutes / 60)}h limit` : "Limit";
+}
+function limitShort(w) {
+  return w.minutes === 10080 ? "7d" : w.minutes >= 1440 ? `${Math.round(w.minutes / 1440)}d`
+    : w.minutes ? `${Math.round(w.minutes / 60)}h` : "Limit";
 }
 function resetsIn(t) {
   const mins = Math.max(0, Math.round((t * 1000 - Date.now()) / 60000)), d = Math.floor(mins / 1440);
   const h = Math.floor(mins % 1440 / 60), m = mins % 60;
-  return `Resets in ${d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`}`;
+  return t * 1000 <= Date.now() ? "Reset time passed; refresh to check"
+    : `Resets in ${d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`}`;
 }
 function paintService() {
   const name = serviceLimits.name, item = serviceLimits.item, node = $("service"), card = $("service-card");
-  const windows = item && item.state === "ok" ? item.windows : [];
-  const left = (w) => Math.round(100 - w.used_percent);
-  const ring = (n) => {
+  const windows = item?.state === "ok" ? (item.windows || []).filter(w => Number.isFinite(w.used_percent))
+    .sort((a, b) => (a.minutes || Infinity) - (b.minutes || Infinity)) : [];
+  const left = w => Math.round(Math.max(0, Math.min(100, 100 - w.used_percent)));
+  const stale = serviceLimits.failed || (item?.checked && Date.now() - item.checked * 1000 > 60000)
+    || windows.some(w => w.resets_at && w.resets_at * 1000 <= Date.now());
+  const ring = n => {
     const mark = el("span", "quota-ring" + (n <= 10 ? " low" : ""));
     mark.style.setProperty("--left", String(n));
+    mark.setAttribute("aria-hidden", "true");
     return mark;
   };
-  // the button is rebuilt only when what it shows changed: one rebuilt under the pointer loses the click in progress
-  const drawn = JSON.stringify([name, windows.map(left)]);
+  // Don't replace the button under the pointer unless its contents changed.
+  const drawn = JSON.stringify([name, windows.map(w => [w.minutes, left(w)]), Boolean(stale), item?.state]);
   if (drawn !== serviceLimits.drawn) {
     serviceLimits.drawn = drawn;
     $("service-wrap").hidden = !name;
+    node.classList.toggle("has-quota", Boolean(windows.length));
+    node.classList.toggle("stale", Boolean(stale));
     node.replaceChildren(el("span", "name", name || ""));
-    node.title = windows.length ? "" : "The service this conversation uses";
-    // the shortest window is the one a long task runs into first: of five hours and a week, the five hours
-    const first = [...windows].sort((a, b) => (a.minutes || Infinity) - (b.minutes || Infinity))[0];
-    if (first) node.prepend(ring(left(first)));
+    if (windows.length) {
+      node.replaceChildren(...windows.map(w => {
+        const group = el("span", "quota-window");
+        group.append(ring(left(w)), el("span", "quota-label", limitShort(w)),
+          el("span", "quota-percent", `${left(w)}%`));
+        return group;
+      }));
+    }
+    node.setAttribute("aria-label", windows.length
+      ? `${item.source || name} account quota: ${windows.map(w => `${limitName(w)} ${left(w)}% left`).join(", ")}`
+      + (stale ? ", last reported values" : "")
+      : `${name || ""}; quota unavailable`);
+    node.title = "";
   }
-  card.hidden = !windows.length;
-  if (!windows.length) return;
-  card.replaceChildren(el("b", "", item.plan ? `${name} · ${item.plan}` : name));
+  card.hidden = !name;
+  if (!name) return;
+  card.replaceChildren(el("b", "", item?.plan ? `${name} · ${item.plan}` : name));
+  if (!windows.length) {
+    const reason = item?.state === "account_mismatch" ? item.detail
+      : item?.state === "missing" ? "Codex CLI is not installed."
+        : item?.state === "signed_out" ? "Sign in to Codex CLI to check quota."
+          : "Quota unavailable for this service.";
+    card.append(el("span", "quota-note", reason));
+    return;
+  }
   for (const w of windows) {
     const row = el("span", "row");
     row.append(ring(left(w)), el("span", "what", limitName(w)), el("span", "left", `${left(w)}% left`));
     card.append(row);
     if (w.resets_at) card.append(el("span", "when", resetsIn(w.resets_at)));
   }
+  card.append(el("span", "quota-note", item.account_match === "email"
+    ? "Source: Codex CLI (same sign-in email). Account limits, not model-specific."
+    : "Source: Codex CLI account; same Freehand account not verified."));
+  if (item.checked) card.append(el("span", "quota-note",
+    `Checked ${new Date(item.checked * 1000).toLocaleTimeString()}${stale ? " · last reported values" : ""}`));
 }
 async function drawService(name, fresh = false) {
   const changed = name !== serviceLimits.name;
-  if (changed) Object.assign(serviceLimits, { name, item: null, at: 0 });
+  if (changed) Object.assign(serviceLimits, { name, item: null, at: 0, failed: false,
+    revision: serviceLimits.revision + 1 });
   paintService();
-  // asked when the service changes and again when looked at, at most once a minute (the server keeps it that long)
-  if (!name || serviceLimits.asking || !(changed || (fresh && Date.now() - serviceLimits.at > 60000))) return;
-  serviceLimits.asking = true;
+  if (!name || !(changed || (fresh && Date.now() - serviceLimits.at > 60000))) return;
+  const revision = ++serviceLimits.revision;
+  // One endpoint reports every supported service. A changed service may share the in-flight read,
+  // but only the latest selection is allowed to paint the result.
+  if (!serviceLimits.pending) {
+    serviceLimits.pending = api("/api/workbench/limits").finally(() => { serviceLimits.pending = null; });
+  }
   try {
-    const found = await api("/api/workbench/limits");
-    if (name !== serviceLimits.name) return;
-    serviceLimits.item = (found.items || []).find((item) => item.service === name) || null;
-    serviceLimits.at = Date.now();
-    paintService();
-  } catch { /* the name stays; a ring that cannot be read is not drawn */ } finally { serviceLimits.asking = false; }
+    const found = await serviceLimits.pending;
+    if (revision !== serviceLimits.revision) return;
+    serviceLimits.item = (found.items || []).find(item => item.service === name) || null;
+    serviceLimits.failed = false;
+  } catch {
+    if (revision !== serviceLimits.revision) return;
+    serviceLimits.failed = true;
+  }
+  if (revision !== serviceLimits.revision) return;
+  serviceLimits.at = Date.now();
+  paintService();
 }
 
 function drawModel() {
@@ -7485,7 +7527,10 @@ if (desktop && desktop.onCommand) {                   // the application menu's 
 
 // Back to the page: the session open is seen now (the tab's mark goes), and what changed meanwhile is drawn.
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && view.overview) drawSessions();
+  if (!document.hidden && view.overview) {
+    drawSessions();
+    void drawService(serviceLimits.name, true);
+  }
 });
 
 // A session's address pasted into a tab that has the page open, or Back and Forward, change the hash: that session
