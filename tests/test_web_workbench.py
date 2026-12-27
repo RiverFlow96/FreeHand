@@ -668,7 +668,12 @@ def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page)
            input.value='draft '+w.document.getElementById('title').textContent;
            w.keepDraft(); w.saveDrafts();
          }""")
-    page.eval("document.querySelector('.split-secondary iframe').contentWindow.freehandStorage.flush()")
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    page.eval(f"""window.secondPane=document.querySelector('.split-secondary iframe').contentWindow;
+        secondPane.attach([new secondPane.File([Uint8Array.from(atob('{png}'), c=>c.charCodeAt(0))],
+            'fixture.png', {{type:'image/png'}})]);""")
+    page.wait_for(f"secondPane.paneDraftSnapshot('{ids[1]}').images.length===1")
+    page.eval("secondPane.freehandStorage.flush()")
     review_screenshots(page, "split-four-sessions")
     assert not page.eval(f"freehandSplit.open('{ids[4]}', 'Session 5')")
     assert not page.eval(f"freehandSplit.open('{ids[1]}', 'duplicate')")
@@ -676,8 +681,44 @@ def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page)
     page.eval(f"openSession('{ids[1]}')")
     assert page.eval("view.session") == ids[0]
     assert page.eval("document.getElementById('input').value") == "primary draft"
-    page.eval("document.getElementById('split-exit').click()")
-    page.wait_for("document.querySelectorAll('.split-leaf').length===1")
+    # All four headers have the same native close icon; replacing the primary preserves the other iframes.
+    assert page.eval("""(() => {
+        const close = $('split-close'), r = close.getBoundingClientRect();
+        return !close.hidden && close.parentElement.classList.contains('head-tools') && r.height === 30
+            && [...document.querySelectorAll('.split-secondary iframe')].every(f=>{
+                const b=f.contentDocument.getElementById('split-close');
+                return b && !b.hidden && b.parentElement.classList.contains('head-tools')
+                    && b.getBoundingClientRect().height===r.height
+                    && b.querySelector('svg path').getAttribute('d')===close.querySelector('svg path').getAttribute('d');
+            });
+    })()""")
+    page.eval("""window.thirdDocument=[...document.querySelectorAll('.split-secondary iframe')]
+        .find(f=>f.contentDocument.getElementById('title').textContent==='Session 3').contentDocument""")
+    # Test a refused save, then close only the left/main pane.
+    page.eval("window.oldFlush=window.freehandStorage.flush; window.freehandStorage.flush=async()=>false; $('split-close').click()")
+    page.wait_for("!$('split-close').disabled")
+    assert page.eval("document.querySelectorAll('.split-leaf').length === 4 && view.session !== null")
+    page.eval("window.freehandStorage.flush=oldFlush")
+    sx, sy = page.eval("(() => {const r=$('split-close').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+    mouse("mousePressed", sx, sy)
+    mouse("mouseReleased", sx, sy, False)
+    page.wait_for(f"document.querySelectorAll('.split-leaf').length===3 && view.session==='{ids[1]}'")
+    assert page.eval("$('input').value") == "draft Session 2"
+    assert page.eval("view.images.map(i=>[i.name,i.data])") == [["fixture.png",png]]
+    assert page.eval("""[...document.querySelectorAll('.split-secondary iframe')].some(f=>f.contentDocument===thirdDocument)""")
+    review_screenshots(page, "split-close-primary")
+    # Each remaining pane can close only itself, and the last full-sized panel does not need a close button.
+    for count in (2,1):
+        sx, sy = page.eval("""(() => {
+            const f=document.querySelector('.split-secondary iframe'), a=f.getBoundingClientRect();
+            const b=f.contentDocument.getElementById('split-close').getBoundingClientRect();
+            return [a.x+b.x+b.width/2,a.y+b.y+b.height/2];
+        })()""")
+        mouse("mousePressed", sx, sy)
+        mouse("mouseReleased", sx, sy, False)
+        page.wait_for(f"document.querySelectorAll('.split-leaf').length==={count}")
+    assert page.eval("$('split-close').hidden")
+    assert page.eval("view.session") == ids[1]
     from test_workbench import get
     drafts = json.loads(get(client, "state")[1]["freehand.drafts"])
     assert drafts[ids[0]] == "primary draft"
