@@ -1,0 +1,73 @@
+{
+  "unit": "src/freehand/runtime/auth_policy.py",
+  "files": 1,
+  "fingerprint": "94cf8a397efcd99f",
+  "file_sha256": {
+    "src/freehand/runtime/auth_policy.py": "012af97e0a503ec0d421f98537284fdb207b2b65b67cdc65ea8d520b9c3d936a"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 1164,
+  "cases_hash": "09f7c48462e6a1b2",
+  "coverage": {
+    "lines": 60,
+    "reached": 60,
+    "files": [
+      {
+        "file": "src/freehand/runtime/auth_policy.py",
+        "lines": 60,
+        "reached": 60,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 1164,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 84,
+    "reached": 84,
+    "unreached": [],
+    "never_evaluated": [],
+    "tried": 1920,
+    "kept": 7
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/auth-policy-rs",
+      "--count",
+      "100",
+      "--inputs",
+      "rust/auth-policy-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}

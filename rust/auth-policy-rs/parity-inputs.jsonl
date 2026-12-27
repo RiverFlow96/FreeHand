@@ -1,0 +1,588 @@
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "auto", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "auto", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "auto", "base": "https://example.test/v1", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "auto", "base": "", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "chatgpt", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "chatgpt", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "chatgpt", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "chatgpt", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "api_key", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "api_key", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "api_key", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "api_key", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "google", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "google", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "google", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "google", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "none", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "none", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "none", "base": "https://example.test/v1", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "none", "base": "", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "", "base": "https://api.openai.com/v1", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-responses", "mode": "", "base": "", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "auto", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "auto", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "auto", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "auto", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "chatgpt", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "chatgpt", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "chatgpt", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "chatgpt", "base": "", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "api_key", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "api_key", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "api_key", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "api_key", "base": "", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "google", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "google", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "google", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "google", "base": "", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "none", "base": "https://api.openai.com/v1", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "none", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "none", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "none", "base": "", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "", "base": "https://api.openai.com/v1", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "openai-chat", "mode": "", "base": "", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "auto", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "auto", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "auto", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "auto", "base": "", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "chatgpt", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "chatgpt", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "chatgpt", "base": "https://example.test/v1", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "chatgpt", "base": "", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "api_key", "base": "https://api.openai.com/v1", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "api_key", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "api_key", "base": "https://example.test/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "api_key", "base": "", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "google", "base": "https://api.openai.com/v1", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "google", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "google", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "google", "base": "", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "none", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "none", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "none", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "none", "base": "", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "anthropic", "mode": "", "base": "", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "auto", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "auto", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "auto", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "auto", "base": "", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "chatgpt", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "chatgpt", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "chatgpt", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "chatgpt", "base": "", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "api_key", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "api_key", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "api_key", "base": "https://example.test/v1", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "api_key", "base": "", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "google", "base": "https://api.openai.com/v1", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "google", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "google", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "google", "base": "", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "none", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "none", "base": "https://api.openai.com/v1/", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "none", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "none", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "", "base": "https://example.test/v1", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "copilot", "mode": "", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "auto", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "auto", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "auto", "base": "https://example.test/v1", "named_key": "", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "auto", "base": "", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "chatgpt", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "chatgpt", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "chatgpt", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "chatgpt", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "api_key", "base": "https://api.openai.com/v1", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "api_key", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "api_key", "base": "https://example.test/v1", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "api_key", "base": "", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "google", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "google", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "google", "base": "https://example.test/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "google", "base": "", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "none", "base": "https://api.openai.com/v1", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "none", "base": "https://api.openai.com/v1/", "named_key": "FIXTURE_KEY", "has_login": false, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "none", "base": "https://example.test/v1", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "none", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "", "base": "https://api.openai.com/v1", "named_key": "", "has_login": true, "custom_key_present": false, "explicit_account": true, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "", "base": "https://api.openai.com/v1/", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true, "explicit_account": false, "gateway": false}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "", "base": "https://example.test/v1", "named_key": "", "has_login": false, "custom_key_present": false, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"provider": "", "mode": "", "base": "", "named_key": "", "has_login": true, "custom_key_present": true, "explicit_account": true, "gateway": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "CUSTOM", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "CUSTOM", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "CUSTOM", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "auto", "named_key": "CUSTOM", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "CUSTOM", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "CUSTOM", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "CUSTOM", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": true, "mode": "none", "named_key": "CUSTOM", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "CUSTOM", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "CUSTOM", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "CUSTOM", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "auto", "named_key": "CUSTOM", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "chatgpt", "named_key": "CUSTOM", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "OPENAI_API_KEY", "has_login": false, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "CUSTOM", "has_login": true, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "CUSTOM", "has_login": true, "custom_key_present": false}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "CUSTOM", "has_login": false, "custom_key_present": true}]}
+{"fn": "plan_signs", "args": [{"explicit_account": false, "mode": "none", "named_key": "CUSTOM", "has_login": false, "custom_key_present": false}]}
+{"fn": "key_name", "args": [{"own": "", "base": "", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "https://api.openai.com/v1/", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "https://api.openai.com/v1/", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "https://api.anthropic.com", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "https://api.anthropic.com", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "https://example.test", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "", "base": "https://example.test", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "https://api.openai.com/v1/", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "https://api.openai.com/v1/", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "https://api.anthropic.com", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "https://api.anthropic.com", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "https://example.test", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.openai.com/v1", "base": "https://example.test", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "https://api.openai.com/v1/", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "https://api.openai.com/v1/", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "https://api.anthropic.com", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "https://api.anthropic.com", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "https://example.test", "named": "", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "key_name", "args": [{"own": "https://api.anthropic.com/", "base": "https://example.test", "named": "FIXTURE_KEY", "default_key": "OPENAI_API_KEY"}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": true, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": false, "plan_usage": true, "force": true, "locked": false, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": true, "force": true, "locked": true, "same_access": false, "now": 1000, "expires_at": 1300.01}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": true, "plan_usage": false, "force": false, "locked": false, "same_access": false, "now": 1000, "expires_at": 1299}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "force": false, "locked": true, "same_access": true, "now": 1000, "expires_at": 5000}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": false, "explicit": false, "plan_usage": false, "force": true, "locked": false, "same_access": false, "now": 1000, "expires_at": 0}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1299, "now": 1000, "force": false, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1299, "now": 1000, "force": false, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1299, "now": 1000, "force": true, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1299, "now": 1000, "force": true, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300, "now": 1000, "force": false, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300, "now": 1000, "force": false, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300, "now": 1000, "force": true, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300, "now": 1000, "force": true, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300.01, "now": 1000, "force": false, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300.01, "now": 1000, "force": false, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300.01, "now": 1000, "force": true, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1300.01, "now": 1000, "force": true, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 5000, "now": 1000, "force": false, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 5000, "now": 1000, "force": false, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 5000, "now": 1000, "force": true, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 5000, "now": 1000, "force": true, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": null, "now": 1000, "force": false, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": null, "now": 1000, "force": false, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": null, "now": 1000, "force": true, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": null, "now": 1000, "force": true, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1152921504606846976, "now": 1000, "force": false, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1152921504606846976, "now": 1000, "force": false, "locked": true, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1152921504606846976, "now": 1000, "force": true, "locked": false, "same_access": false}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "explicit": true, "plan_usage": true, "expires_at": 1152921504606846976, "now": 1000, "force": true, "locked": true, "same_access": false}]}
+{"fn": "terminal_refresh", "args": ["invalid_grant"]}
+{"fn": "terminal_refresh", "args": ["invalid_refresh_token"]}
+{"fn": "terminal_refresh", "args": ["token_expired"]}
+{"fn": "terminal_refresh", "args": ["refresh_token_expired"]}
+{"fn": "terminal_refresh", "args": ["refresh_token_invalidated"]}
+{"fn": "terminal_refresh", "args": ["refresh_token_reused"]}
+{"fn": "terminal_refresh", "args": ["server_error"]}
+{"fn": "terminal_refresh", "args": [""]}
+{"fn": "terminal_refresh", "args": [null]}
+{"fn": "terminal_refresh", "args": [4]}
+{"fn": "terminal_refresh", "args": [{}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": [], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid profile chatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": [], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\tprofile", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": [], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "openid\u001cchatgpt.tokens.use.direct", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": [], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": " ", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": [], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid"], "now": 1000.5, "expires_in": null}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 0}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 3600}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 12.75}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": -1}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 9007199254740992}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": 18014398509481984}]}
+{"fn": "token_metadata", "args": [{"scope": "other", "old_scopes": ["openid", "chatgpt.tokens.use.direct"], "now": 1000.5, "expires_in": null}]}
+{"fn": "plan_signs", "args": [null]}
+{"fn": "plan_signs", "args": [{}]}
+{"fn": "plan_signs", "args": [[]]}
+{"fn": "plan_signs", "args": [1]}
+{"fn": "plan_signs", "args": [{"provider": null, "named": null, "scope": null}]}
+{"fn": "plan_signs", "args": [{"old_scopes": ["x", 4]}]}
+{"fn": "plan_signs", "args": [{"has_refresh": true, "expires_at": "x"}]}
+{"fn": "key_name", "args": [null]}
+{"fn": "key_name", "args": [{}]}
+{"fn": "key_name", "args": [[]]}
+{"fn": "key_name", "args": [1]}
+{"fn": "key_name", "args": [{"provider": null, "named": null, "scope": null}]}
+{"fn": "key_name", "args": [{"old_scopes": ["x", 4]}]}
+{"fn": "key_name", "args": [{"has_refresh": true, "expires_at": "x"}]}
+{"fn": "refresh_decision", "args": [null]}
+{"fn": "refresh_decision", "args": [{}]}
+{"fn": "refresh_decision", "args": [[]]}
+{"fn": "refresh_decision", "args": [1]}
+{"fn": "refresh_decision", "args": [{"provider": null, "named": null, "scope": null}]}
+{"fn": "refresh_decision", "args": [{"old_scopes": ["x", 4]}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "expires_at": "x"}]}
+{"fn": "token_metadata", "args": [null]}
+{"fn": "token_metadata", "args": [{}]}
+{"fn": "token_metadata", "args": [[]]}
+{"fn": "token_metadata", "args": [1]}
+{"fn": "token_metadata", "args": [{"provider": null, "named": null, "scope": null}]}
+{"fn": "token_metadata", "args": [{"old_scopes": ["x", 4]}]}
+{"fn": "token_metadata", "args": [{"has_refresh": true, "expires_at": "x"}]}
+{"fn": "refresh_decision", "args": [{"has_refresh": true, "expires_at": 1000, "now": "bad"}]}
+{"fn": "token_metadata", "args": [{"old_scopes": "bad", "expires_in": 10, "now": 0}]}
+{"fn": "token_metadata", "args": [{"old_scopes": [], "expires_in": 10, "now": null}]}
