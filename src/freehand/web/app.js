@@ -1703,6 +1703,35 @@ function bindReplyImages(node) {
   }
 }
 
+// Images inspected by the model are visible even while work details are collapsed.
+function modelPictures(ev) {
+  if (!view.session || !Array.isArray(ev.previews)) return;
+  const names = ev.previews.filter((name) => typeof name === "string" && /^[a-f0-9]{64}$/.test(name)).slice(0, 8);
+  if (!names.length) return;
+  const box = el("div", "note model-pictures");
+  box.append(el("div", "model-picture-label", names.length === 1 ? "Image inspected" : "Images inspected"));
+  const pics = el("div", "pics");
+  for (const [i, name] of names.entries()) {
+    const img = el("img");
+    img.alt = `Inspected image ${i + 1}`;
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+    img.setAttribute("aria-label", `Preview ${img.alt.toLowerCase()}`);
+    img.loading = "lazy";
+    img.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); img.click(); }
+    });
+    img.addEventListener("load", () => { if (!view.replaying && view.stuck) toBottom(); }, { once: true });
+    img.addEventListener("error", () => img.replaceWith(el("span", "model-picture-missing", "Image unavailable")), { once: true });
+    img.src = authURL(`/api/sessions/${view.session}/viewed-images/${name}`);
+    pics.append(img);
+  }
+  pics.addEventListener("click", viewPicture);
+  box.append(pics);
+  add(box);
+}
+
+
 function fillSay(node, text) {
   renderMarkdown(node, text);
   node.dataset.raw = text;
@@ -1779,8 +1808,8 @@ function show(ev) {
       view.userMessages.add(key);
     }
   }
-  if (!view.replaying && !nearBottom() && (ev.delta || ev.text || ev.type.startsWith("tool_"))
-      && ["text", "assistant", "user", "tool_start", "tool_end", "tool_output", "reasoning"].includes(ev.type)) {
+  if (!view.replaying && !nearBottom() && (ev.delta || ev.text || ev.previews?.length || ev.type.startsWith("tool_"))
+      && ["text", "assistant", "user", "tool_start", "tool_end", "tool_output", "reasoning", "context_edit"].includes(ev.type)) {
     view.unseenContent = true;
     syncLatest();
   }
@@ -1990,6 +2019,7 @@ function showEvent(ev) {
       }
       if (view.editing) view.editing.remove();
       view.editing = null;
+      modelPictures(ev);
       if (ev.state) setState(ev.state);
       break;
     }
