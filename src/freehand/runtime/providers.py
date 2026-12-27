@@ -39,11 +39,12 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.providers
-    from . import auth as _auth, imagefiles, osutil as _osutil
+    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire
     from .calltrace import mark_cache_points
 except ImportError:                    # run as a script (container mode)
     import auth as _auth  # noqa: E402
     import imagefiles  # noqa: E402
+    import provider_wire  # noqa: E402
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
@@ -81,16 +82,14 @@ def iter_sse(lines: Any) -> Iterator[tuple[str | None, str]]:
     event: str | None = None
     data: list[str] = []
     for raw in lines:
-        line = raw.decode("utf-8", "replace").rstrip("\r\n")
-        if not line:
+        state, field, value = provider_wire.sse_field(raw)
+        if state == "blank":
             if data:
                 yield event, "\n".join(data)
             event, data = None, []
             continue
-        if line.startswith(":"):
+        if state == "comment":
             continue
-        field, _, value = line.partition(":")
-        value = value[1:] if value.startswith(" ") else value
         if field == "event":
             event = value
         elif field == "data":
@@ -407,8 +406,7 @@ class Responses:
         out = _post(agent, url, headers, body, lambda resp: read_stream(resp, agent._on_stream))
         # read_stream returns only a completed or incomplete response; a service that ignored "stream" (or a JSON
         # route) answers with one object, which must be one too.
-        return check_json_reply(out, lambda d: d.get("status") in ("completed", "incomplete")
-                                and isinstance(d.get("output", []), list))
+        return check_json_reply(out, provider_wire.response_complete)
 
 
     def steerable(self, agent: Any) -> bool:
