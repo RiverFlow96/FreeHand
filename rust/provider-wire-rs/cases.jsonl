@@ -1,0 +1,187 @@
+{"fn": "sse_field", "args": [{"$bytes": [244, 251]}], "ok": ["field", "��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [170]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [165, 230]}], "ok": ["field", "��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [215]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [138, 195, 93, 179]}], "ok": ["field", "��]�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [184, 159, 89, 185, 163]}], "ok": ["field", "��Y��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": []}], "ok": ["blank", "", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [207, 93]}], "ok": ["field", "�]", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [95, 48]}], "ok": ["field", "_0", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [148, 47]}], "ok": ["field", "�/", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [153, 149, 64, 10, 27]}], "ok": ["field", "��@\n\u001b", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [130, 8, 253]}], "ok": ["field", "�\b�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [5, 110, 224, 152]}], "ok": ["field", "\u0005n��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [155, 25, 53, 61, 255]}], "ok": ["field", "�\u00195=�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [211]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [9, 77, 113, 255, 213]}], "ok": ["field", "\tMq��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [244, 191, 248, 19, 38]}], "ok": ["field", "���\u0013&", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [148, 224, 96, 18]}], "ok": ["field", "��`\u0012", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [93, 252, 181, 137, 164]}], "ok": ["field", "]����", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [168, 85, 205, 37]}], "ok": ["field", "�U�%", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [136]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [50, 176]}], "ok": ["field", "2�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [16, 30, 230, 138]}], "ok": ["field", "\u0010\u001e�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [95, 40]}], "ok": ["field", "_(", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [168, 119, 94, 110, 239]}], "ok": ["field", "�w^n�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [176, 18]}], "ok": ["field", "�\u0012", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [217, 213, 115]}], "ok": ["field", "��s", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [126, 75]}], "ok": ["field", "~K", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [229, 36, 146]}], "ok": ["field", "�$�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [212, 67, 238]}], "ok": ["field", "�C�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [20, 24, 198, 54]}], "ok": ["field", "\u0014\u0018�6", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [134, 135, 113]}], "ok": ["field", "��q", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [178, 229, 19, 64, 47]}], "ok": ["field", "��\u0013@/", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [42, 201, 180, 60]}], "ok": ["field", "*ɴ<", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [35, 88, 64]}], "ok": ["field", "#X@", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [221, 156, 72, 145, 159]}], "ok": ["field", "ݜH��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [96, 166]}], "ok": ["field", "`�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [111, 186, 181, 104]}], "ok": ["field", "o��h", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [42, 110]}], "ok": ["field", "*n", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [94, 164, 185, 246, 222]}], "ok": ["field", "^����", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [214, 72, 142]}], "ok": ["field", "�H�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [248, 190, 116, 215, 115]}], "ok": ["field", "��t�s", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [152]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [197, 254, 109]}], "ok": ["field", "��m", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [101, 22]}], "ok": ["field", "e\u0016", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [164, 120]}], "ok": ["field", "�x", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [181, 66, 132, 22, 0]}], "ok": ["field", "�B�\u0016\u0000", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [218, 178]}], "ok": ["field", "ڲ", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [162]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [6, 182, 239, 42]}], "ok": ["field", "\u0006��*", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [59, 248, 119]}], "ok": ["field", ";�w", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [169, 66, 89]}], "ok": ["field", "�BY", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [191, 127, 110, 187]}], "ok": ["field", "�n�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [30, 62]}], "ok": ["field", "\u001e>", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [103, 102, 6, 230]}], "ok": ["field", "gf\u0006�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [206, 62, 230]}], "ok": ["field", "�>�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [3]}], "ok": ["field", "\u0003", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [209]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [212, 222, 159]}], "ok": ["field", "�ޟ", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [123]}], "ok": ["field", "{", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [108, 177, 76, 130]}], "ok": ["field", "l�L�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [11, 41, 203, 239]}], "ok": ["field", "\u000b)��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [75, 170]}], "ok": ["field", "K�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [63, 100]}], "ok": ["field", "?d", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [166, 245, 151, 215]}], "ok": ["field", "����", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [167, 94, 215]}], "ok": ["field", "�^�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [24, 193, 155, 7]}], "ok": ["field", "\u0018��\u0007", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [218, 24, 70, 65, 204]}], "ok": ["field", "�\u0018FA�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [25]}], "ok": ["field", "\u0019", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [233, 196, 97]}], "ok": ["field", "��a", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [3, 33]}], "ok": ["field", "\u0003!", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [7, 167, 183]}], "ok": ["field", "\u0007��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [16]}], "ok": ["field", "\u0010", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [217, 66, 51]}], "ok": ["field", "�B3", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [253, 18, 232, 226]}], "ok": ["field", "�\u0012��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [145]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [131, 135, 62, 187]}], "ok": ["field", "��>�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [164, 239]}], "ok": ["field", "��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [33]}], "ok": ["field", "!", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [3, 153, 171, 55, 137]}], "ok": ["field", "\u0003��7�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [239]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [33, 248, 131, 230, 190]}], "ok": ["field", "!���", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [217, 238, 21, 112, 217]}], "ok": ["field", "��\u0015p�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [44, 146, 240, 122, 84]}], "ok": ["field", ",��zT", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [205, 56]}], "ok": ["field", "�8", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [133, 232, 49, 47, 58]}], "ok": ["field", "��1/", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [60, 80]}], "ok": ["field", "<P", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [199, 74]}], "ok": ["field", "�J", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [134, 242, 151]}], "ok": ["field", "��", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [207]}], "ok": ["field", "�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [0]}], "ok": ["field", "\u0000", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [0, 1, 255]}], "ok": ["field", "\u0000\u0001�", ""], "post": true}
+{"fn": "sse_field", "args": [{"$bytes": [104, 101, 108, 108, 111]}], "ok": ["field", "hello", ""], "post": true}
+{"fn": "response_complete", "args": [0], "ok": false, "post": true}
+{"fn": "response_complete", "args": [[]], "ok": false, "post": true}
+{"fn": "response_complete", "args": [true], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"a": "b"}], "ok": false, "post": true}
+{"fn": "response_complete", "args": ["x"], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"a": {"b": "c"}}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [null], "ok": false, "post": true}
+{"fn": "response_complete", "args": [["a", 1]], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"extra": {"keep": "v1"}}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": false, "post": true}
+{"fn": "response_complete", "args": [[3, 1, 2]], "ok": false, "post": true}
+{"fn": "sse_field", "args": [{"$bytes": []}], "ok": ["blank", "", ""], "post": true,"from":{"source":"inputs","line":1,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [10]}], "ok": ["blank", "", ""], "post": true,"from":{"source":"inputs","line":2,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [13, 10]}], "ok": ["blank", "", ""], "post": true,"from":{"source":"inputs","line":3,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [58, 32, 107, 101, 101, 112, 97, 108, 105, 118, 101, 10]}], "ok": ["comment", "", ""], "post": true,"from":{"source":"inputs","line":4,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [101, 118, 101, 110, 116, 58, 32, 114, 101, 115, 112, 111, 110, 115, 101, 46, 99, 111, 109, 112, 108, 101, 116, 101, 100, 13, 10]}], "ok": ["field", "event", "response.completed"], "post": true,"from":{"source":"inputs","line":5,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 32, 32, 120, 58, 32, 97, 98, 99, 10]}], "ok": ["field", "data", "  x: abc"], "post": true,"from":{"source":"inputs","line":6,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97]}], "ok": ["field", "data", ""], "post": true,"from":{"source":"inputs","line":7,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58]}], "ok": ["field", "data", ""], "post": true,"from":{"source":"inputs","line":8,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [97, 98, 99, 255, 10]}], "ok": ["field", "abc�", ""], "post": true,"from":{"source":"inputs","line":9,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 226, 130]}], "ok": ["field", "data", "�"], "post": true,"from":{"source":"inputs","line":10,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 237, 160, 128, 10]}], "ok": ["field", "data", "���"], "post": true,"from":{"source":"inputs","line":11,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175, 240, 159, 140, 132, 10]}], "ok": ["field", "data", "こんにちは🌄"], "post": true,"from":{"source":"inputs","line":12,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [0, 13, 10]}], "ok": ["field", "\u0000", ""], "post": true,"from":{"source":"inputs","line":13,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 91, 68, 79, 78, 69, 93]}], "ok": ["field", "data", "[DONE]"], "post": true,"from":{"source":"inputs","line":14,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [null], "ok": false, "post": true,"from":{"source":"inputs","line":15,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [[]], "ok": false, "post": true,"from":{"source":"inputs","line":16,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [1], "ok": false, "post": true,"from":{"source":"inputs","line":17,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": ["done"], "ok": false, "post": true,"from":{"source":"inputs","line":18,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{}], "ok": false, "post": true,"from":{"source":"inputs","line":19,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{"status": "completed"}], "ok": true, "post": true,"from":{"source":"inputs","line":20,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{"status": "incomplete", "output": []}], "ok": true, "post": true,"from":{"source":"inputs","line":21,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{"status": "completed", "output": null}], "ok": false, "post": true,"from":{"source":"inputs","line":22,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{"status": "failed", "output": []}], "ok": false, "post": true,"from":{"source":"inputs","line":23,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{"status": "completed", "output": {}}], "ok": false, "post": true,"from":{"source":"inputs","line":24,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": [{"status": "completed", "output": [{"type": "reasoning", "encrypted_content": "encrypted"}]}], "ok": true, "post": true,"from":{"source":"inputs","line":25,"file":"rust/provider-wire-rs/parity-inputs.jsonl"}}
+{"fn": "response_complete", "args": ["completed"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["completex"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["completeda"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["incomplete"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["incompletx"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["incompletea"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["status"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["statux"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["statusa"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["output"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["outpux"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["outputa"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["utf-8"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["utf-x"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["utf-8a"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["replace"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["replacx"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["replacea"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["blank"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["blanx"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["blanka"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [":"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [":a"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["comment"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["commenx"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["commenta"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [1.0], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [2.0], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [0.0], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["a"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["aa"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [""], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [" "], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [" a"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["field"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["fielx"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["fielda"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["acompleted"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["aincomplete"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["astatus"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["aoutput"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["autf-8"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["areplace"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["ablank"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["a:"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["acomment"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [1.0000000000000002], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [0.9999999999999999], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["é"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["a "], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": ["afield"], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [[1]], "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "response_complete", "args": [[1, 1]], "ok": false, "post": true,"from":{"source":"boundary"}}

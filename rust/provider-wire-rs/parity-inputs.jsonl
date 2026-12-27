@@ -1,0 +1,25 @@
+{"fn": "sse_field", "args": [{"$bytes": []}]}
+{"fn": "sse_field", "args": [{"$bytes": [10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [13, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [58, 32, 107, 101, 101, 112, 97, 108, 105, 118, 101, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [101, 118, 101, 110, 116, 58, 32, 114, 101, 115, 112, 111, 110, 115, 101, 46, 99, 111, 109, 112, 108, 101, 116, 101, 100, 13, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 32, 32, 120, 58, 32, 97, 98, 99, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58]}]}
+{"fn": "sse_field", "args": [{"$bytes": [97, 98, 99, 255, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 226, 130]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 237, 160, 128, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175, 240, 159, 140, 132, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [0, 13, 10]}]}
+{"fn": "sse_field", "args": [{"$bytes": [100, 97, 116, 97, 58, 32, 91, 68, 79, 78, 69, 93]}]}
+{"fn": "response_complete", "args": [null]}
+{"fn": "response_complete", "args": [[]]}
+{"fn": "response_complete", "args": [1]}
+{"fn": "response_complete", "args": ["done"]}
+{"fn": "response_complete", "args": [{}]}
+{"fn": "response_complete", "args": [{"status": "completed"}]}
+{"fn": "response_complete", "args": [{"status": "incomplete", "output": []}]}
+{"fn": "response_complete", "args": [{"status": "completed", "output": null}]}
+{"fn": "response_complete", "args": [{"status": "failed", "output": []}]}
+{"fn": "response_complete", "args": [{"status": "completed", "output": {}}]}
+{"fn": "response_complete", "args": [{"status": "completed", "output": [{"type": "reasoning", "encrypted_content": "encrypted"}]}]}

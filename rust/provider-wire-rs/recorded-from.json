@@ -1,0 +1,73 @@
+{
+  "unit": "src/freehand/runtime/provider_wire.py",
+  "files": 1,
+  "fingerprint": "e060d6261aad7b36",
+  "file_sha256": {
+    "src/freehand/runtime/provider_wire.py": "d6c102442249ebde415496bac297fca1899d9e1449f8a8347d64e36fe633d8a6"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 187,
+  "cases_hash": "8509d98fa4b336a4",
+  "coverage": {
+    "lines": 13,
+    "reached": 13,
+    "files": [
+      {
+        "file": "src/freehand/runtime/provider_wire.py",
+        "lines": 13,
+        "reached": 13,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 187,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 10,
+    "reached": 10,
+    "unreached": [],
+    "never_evaluated": [],
+    "tried": 0,
+    "kept": 0
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/provider-wire-rs",
+      "--count",
+      "90",
+      "--inputs",
+      "rust/provider-wire-rs/parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "../.."
+  }
+}
