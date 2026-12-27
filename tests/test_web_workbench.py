@@ -519,3 +519,55 @@ def test_git_names_an_untracked_file_as_a_person_would_and_offers_the_commit_onc
     chrome_page.wait_for(f"{commit}?.classList.contains('ink')")
     assert chrome_page.eval("document.querySelector('.git-files .git-st').textContent") == "A"
     assert not chrome_page.exceptions
+
+
+def test_git_history_graph_is_native_and_does_not_run_model(client, chrome_page):
+    sid = create(client)
+    cwd = client.hub.cwd
+    git(cwd, "init", "-b", "main")
+    git(cwd, "commit", "--allow-empty", "-m", "root")
+    git(cwd, "switch", "-c", "topic")
+    git(cwd, "commit", "--allow-empty", "-m", "topic <script>")
+    git(cwd, "switch", "main")
+    git(cwd, "commit", "--allow-empty", "-m", "main")
+    git(cwd, "merge", "--no-ff", "topic", "-m", "merge")
+    start(chrome_page, client, sid)
+    chrome_page.eval("freehandWorkbench.open('git')")
+    chrome_page.wait_for("Boolean(document.querySelector('.git-tabs [data-name=History]'))")
+    chrome_page.eval("document.querySelector('.git-tabs [data-name=History]').click()")
+    chrome_page.wait_for("document.querySelectorAll('.git-graph-row').length === 4")
+    assert chrome_page.eval("Boolean(document.querySelector('.git-graph-node.is-head'))")
+    assert chrome_page.eval("[...document.querySelectorAll('.git-graph-ref')].some(b => b.textContent === 'topic')")
+    chrome_page.eval("[...document.querySelectorAll('.git-graph-row')].find(b => b.title.includes('topic <script>')).click()")
+    chrome_page.wait_for("document.querySelector('.git-graph-detail .git-patch').textContent.includes('topic <script>')")
+    assert not chrome_page.eval("Boolean(document.querySelector('.git-graph-detail script'))")
+    assert client.hub.controller(sid).agent.meta["model_calls"] == 0
+    assert not chrome_page.exceptions
+
+
+def test_git_graph_review_screenshot(client, chrome_page):
+    from browser_ui import review_screenshots
+    sid = create(client)
+    cwd = client.hub.cwd
+    git(cwd, "init", "-b", "main")
+    for msg in ("Initialize project", "Add workspace navigation", "Implement Git status"):
+        git(cwd, "commit", "--allow-empty", "-m", msg)
+    git(cwd, "switch", "-c", "feature/history")
+    git(cwd, "commit", "--allow-empty", "-m", "Add structured commit history")
+    git(cwd, "commit", "--allow-empty", "-m", "Render commit graph")
+    git(cwd, "switch", "main")
+    git(cwd, "commit", "--allow-empty", "-m", "Improve keyboard navigation")
+    git(cwd, "merge", "--no-ff", "feature/history", "-m", "Merge feature/history")
+    git(cwd, "tag", "v0.2.0")
+    git(cwd, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(cwd, "switch", "-c", "feature/quota")
+    git(cwd, "commit", "--allow-empty", "-m", "Show remaining plan quota")
+    git(cwd, "commit", "--allow-empty", "-m", "Display 5h and weekly limits")
+    start(chrome_page, client, sid)
+    chrome_page.eval("freehandWorkbench.open('git')")
+    chrome_page.wait_for("Boolean(document.querySelector('.git-tabs [data-name=History]'))")
+    chrome_page.eval("document.querySelector('.git-tabs [data-name=History]').click()")
+    chrome_page.wait_for("document.querySelectorAll('.git-graph-row').length === 9")
+    chrome_page.eval("document.documentElement.style.setProperty('--drawer-width', '535px')")
+    review_screenshots(chrome_page, "git-commit-graph")
+    assert client.hub.controller(sid).agent.meta["model_calls"] == 0

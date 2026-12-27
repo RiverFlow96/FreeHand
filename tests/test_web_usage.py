@@ -116,3 +116,40 @@ def test_usage_page_opens_on_the_service_in_use_and_keeps_a_plan_apart_from_mone
     chrome_page.eval(choose % "")
     chrome_page.wait_for(f"{total} === '$47.00'")
     assert chrome_page.eval("document.querySelector('.usage-total .label').textContent") == "Spent in the last 7 days"
+
+
+def test_sidebar_two_quota_windows_and_service_switch_race(client, chrome_page):
+    sid = wb.create(client)
+    start(chrome_page, client, sid)
+    chrome_page.eval("""(() => {
+      const real = window.fetch;
+      // Keep this synthetic session on the fake plan through normal state-stream updates.
+      const realSetState = setState;
+      setState = state => realSetState(state && {...state, service: 'ChatGPT plan'});
+      view.state.service = 'ChatGPT plan';
+      window.quotaResolve = null;
+      window.fetch = (path, options) => String(path).startsWith('/api/workbench/limits')
+        ? new Promise(resolve => { window.quotaResolve = resolve; }) : real(path, options);
+      serviceLimits.name = null;
+      serviceLimits.pending = null;
+      void drawService('ChatGPT plan');
+      void drawService('Anthropic API');
+      void drawService('ChatGPT plan');
+      const now = Date.now() / 1000;
+      window.quotaResolve(new Response(JSON.stringify({ items: [{
+        service: 'ChatGPT plan', source: 'Codex CLI', plan: 'plus', state: 'ok',
+        checked: now, account_match: 'email', windows: [
+          { id: 'secondary', minutes: 10080, used_percent: 41, resets_at: now + 500000 },
+          { id: 'primary', minutes: 300, used_percent: 4, resets_at: now + 9000 }
+        ] }]})));
+    })()""")
+    chrome_page.wait_for("document.querySelectorAll('#service .quota-ring').length === 2")
+    assert chrome_page.eval("[...document.querySelectorAll('#service .quota-window')].map(w => w.textContent)") \
+        == ["5h96%", "7d59%"]
+    assert "96% left" in chrome_page.eval("$('service-card').textContent")
+    assert "Codex CLI" in chrome_page.eval("$('service-card').textContent")
+    chrome_page.eval("view.state.service = 'ChatGPT plan'; $('service').focus()")
+    review_screenshots(chrome_page, "quota-rings")
+    chrome_page.eval("void drawService('OpenAI API')")
+    assert chrome_page.eval("document.querySelectorAll('#service .quota-ring').length") == 0
+    assert chrome_page.eval("$('service').textContent") == "OpenAI API"

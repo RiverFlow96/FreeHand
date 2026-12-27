@@ -138,3 +138,43 @@ def test_usage_rows_say_which_service_and_whether_a_plan_paid(client):
     config.update(provider="openai-responses", api_base="https://api.openai.com/v1")
     (c.dir / "config.json").write_text(json.dumps(config), encoding="utf-8")
     assert (row()["service"], row()["plan"]) == ("ChatGPT plan", True)
+
+
+def test_account_match_is_only_a_status_and_mismatch_hides_quota(monkeypatch):
+    monkeypatch.setattr(limits, "find_codex", lambda: "fake-codex")
+    account = {"email": "local@example.invalid", "subject": "private-subject"}
+    monkeypatch.setattr(limits, "_active_chatgpt", lambda: account)
+    identity = {"result": {"account": {"type": "chatgpt", "email": "LOCAL@example.invalid"}}}
+    monkeypatch.setattr(limits, "_rpc", lambda *args: [identity, {"result": {"rateLimits": SNAPSHOT}}])
+    value = limits.chatgpt()
+    assert value["state"] == "ok" and value["account_match"] == "email"
+    assert "example.invalid" not in json.dumps(value) and "private-subject" not in json.dumps(value)
+    identity["result"]["account"]["email"] = "another@example.invalid"
+    value = limits.chatgpt()
+    assert value["state"] == "account_mismatch" and "windows" not in value
+    assert "example.invalid" not in json.dumps(value)
+    identity["result"]["account"] = None
+    assert limits.chatgpt()["account_match"] == "unknown"
+
+
+def test_cache_is_invalidated_when_freehand_account_changes(monkeypatch):
+    account = {"email": "a@example.invalid", "subject": "a"}
+    calls = []
+    monkeypatch.setattr(limits, "_active_chatgpt", lambda: account)
+    monkeypatch.setitem(limits.READERS, "chatgpt",
+                        lambda: calls.append(account["subject"]) or {"state": "ok", "windows": []})
+    limits._cache.clear()
+    try:
+        assert limits.read("chatgpt") is limits.read("chatgpt")
+        account["subject"] = "b"
+        limits.read("chatgpt")
+        assert calls == ["a", "b"]
+    finally:
+        limits._cache.clear()
+
+
+def test_windows_are_clamped_without_inventing_missing_or_invalid_data():
+    assert limits._codex_windows({"primary": {"usedPercent": 104},
+                                  "secondary": {"usedPercent": float("nan")}}) == [
+        {"id": "primary", "used_percent": 100.0, "minutes": None, "resets_at": None}]
+    assert limits._codex_windows({"primary": {"usedPercent": True}}) == []
