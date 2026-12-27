@@ -20,7 +20,8 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Runtime host transcript and last-good writes | Done, switched on in lab | Reuses native atomic writer; copied task runtime keeps stdlib fallback |
 | Journal user-text presentation | Done, switched on in lab | 128 exact + 97 held-out; 4/4 condition outcomes; Rust Anything gate passed |
 | Read-only real-schema session snapshot reader and journal pagination | Native prototype verified | Differential tests against Python, explicit read-only directory capability; 24 randomized rewind fixtures |
-| Live session orchestration, locking and auth store | Open | Still coordinated by Python |
+| Writable native offline lab: creation, journal append, redo, lock, SSE, revisioned UI drafts | Prototype verified | 3 new Rust recovery/locking tests and 4 subprocess suites; original JSON schema and Python flock/history checks on Linux |
+| Production live session orchestration, locking and auth store | Open | Still coordinated by Python; native writer strictly isolated |
 | Runtime, tools, providers, auth, quotas | Open | No port |
 | Standalone native CLI and HTTP/SSE Workbench fixture | Prototype verified | Native history inspection, embedded assets, isolated loopback HTTP/SSE with 8 independent tests |
 | Production CLI, HTTP/SSE server, TUI and Workbench | Open | Original entry point remains; only subset exercised in fixture |
