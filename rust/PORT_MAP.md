@@ -1,16 +1,16 @@
 # Port map: FreeHand
 
-8 of 16 units have a Rust port; no original changed since it was recorded.
+9 of 17 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 8 of 16 units | `██████████░░░░░░░░░░` 50% |
-| Recorded | 8 of 8 ports | `████████████████████` 100% |
-| Matching the original | 8 of 8 ports | `████████████████████` 100% |
-| Gate passed | 8 of 8 ports | `████████████████████` 100% |
-| Switched on | 8 of 8 ports | `████████████████████` 100% |
+| Ported | 9 of 17 units | `███████████░░░░░░░░░` 53% |
+| Recorded | 9 of 9 ports | `████████████████████` 100% |
+| Matching the original | 9 of 9 ports | `████████████████████` 100% |
+| Gate passed | 9 of 9 ports | `████████████████████` 100% |
+| Switched on | 9 of 9 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 7 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed): measure the speedup with `rust-anything report rust/gitgraph-records-rs`. 8 more ports have a next step in the table below.
 
 ## Ports
 
@@ -22,6 +22,7 @@
 | [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed, switched on | 128 | 128/128 | passed | measure the speedup with `rust-anything report rust/journal-text-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed, switched on | 708 | 708/708 | passed | measure the speedup with `rust-anything report rust/modelmetadata-rs` |
 | [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py) | [`rust/provider-wire-rs`](../rust/provider-wire-rs) | gate passed, switched on | 187 | 187/187 | passed | measure the speedup with `rust-anything report rust/provider-wire-rs` |
+| [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py) | [`rust/tool-pairs-rs`](../rust/tool-pairs-rs) | gate passed, switched on | 188 | 188/188 | passed | measure the speedup with `rust-anything report rust/tool-pairs-rs` |
 | [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed, switched on | 357 | 357/357 | passed | measure the speedup with `rust-anything report rust/session-config-rs` |
 | [`src/freehand/session_history.py`](../src/freehand/session_history.py) | [`rust/session-history-rs`](../rust/session-history-rs) | gate passed, switched on | 518 | 518/518 | passed | measure the speedup with `rust-anything report rust/session-history-rs` |
 
@@ -137,6 +138,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** -
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 187/187 cases match
+
+### `src/freehand/runtime/tool_pairs.py` in `rust/tool-pairs-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/tool-pairs-rs`
+- **Source:** [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py)
+- **Crate:** [`rust/tool-pairs-rs`](../rust/tool-pairs-rs), Python (`pyo3`): [`src/port.rs`](../rust/tool-pairs-rs/src/port.rs), [`cases.jsonl`](../rust/tool-pairs-rs/cases.jsonl), [`rust-anything.json`](../rust/tool-pairs-rs/rust-anything.json)
+- **Recording:** 188 cases, 37.8 KB
+- **Original:** unchanged
+- **Last diff:** 188/188 cases match, 2026-12-27
+- **Last gate:** passed, 188/188 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `unanswered_ids`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 188/188 cases match
 
 ### `src/freehand/session_config.py` in `rust/session-config-rs`
 
