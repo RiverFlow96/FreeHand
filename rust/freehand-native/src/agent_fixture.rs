@@ -110,8 +110,8 @@ pub fn repair(p: Protocol, items: Vec<Value>, text: &str) -> Result<(Vec<Value>,
     out.extend(pending.into_iter().map(|c| result(p, c, text, true)));
     Ok((out, added))
 }
-fn tool_spec(p: Protocol) -> Vec<Value> {
-    let specs = [
+fn tool_spec(p: Protocol, process: bool) -> Vec<Value> {
+    let mut specs = vec![
         (
             "fixture_echo",
             "Return the supplied text",
@@ -123,6 +123,13 @@ fn tool_spec(p: Protocol) -> Vec<Value> {
             json!({"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"],"additionalProperties":false}),
         ),
     ];
+    if process {
+        specs.push((
+            "fixture_process",
+            "Run a bounded synthetic subprocess; no shell or path selection",
+            crate::process_fixture::schema(),
+        ));
+    }
     specs.into_iter().map(|(name,description,parameters)|match p{
         Protocol::Responses=>json!({"type":"function","name":name,"description":description,"parameters":parameters}),
         Protocol::Chat=>json!({"type":"function","function":{"name":name,"description":description,"parameters":parameters}}),
@@ -138,9 +145,12 @@ pub(crate) fn user(p: Protocol, text: &str) -> Value {
         Protocol::Anthropic => json!({"role":"user","content":[{"type":"text","text":text}]}),
     }
 }
-fn body(p: Protocol, items: &[Value]) -> Value {
-    let instructions =
-        "Offline fixture; use only fixture_echo and fixture_add. Nothing accesses files or shell.";
+fn body(p: Protocol, items: &[Value], process: bool) -> Value {
+    let instructions = if process {
+        "Offline fixture; fixture_echo, fixture_add, and a bounded fixture_process are allowed. No arbitrary shell or paths."
+    } else {
+        "Offline fixture; use only fixture_echo and fixture_add. Nothing accesses files or shell."
+    };
     let mut wire = items.to_vec();
     if matches!(p, Protocol::Responses) {
         wire.retain(|it| it["type"] != "reasoning" || provider::truth(&it["encrypted_content"]));
@@ -159,10 +169,10 @@ fn body(p: Protocol, items: &[Value]) -> Value {
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        json!({"model":"offline-fixture","instructions":instructions,"input":wire,"tools":tool_spec(p),"parallel_tool_calls":true,"store":false,"stream":true})
+        json!({"model":"offline-fixture","instructions":instructions,"input":wire,"tools":tool_spec(p,process),"parallel_tool_calls":true,"store":false,"stream":true})
     } else if matches!(p, Protocol::Chat) {
         wire.insert(0, json!({"role":"system","content":instructions}));
-        json!({"model":"offline-fixture","messages":wire,"tools":tool_spec(p),"stream":true,"stream_options":{"include_usage":true}})
+        json!({"model":"offline-fixture","messages":wire,"tools":tool_spec(p,process),"stream":true,"stream_options":{"include_usage":true}})
     } else {
         // Consecutive results from parallel calls must form a single user block list.
         let mut combined: Vec<Value> = Vec::new();
@@ -182,7 +192,7 @@ fn body(p: Protocol, items: &[Value]) -> Value {
                 combined.push(it);
             }
         }
-        json!({"model":"offline-fixture","system":instructions,"messages":combined,"tools":tool_spec(p),"max_tokens":4096,"stream":true})
+        json!({"model":"offline-fixture","system":instructions,"messages":combined,"tools":tool_spec(p,process),"max_tokens":4096,"stream":true})
     }
 }
 fn tool(call: &Value) -> (String, bool) {
@@ -249,6 +259,19 @@ pub async fn run_checkpointed(
     max_rounds: u64,
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
+    persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
+) -> Result<Value> {
+    run_with_process(p, port, input, max_rounds, bounds, cancel, None, persist).await
+}
+#[allow(clippy::too_many_arguments)]
+pub async fn run_with_process(
+    p: Protocol,
+    port: u16,
+    input: Value,
+    max_rounds: u64,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+    process: Option<&crate::process_fixture::Workspace>,
     mut persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     if port == 0 || !(1..=MAX_ROUNDS).contains(&max_rounds) {
@@ -301,21 +324,26 @@ pub async fn run_checkpointed(
             break "stopped_limit";
         }
         rounds += 1;
-        let res =
-            match provider::call_protocol_fixture(p, port, body(p, &items), bounds, cancel.clone())
-                .await
-            {
-                Ok(v) => v,
-                Err(e) => {
-                    let kind = e.kind;
-                    failure = Some(e.value());
-                    break if kind == "Cancelled" {
-                        "interrupted"
-                    } else {
-                        "error"
-                    };
-                }
-            };
+        let res = match provider::call_protocol_fixture(
+            p,
+            port,
+            body(p, &items, process.is_some()),
+            bounds,
+            cancel.clone(),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => {
+                let kind = e.kind;
+                failure = Some(e.value());
+                break if kind == "Cancelled" {
+                    "interrupted"
+                } else {
+                    "error"
+                };
+            }
+        };
         let resp = &res["response"];
         usage.push(resp["usage"].clone());
         if refused(resp) {
@@ -399,19 +427,59 @@ pub async fn run_checkpointed(
                 record: Some(&start),
             })?;
             trace.push(start);
-            let (output, err) = if incomplete {
+            let mut process_record = Value::Null;
+            let (output, err, executed) = if incomplete {
                 (
                     "the response was cut off before this call was complete; it was not run".into(),
                     true,
+                    false,
                 )
             } else if *cancel.borrow() {
-                ("the turn was stopped before this tool ran".into(), true)
+                (
+                    "the turn was stopped before this tool ran".into(),
+                    true,
+                    false,
+                )
+            } else if c["name"] == "fixture_process"
+                && let Some(workspace) = process
+            {
+                let args = c["arguments"]
+                    .as_str()
+                    .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                    .unwrap_or(Value::Null);
+                if let Err(e) = crate::process_fixture::validate(&args) {
+                    (format!("fixture_process: {e}"), true, false)
+                } else {
+                    match crate::process_fixture::run(workspace, &args, cancel.clone()).await {
+                        Ok(result) => {
+                            let err = result["status"] != "exited" || result["exit_code"] != 0;
+                            let executed = !result["pid"].is_null();
+                            let output = result.to_string();
+                            process_record = result;
+                            (output, err, executed)
+                        }
+                        Err(e) => {
+                            process_record = json!({"status":"unknown outcome","message":e.to_string(),"pid":null});
+                            (
+                                format!("fixture_process: {e}; execution may have occurred"),
+                                true,
+                                false,
+                            )
+                        }
+                    }
+                }
             } else {
-                tool(c)
+                let (output, err) = tool(c);
+                (output, err, !err)
             };
             items.push(result(p, c["call_id"].clone(), &output, err));
-            tools.push(json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":!err}));
-            let end = json!({"kind":"tool_result","tool":c["name"],"call_id":c["call_id"],"result":output,"error":err,"executed":!err,"fixture":true});
+            let mut t = json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":executed});
+            let mut end = json!({"kind":"tool_result","tool":c["name"],"call_id":c["call_id"],"result":output,"error":err,"executed":executed,"fixture":true});
+            if !process_record.is_null() {
+                t["process"] = process_record.clone();
+                end["process"] = process_record;
+            }
+            tools.push(t);
             // The next request/tool cannot begin until the result is durable.
             persist(Checkpoint {
                 phase: "tool_end",

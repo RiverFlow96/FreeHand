@@ -462,7 +462,7 @@ fn tool_event(r: &Value) -> io::Result<Value> {
             json!({"type":"tool_start","name":r["tool"],"args":serde_json::from_str::<Value>(r["args"].as_str().unwrap_or("{}")).map_err(io::Error::other)?})
         }
         Some("tool_result") => {
-            json!({"type":"tool_end","name":r["tool"],"ok":r["error"]==false,"status":if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{"fixture"}else{"not run"},"output":r["result"]})
+            json!({"type":"tool_end","name":r["tool"],"ok":r["error"]==false,"status":if let Some(status)=r["process"]["status"].as_str(){status}else if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{"fixture"}else{"not run"},"output":r["result"]})
         }
         _ => return Err(invalid("unsupported agent event")),
     })

@@ -700,7 +700,7 @@ fn tool(call: Value, result: Option<Value>, stopped: bool, log: &Dir) -> io::Res
         let r = result.unwrap_or(Value::Null);
         return Ok(Some(
             json!({"type":"tool","name":name,"args":args,"done":done,
-            "ok":done&&r["error"]==false,"status":if !done{"no result"}else if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{"fixture"}else{"not run"},
+            "ok":done&&r["error"]==false,"status":if !done{"no result"}else if let Some(status)=r["process"]["status"].as_str(){status}else if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{"fixture"}else{"not run"},
             "at":r["ts"],"output":clip(&text_field(&r,"result"),20000)}),
         ));
     }

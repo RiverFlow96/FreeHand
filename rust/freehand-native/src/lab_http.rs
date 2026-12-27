@@ -151,11 +151,12 @@ pub(super) async fn handle(
                 let (seed, rx) =
                     result!(run(lab.clone(), move |l| l.begin_agent(&sid, &msg)).await);
                 let mut closing = f.closing.clone();
+                let process = f.process_workspace.clone();
                 tokio::spawn(async move {
                     let checkpoint_lab = lab.clone();
                     let checkpoint_id = id.clone();
                     let outcome = tokio::select! {
-                        v=agent_fixture::run_checkpointed(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx,move|cp| {
+                        v=agent_fixture::run_with_process(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx,process.as_ref(),move|cp| {
                             checkpoint_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?.checkpoint_agent(&checkpoint_id,cp).map_err(|e|provider::Failure::new("Storage",e.to_string()))
                         })=>Some(v),
                         _=closing.wait_for(|v|*v)=>None

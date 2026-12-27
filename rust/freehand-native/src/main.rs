@@ -1,9 +1,19 @@
 use std::io::{self, Read};
 const MAX: u64 = 64_000_000;
 
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if let [arg, rest @ ..] = args.as_slice()
+        && arg == "__process-fixture-child"
+    {
+        let code = freehand_native::process_fixture::child(rest)?;
+        std::process::exit(code);
+    }
+    app(args)
+}
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
+    match args.as_slice() {
         [arg] if arg == "--version" => println!("freehand-native {}", freehand_native::version()),
         [arg] if arg == "inspect-history" => {
             let mut raw = Vec::new();
@@ -38,6 +48,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let running=freehand_native::start_lab_agent(std::path::PathBuf::from(path),port.parse()?).await?;
             println!("{}",running.address);
             tokio::signal::ctrl_c().await?;
+        }
+        [arg,path,port] if arg=="web-lab-process"=>{
+            let running=freehand_native::start_lab_process(std::path::PathBuf::from(path),port.parse()?).await?;
+            println!("{}",running.address);
+            tokio::signal::ctrl_c().await?;
+        }
+        [arg,path,cancel] if arg=="process-fixture"=>{
+            let workspace=freehand_native::process_fixture::Workspace::empty(std::path::Path::new(path))?;
+            let mut raw=Vec::new();io::stdin().take(100_001).read_to_end(&mut raw)?;
+            if raw.len()>100_000{return Err("fixture input too large".into());}
+            let args=serde_json::from_slice(&raw)?;
+            let (tx,rx)=tokio::sync::watch::channel(false);
+            let cancel=cancel.parse::<u64>()?;
+            if cancel!=0{let tx=tx.clone();tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=tx.send(true);});}
+            let result=freehand_native::process_fixture::run(&workspace,&args,rx).await?;
+            drop(tx);println!("{result}");
         }
         [arg,port,idle,total,cancel] if matches!(arg.as_str(),"provider-fixture"|"provider-chat-fixture"|"provider-anthropic-fixture") => {
             let port=port.parse::<u16>()?;
@@ -85,7 +111,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

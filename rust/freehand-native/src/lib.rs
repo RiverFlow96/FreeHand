@@ -32,6 +32,7 @@ mod anthropic;
 mod chat;
 pub mod lab;
 mod lab_http;
+pub mod process_fixture;
 pub mod provider;
 pub mod sessions;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -69,6 +70,7 @@ struct Fixture {
     lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
     provider_port: Option<u16>,
     agent_mode: bool,
+    process_workspace: Option<process_fixture::Workspace>,
     provider_gate: tokio::sync::Mutex<()>,
     closing: watch::Receiver<bool>,
 }
@@ -481,14 +483,14 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
-    start(None, None, None, false).await
+    start(None, None, None, false, None).await
 }
 /// Serve an explicitly selected snapshot directory, never the user's default store.
 pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(Some(Arc::new(store)), None, None, false).await
+    start(Some(Arc::new(store)), None, None, false, None).await
 }
 pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
@@ -499,6 +501,7 @@ pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
         Some(Arc::new(std::sync::Mutex::new(lab))),
         None,
         false,
+        None,
     )
     .await
 }
@@ -517,6 +520,7 @@ pub async fn start_lab_provider(path: std::path::PathBuf, port: u16) -> io::Resu
         Some(Arc::new(std::sync::Mutex::new(lab))),
         Some(port),
         false,
+        None,
     )
     .await
 }
@@ -535,6 +539,33 @@ pub async fn start_lab_agent(path: std::path::PathBuf, port: u16) -> io::Result<
         Some(Arc::new(std::sync::Mutex::new(lab))),
         Some(port),
         true,
+        None,
+    )
+    .await
+}
+pub async fn start_lab_process(path: std::path::PathBuf, port: u16) -> io::Result<NativeServer> {
+    if port == 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid fixture port",
+        ));
+    }
+    let (lab, workspace) = tokio::task::spawn_blocking(move || {
+        if path.exists() && !path.symlink_metadata()?.is_dir() {
+            return Err(io::Error::other("fixture root is not a directory"));
+        }
+        let lab = lab::Lab::open(&path)?;
+        let workspace = process_fixture::Workspace::in_lab(&path)?;
+        Ok::<_, io::Error>((lab, workspace))
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start(
+        None,
+        Some(Arc::new(std::sync::Mutex::new(lab))),
+        Some(port),
+        true,
+        Some(workspace),
     )
     .await
 }
@@ -543,6 +574,7 @@ async fn start(
     lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
     provider_port: Option<u16>,
     agent_mode: bool,
+    process_workspace: Option<process_fixture::Workspace>,
 ) -> io::Result<NativeServer> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
@@ -561,6 +593,7 @@ async fn start(
         lab,
         provider_port,
         agent_mode,
+        process_workspace,
         provider_gate: Default::default(),
         closing,
     });
@@ -596,6 +629,7 @@ mod tests {
             lab: None,
             provider_port: None,
             agent_mode: false,
+            process_workspace: None,
             provider_gate: Default::default(),
             closing,
         };

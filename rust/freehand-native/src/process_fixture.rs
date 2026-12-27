@@ -1,0 +1,372 @@
+//! Bounded native subprocess runner for explicit offline fixtures.
+//! This is NOT a general OS sandbox or arbitrary shell executor.
+#![forbid(unsafe_code)]
+use serde_json::{Value, json};
+use std::{
+    io::{self, Write},
+    path::{Path, PathBuf},
+    process::Stdio,
+    time::{Duration, Instant},
+};
+use tokio::{io::AsyncReadExt, process::Command, sync::watch};
+const MAX_OUTPUT: usize = 128_000;
+const MAX_TIME: u64 = 10_000;
+const CHILD: &str = "__process-fixture-child";
+
+#[derive(Clone)]
+pub struct Workspace {
+    root: PathBuf,
+}
+impl Workspace {
+    /// Caller verifies the lab marker before constructing this for Workbench.
+    pub(crate) fn in_lab(root: &Path) -> io::Result<Self> {
+        if !root.symlink_metadata()?.is_dir() {
+            return Err(io::Error::other(
+                "fixture workspace root must be a real directory",
+            ));
+        }
+        Ok(Self {
+            root: root.canonicalize()?,
+        })
+    }
+    /// CLI will only accept a new or empty directory, not an existing project.
+    pub fn empty(path: &Path) -> io::Result<Self> {
+        if !path.exists() {
+            std::fs::create_dir(path)?;
+        }
+        if !path.symlink_metadata()?.is_dir() || path.read_dir()?.next().is_some() {
+            return Err(io::Error::other("choose an empty fixture directory"));
+        }
+        Self::in_lab(path)
+    }
+}
+#[derive(Clone, Copy)]
+struct Limits {
+    timeout: Duration,
+    output: usize,
+}
+fn config(args: &Value) -> io::Result<(Vec<String>, Limits)> {
+    let obj = args
+        .as_object()
+        .ok_or_else(|| io::Error::other("fixture_process expects JSON object"))?;
+    if obj.keys().any(|k| {
+        !matches!(
+            k.as_str(),
+            "operation"
+                | "text"
+                | "stderr"
+                | "millis"
+                | "bytes"
+                | "code"
+                | "timeout_ms"
+                | "output_limit"
+        )
+    }) {
+        return Err(io::Error::other("unknown fixture process field"));
+    }
+    let operation = args["operation"]
+        .as_str()
+        .ok_or_else(|| io::Error::other("fixture operation required"))?;
+    let valid_keys = |extra: &[&str]| {
+        obj.keys().all(|k| {
+            matches!(k.as_str(), "operation" | "timeout_ms" | "output_limit")
+                || extra.contains(&k.as_str())
+        })
+    };
+    let num = |field: &str, max: u64| {
+        args[field]
+            .as_u64()
+            .filter(|n| *n <= max)
+            .ok_or_else(|| io::Error::other(format!("invalid {field}")))
+    };
+    let string = |field: &str| {
+        args.get(field)
+            .map_or(Some(""), Value::as_str)
+            .filter(|s| s.len() <= 16_384 && !s.contains('\0'))
+            .map(str::to_owned)
+            .ok_or_else(|| io::Error::other(format!("invalid {field}")))
+    };
+    let argv = match operation {
+        "echo" if valid_keys(&["text", "stderr"]) => {
+            vec![operation.to_owned(), string("text")?, string("stderr")?]
+        }
+        "sleep" | "fanout" if valid_keys(&["millis"]) => {
+            vec![operation.to_owned(), num("millis", MAX_TIME)?.to_string()]
+        }
+        "burst" if valid_keys(&["bytes"]) => {
+            vec![operation.to_owned(), num("bytes", 1_000_000)?.to_string()]
+        }
+        "exit" if valid_keys(&["code"]) => {
+            vec![operation.to_owned(), num("code", 125)?.to_string()]
+        }
+        "inspect" if valid_keys(&[]) => vec![operation.to_owned()],
+        _ => {
+            return Err(io::Error::other(
+                "fixture operation and arguments are not allowed",
+            ));
+        }
+    };
+    let timeout = args
+        .get("timeout_ms")
+        .map_or(Some(3000), Value::as_u64)
+        .filter(|n| (1..=MAX_TIME).contains(n))
+        .ok_or_else(|| io::Error::other("invalid timeout_ms"))?;
+    let output = args
+        .get("output_limit")
+        .map_or(Some(32768), Value::as_u64)
+        .filter(|n| (1..=MAX_OUTPUT as u64).contains(n))
+        .ok_or_else(|| io::Error::other("invalid output_limit"))? as usize;
+    Ok((
+        argv,
+        Limits {
+            timeout: Duration::from_millis(timeout),
+            output,
+        },
+    ))
+}
+pub(crate) fn validate(args: &Value) -> io::Result<()> {
+    config(args).map(|_| ())
+}
+pub fn schema() -> Value {
+    json!({"type":"object","properties":{"operation":{"type":"string","enum":["echo","sleep","fanout","burst","exit","inspect"]},"text":{"type":"string"},"stderr":{"type":"string"},"millis":{"type":"integer","minimum":0,"maximum":10000},"bytes":{"type":"integer","minimum":0,"maximum":1000000},"code":{"type":"integer","minimum":0,"maximum":125},"timeout_ms":{"type":"integer","minimum":1,"maximum":10000},"output_limit":{"type":"integer","minimum":1,"maximum":128000}},"required":["operation"],"additionalProperties":false})
+}
+#[cfg(unix)]
+struct Group {
+    pid: rustix::process::Pid,
+    armed: bool,
+}
+#[cfg(unix)]
+impl Group {
+    fn kill(&self) -> io::Result<()> {
+        match rustix::process::kill_process_group(self.pid, rustix::process::Signal::KILL) {
+            Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
+            Err(e) => Err(e.into()),
+        }
+    }
+}
+#[cfg(unix)]
+impl Drop for Group {
+    fn drop(&mut self) {
+        if self.armed {
+            let _ = self.kill();
+        }
+    }
+}
+#[cfg(unix)]
+pub async fn run(
+    workspace: &Workspace,
+    args: &Value,
+    mut cancel: watch::Receiver<bool>,
+) -> io::Result<Value> {
+    let (argv, limits) = config(args)?;
+    if *cancel.borrow() {
+        return Ok(
+            json!({"status":"cancelled","pid":null,"exit_code":null,"stdout":"","stderr":"","observed_bytes":0,"truncated":false,"duration_ms":0}),
+        );
+    }
+    // Unique disposable cwd per invocation; even the fixture cannot select a path.
+    let work = tempfile::Builder::new()
+        .prefix("native-process-")
+        .tempdir_in(&workspace.root)?;
+    let exe = std::env::current_exe()?;
+    let mut cmd = Command::new(exe);
+    cmd.arg(CHILD)
+        .arg(std::process::id().to_string())
+        .args(argv)
+        .current_dir(work.path())
+        .env_clear()
+        .env("HOME", work.path())
+        .env("TMPDIR", work.path())
+        .env("PATH", "")
+        .env("LANG", "C.UTF-8")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .process_group(0);
+    let start = Instant::now();
+    let mut child = cmd.spawn()?;
+    let pid = child
+        .id()
+        .and_then(|n| i32::try_from(n).ok())
+        .and_then(rustix::process::Pid::from_raw)
+        .ok_or_else(|| io::Error::other("invalid process id"))?;
+    let mut group = Group { pid, armed: true };
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| io::Error::other("missing stdout pipe"))?;
+    let mut stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| io::Error::other("missing stderr pipe"))?;
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let mut ob = [0u8; 4096];
+    let mut eb = [0u8; 4096];
+    let mut oe = false;
+    let mut ee = false;
+    let mut status = None;
+    let mut observed = 0usize;
+    let deadline = tokio::time::sleep(limits.timeout);
+    tokio::pin!(deadline);
+    let reason = loop {
+        if oe && ee && status.is_some() {
+            break "exited";
+        }
+        tokio::select! {
+            biased;
+            _=cancel.wait_for(|v|*v)=>break "cancelled",
+            _=&mut deadline=>break "timeout",
+            r=stdout.read(&mut ob),if !oe=>{
+                let n=r?;if n==0{oe=true;}else{
+                    observed=observed.saturating_add(n);
+                    let room=limits.output.saturating_sub(out.len()+err.len());
+                    out.extend_from_slice(&ob[..n.min(room)]);
+                    if observed>limits.output{break "output_limit";}
+                }
+            },
+            r=stderr.read(&mut eb),if !ee=>{
+                let n=r?;if n==0{ee=true;}else{
+                    observed=observed.saturating_add(n);
+                    let room=limits.output.saturating_sub(out.len()+err.len());
+                    err.extend_from_slice(&eb[..n.min(room)]);
+                    if observed>limits.output{break "output_limit";}
+                }
+            },
+            r=child.wait(),if status.is_none()=>{status=Some(r?);}
+        }
+    };
+    if reason != "exited" {
+        group.kill()?;
+        if status.is_none() {
+            status = Some(
+                tokio::time::timeout(Duration::from_secs(2), child.wait())
+                    .await
+                    .map_err(|_| {
+                        io::Error::other("fixture process did not reap after group kill")
+                    })??,
+            );
+        }
+    }
+    group.armed = false;
+    let output = json!({"status":reason,"pid":pid.as_raw_nonzero().get(),"exit_code":status.and_then(|x|x.code()),"stdout":String::from_utf8_lossy(&out),"stderr":String::from_utf8_lossy(&err),"observed_bytes":observed,"truncated":reason=="output_limit","duration_ms":start.elapsed().as_millis() as u64});
+    // Explicit cleanup so any failure is visible; never touch paths outside own tempdir.
+    work.close()?;
+    Ok(output)
+}
+#[cfg(not(unix))]
+pub async fn run(
+    _workspace: &Workspace,
+    _args: &Value,
+    _cancel: watch::Receiver<bool>,
+) -> io::Result<Value> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "process fixture group cleanup requires Unix",
+    ))
+}
+/// This closed child command is used only by the runner. No executable, cwd,
+/// environment, arbitrary command string or file path is accepted from a model.
+pub fn child(args: &[String]) -> io::Result<i32> {
+    let (parent, args) = args
+        .split_first()
+        .ok_or_else(|| io::Error::other("fixture parent required"))?;
+    let expected = parent
+        .parse::<u32>()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| io::Error::other("invalid parent"))?;
+    #[cfg(target_os = "linux")]
+    {
+        rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::KILL))?;
+        if rustix::process::getppid().is_none_or(|p| p.as_raw_pid() as u32 != expected) {
+            return Err(io::Error::other("fixture parent already exited"));
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = expected;
+    match args {
+        [op, text, err] if op == "echo" && text.len() <= 16_384 && err.len() <= 16_384 => {
+            print!("{text}");
+            eprint!("{err}");
+            io::stdout().flush()?;
+            io::stderr().flush()?;
+            Ok(0)
+        }
+        [op, ms] if matches!(op.as_str(), "sleep" | "fanout") => {
+            let ms = ms
+                .parse::<u64>()
+                .ok()
+                .filter(|n| *n <= MAX_TIME)
+                .ok_or_else(|| io::Error::other("invalid sleep"))?;
+            if op == "sleep" {
+                std::thread::sleep(Duration::from_millis(ms));
+                return Ok(0);
+            }
+            let mut child = std::process::Command::new(std::env::current_exe()?)
+                .args([
+                    CHILD,
+                    &std::process::id().to_string(),
+                    "sleep",
+                    &ms.to_string(),
+                ])
+                .stdin(Stdio::null())
+                .spawn()?;
+            // Only this fixed relative receipt is written in the fresh fixture cwd.
+            // It lets a test observe the exact owned processes even when /proc children is hidden.
+            let receipt = (|| -> io::Result<()> {
+                let mut f = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open("fixture-pids.json")?;
+                write!(
+                    f,
+                    "{}",
+                    json!({"pid":std::process::id(),"descendant":child.id()})
+                )?;
+                f.sync_all()
+            })();
+            if let Err(e) = receipt {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e);
+            }
+            println!("{}", child.id());
+            io::stdout().flush()?;
+            Ok(child.wait()?.code().unwrap_or(1))
+        }
+        [op, n] if op == "burst" => {
+            let mut n = n
+                .parse::<usize>()
+                .ok()
+                .filter(|n| *n <= 1_000_000)
+                .ok_or_else(|| io::Error::other("invalid burst"))?;
+            let mut stdout = io::stdout().lock();
+            let block = [b'x'; 4096];
+            while n > 0 {
+                let size = n.min(block.len());
+                stdout.write_all(&block[..size])?;
+                n -= size;
+            }
+            Ok(0)
+        }
+        [op, code] if op == "exit" => code
+            .parse::<i32>()
+            .ok()
+            .filter(|n| (0..=125).contains(n))
+            .ok_or_else(|| io::Error::other("invalid exit code")),
+        [op] if op == "inspect" => {
+            let mut keys = std::env::vars_os()
+                .map(|(k, _)| k.to_string_lossy().into_owned())
+                .collect::<Vec<_>>();
+            keys.sort();
+            println!(
+                "{}",
+                json!({"cwd":std::env::current_dir()?.file_name().map(|v|v.to_string_lossy()),"environment_keys":keys})
+            );
+            Ok(0)
+        }
+        _ => Err(io::Error::other("fixture child operation not allowed")),
+    }
+}
