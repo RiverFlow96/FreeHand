@@ -1,0 +1,108 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/freehand/gitgraph_state.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "gitgraph-state-rs",
+  "exports": [
+    {
+      "name": "validate_query",
+      "file": "src/freehand/gitgraph_state.py",
+      "line": 10,
+      "params": [
+        {
+          "name": "scope",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "raw_limit",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "expected",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "state_fingerprint",
+      "file": "src/freehand/gitgraph_state.py",
+      "line": 23,
+      "params": [
+        {
+          "name": "root",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "scope",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "head",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "branch",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "refs",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "shallow",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        },
+        {
+          "name": "boundary",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false,
+          "positional_only": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

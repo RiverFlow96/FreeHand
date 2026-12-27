@@ -1,0 +1,24 @@
+{"fn": "validate_query", "args": ["all", "1", null]}
+{"fn": "validate_query", "args": ["current", "1000", null]}
+{"fn": "validate_query", "args": ["all", "0001", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "validate_query", "args": ["all", "1001", null]}
+{"fn": "validate_query", "args": ["all", "0000", null]}
+{"fn": "validate_query", "args": ["other", "1", null]}
+{"fn": "validate_query", "args": ["current", "-1", null]}
+{"fn": "validate_query", "args": ["all", "١٢", null]}
+{"fn": "validate_query", "args": ["all", "", null]}
+{"fn": "validate_query", "args": ["all", "10001", null]}
+{"fn": "validate_query", "args": ["all", "2", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"fn": "validate_query", "args": ["all", "2", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "validate_query", "args": ["all", "2", ""]}
+{"fn": "validate_query", "args": [[], "1", null]}
+{"fn": "validate_query", "args": [null, "1", null]}
+{"fn": "validate_query", "args": [true, "1", null]}
+{"fn": "state_fingerprint", "args": ["/repo", "all", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "main", "refs/heads/main\n", false, {"$bytes": []}]}
+{"fn": "state_fingerprint", "args": ["/repo con espacios/ñ😀", "current", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "feature/\"quotes\"", "\t\n\r\u0000😀文", true, {"$bytes": [0, 10, 255]}]}
+{"fn": "state_fingerprint", "args": ["C:\\work\\repo", "all", "", "", "", false, {"$bytes": []}]}
+{"fn": "state_fingerprint", "args": ["", "all", "", "", "", true, {"$bytes": [1, 2, 3]}]}
+{"fn": "state_fingerprint", "args": ["é", "all", "", "", "é", true, {"$bytes": [0, 1, 127, 128, 255]}]}
+{"fn": "state_fingerprint", "args": ["a\b\f\n\r\t", "all", "", "", "", false, {"$bytes": []}]}
+{"fn": "state_fingerprint", "args": [{"$utf16": [47, 114, 101, 112, 111, 47, 56575, 97]}, "all", "", "", "", false, {"$bytes": []}]}
+{"fn": "state_fingerprint", "args": [{"$codepoints": [47, 55296, 56320, 97]}, "all", "", "", "", false, {"$bytes": []}]}
