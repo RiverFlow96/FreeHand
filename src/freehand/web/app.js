@@ -228,6 +228,22 @@ const fetchConnectionModels = async (id) => {
 // ---- small things -------------------------------------------------------------------------------------------------
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
+// ResizeObserver notifications run during layout. Defer DOM writes to the next frame to avoid
+// re-entering layout and delivering another resize notification in the same rendering cycle.
+function observeLayout(element, update) {
+  let frame = null;
+  const observer = new ResizeObserver(() => {
+    if (frame !== null) return;
+    frame = requestAnimationFrame(() => { frame = null; if (element.isConnected) update(); });
+  });
+  observer.observe(element);
+  return { disconnect() {
+    observer.disconnect();
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+  } };
+}
+
 // A popover shares the browser's top layer with modal dialogs; z-index alone cannot put a notice above them.
 const toastHost = $("toasts");
 let toastObserver = null;
@@ -296,7 +312,7 @@ function toast(text, action = null, mark = null) {
     toastObserver.observe(document.body, { childList: true, subtree: true, attributes: true,
       attributeFilter: ["open"] });
     // while a notice is up the composer grows as the person types, the window is resized, "Back to latest" comes
-    new ResizeObserver(() => placeToasts()).observe($("dock"));
+    observeLayout($("dock"), placeToasts);
     new MutationObserver(() => placeToasts()).observe($("latest"), { attributes: true, attributeFilter: ["hidden"] });
     addEventListener("resize", () => placeToasts());
   }
@@ -360,6 +376,13 @@ const guard = (fn, scoped = false) => async (...args) => {
 };
 
 window.addEventListener("error", (event) => {
+  // This is a browser layout warning, not an uncaught JS exception. Inserting an error banner
+  // here changes the layout again and may cause more resize notifications. Keep a diagnostic only.
+  if (!event.error && ["ResizeObserver loop completed with undelivered notifications.",
+      "ResizeObserver loop limit exceeded"].includes(event.message)) {
+    if (!view.diag.some((d) => d.where === "layout" && d.detail === event.message)) recordDiag("layout", event.message);
+    return;
+  }
   recordDiag("error", event.error?.stack || event.message);
   notice(`Unexpected interface error: ${event.message || "unknown"}`, { copyDiag: true });
 });
@@ -1672,8 +1695,7 @@ function showPictures(pictures, at) {
       } else return;
       event.preventDefault(); event.stopPropagation();
     };
-    const resize = new ResizeObserver(paint);
-    resize.observe(stage);
+    const resize = observeLayout(stage, paint);
     cleanup = () => {
       alive = false; resize.disconnect(); pointers.clear();
       if (box.querySelector(".picture-menu")) closeMenus();
@@ -2864,8 +2886,7 @@ function initPanelResize() {
       });
     }
   }, true);
-  const resized = new ResizeObserver(() => { restoreReading(reading); reading = readingPosition(); });
-  resized.observe(log);
+  observeLayout(log, () => { restoreReading(reading); reading = readingPosition(); });
 }
 
 // ---- state: the header, the composer's bar ------------------------------------------------------------------------
@@ -5256,7 +5277,7 @@ function fadeEdges(node) {
   if (!node._fadeEdges) {
     node._fadeEdges = true;
     node.addEventListener("scroll", mark, { passive: true });
-    new ResizeObserver(mark).observe(node);           // a list is measured only once it is on the page
+    observeLayout(node, mark);           // a list is measured only once it is on the page
   }
   mark();
 }
@@ -6942,7 +6963,7 @@ $("add-project").append(icon("plus"));
 $("new-conversation").append(icon("plus"));
 for (const id of SECTIONS) setupSection(id);
 $("sessions").addEventListener("scroll", markStuck, { passive: true });
-new ResizeObserver(markStuck).observe($("sessions"));
+observeLayout($("sessions"), markStuck);
 $("drawer-close").append(icon("close"));
 $("hide-side").append(icon("side"));
 $("settings").prepend(icon("gear"));
