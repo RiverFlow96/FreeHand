@@ -1,17 +1,17 @@
 # Port map: FreeHand
 
-15 of 23 units have a Rust port; no original changed since it was recorded.
+16 of 24 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 15 of 23 units | `█████████████░░░░░░░` 65% |
-| Recorded | 15 of 15 ports | `████████████████████` 100% |
-| Matching the original | 0 of 15 ports | `░░░░░░░░░░░░░░░░░░░░` 0% |
-| Gate passed | 0 of 15 ports | `░░░░░░░░░░░░░░░░░░░░` 0% |
-| Gate passed in the log, not checked here | 14 of 15 ports | `███████████████████░` 93% |
-| Switched on | 15 of 15 ports | `████████████████████` 100% |
+| Ported | 16 of 24 units | `█████████████░░░░░░░` 67% |
+| Recorded | 16 of 16 ports | `████████████████████` 100% |
+| Matching the original | 0 of 16 ports | `░░░░░░░░░░░░░░░░░░░░` 0% |
+| Gate passed | 0 of 16 ports | `░░░░░░░░░░░░░░░░░░░░` 0% |
+| Gate passed in the log, not checked here | 14 of 16 ports | `██████████████████░░` 88% |
+| Switched on | 16 of 16 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/runtime/oauth_policy.py` (recorded): diff it with `rust-anything diff rust/oauth-policy-rs`. 14 more ports have a next step in the table below.
+**Next:** `src/freehand/limits_policy.py` (recorded): diff it with `rust-anything diff rust/limits-policy-rs`. 15 more ports have a next step in the table below.
 
 ## Ports
 
@@ -21,6 +21,7 @@
 | [`src/freehand/gitgraph_state.py`](../src/freehand/gitgraph_state.py) | [`rust/gitgraph-state-rs`](../rust/gitgraph-state-rs) | gate passed in the log, switched on | 542 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitgraph-state-rs` |
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed in the log, switched on | 156 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitpaths-rs` |
 | [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed in the log, switched on | 128 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/journal-text-rs` |
+| [`src/freehand/limits_policy.py`](../src/freehand/limits_policy.py) | [`rust/limits-policy-rs`](../rust/limits-policy-rs) | recorded, switched on | 1640 | 1640/1640 (not current) | passed (not current) | diff it with `rust-anything diff rust/limits-policy-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed in the log, switched on | 708 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/modelmetadata-rs` |
 | [`src/freehand/runtime/auth_policy.py`](../src/freehand/runtime/auth_policy.py) | [`rust/auth-policy-rs`](../rust/auth-policy-rs) | gate passed in the log, switched on | 1164 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/auth-policy-rs` |
 | [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed in the log, switched on | 276 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/bash-format-rs` |
@@ -113,6 +114,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** -
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 128/128 cases match
+
+### `src/freehand/limits_policy.py` in `rust/limits-policy-rs`
+
+- **Status:** recorded, switched on
+- **Next step:** diff it with `rust-anything diff rust/limits-policy-rs`
+- **Source:** [`src/freehand/limits_policy.py`](../src/freehand/limits_policy.py)
+- **Crate:** [`rust/limits-policy-rs`](../rust/limits-policy-rs), Python (`pyo3`): [`src/port.rs`](../rust/limits-policy-rs/src/port.rs), [`cases.jsonl`](../rust/limits-policy-rs/cases.jsonl), [`rust-anything.json`](../rust/limits-policy-rs/rust-anything.json)
+- **Recording:** 1640 cases, 379.8 KB
+- **Original:** unchanged
+- **Last diff:** 1640/1640 cases match, 2026-12-27 (not current)
+- **Last gate:** passed, 1640/1640 cases match, 2026-12-27 (not current)
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `windows`, `account_match`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 1640/1640 cases match
 
 ### `src/freehand/modelmetadata.py` in `rust/modelmetadata-rs`
 
