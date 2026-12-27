@@ -39,12 +39,13 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.providers
-    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire
+    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs
     from .calltrace import mark_cache_points
 except ImportError:                    # run as a script (container mode)
     import auth as _auth  # noqa: E402
     import imagefiles  # noqa: E402
     import provider_wire  # noqa: E402
+    import tool_pairs  # noqa: E402
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
@@ -289,8 +290,11 @@ class Responses:
         return kept, calls, text
 
     def open_calls(self, items: list[dict[str, Any]]) -> list[str]:
+        calls = [i.get("call_id") for i in items if i.get("type") == "function_call"]
         answered = {i.get("call_id") for i in items if i.get("type") == "function_call_output"}
-        return [i.get("call_id") for i in items if i.get("type") == "function_call" and i.get("call_id") not in answered]
+        if all(v is None or isinstance(v, str) for v in calls) and all(v is None or isinstance(v, str) for v in answered):
+            return tool_pairs.unanswered_ids(calls, list(answered))
+        return [c for c in calls if c not in answered]
 
     def strip_images(self, items: list[dict[str, Any]]) -> int:
         removed = 0
@@ -936,9 +940,11 @@ class Chat:
         return [msg], calls, _text(msg.get("content"))
 
     def open_calls(self, items: list[dict[str, Any]]) -> list[str]:
+        calls = [c.get("id") for i in items if i.get("role") == "assistant" for c in i.get("tool_calls") or []]
         answered = {i.get("tool_call_id") for i in items if i.get("role") == "tool"}
-        return [c.get("id") for i in items if i.get("role") == "assistant" for c in i.get("tool_calls") or []
-                if c.get("id") not in answered]
+        if all(v is None or isinstance(v, str) for v in calls) and all(v is None or isinstance(v, str) for v in answered):
+            return tool_pairs.unanswered_ids(calls, list(answered))
+        return [c for c in calls if c not in answered]
 
     def strip_images(self, items: list[dict[str, Any]]) -> int:
         removed = 0
@@ -1364,10 +1370,13 @@ class Anthropic:
         return ([{"role": "assistant", "content": blocks}] if blocks else []), calls, text
 
     def open_calls(self, items: list[dict[str, Any]]) -> list[str]:
+        calls = [b.get("id") for i in items if i.get("role") == "assistant" and isinstance(i.get("content"), list)
+                 for b in i["content"] if isinstance(b, dict) and b.get("type") == "tool_use"]
         answered = {b.get("tool_use_id") for i in items if i.get("role") == "user" and isinstance(i.get("content"), list)
                     for b in i["content"] if isinstance(b, dict) and b.get("type") == "tool_result"}
-        return [b.get("id") for i in items if i.get("role") == "assistant" and isinstance(i.get("content"), list)
-                for b in i["content"] if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id") not in answered]
+        if all(v is None or isinstance(v, str) for v in calls) and all(v is None or isinstance(v, str) for v in answered):
+            return tool_pairs.unanswered_ids(calls, list(answered))
+        return [c for c in calls if c not in answered]
 
     def strip_images(self, items: list[dict[str, Any]]) -> int:
         removed = 0
