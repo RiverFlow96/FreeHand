@@ -1,0 +1,73 @@
+{
+  "unit": "src/freehand/gitgraph_records.py",
+  "files": 1,
+  "fingerprint": "4177d37c31441ca5",
+  "file_sha256": {
+    "src/freehand/gitgraph_records.py": "41697542047284641b397fc7c94a5bf1d68ea821323c2117a786913f33f1e497"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.4.1",
+    "sha256": "e6b75f47a79627eb4aafd288522d0cabf1f76ba77b3f657d952d58044138c26b",
+    "target": "x86_64-linux"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Europe/Amsterdam"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 423,
+  "cases_hash": "0931f01ef7a0c8fd",
+  "coverage": {
+    "lines": 23,
+    "reached": 23,
+    "files": [
+      {
+        "file": "src/freehand/gitgraph_records.py",
+        "lines": 23,
+        "reached": 23,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 423,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 14,
+    "reached": 14,
+    "unreached": [],
+    "never_evaluated": [],
+    "tried": 468,
+    "kept": 5
+  },
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.12.16"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      ".",
+      "--count",
+      "100",
+      "--inputs",
+      "parity-inputs.jsonl",
+      "--messages"
+    ],
+    "cwd": "."
+  }
+}
