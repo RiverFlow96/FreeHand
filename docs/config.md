@@ -459,3 +459,18 @@ environment at each call.
 A repository cannot change Freehand's settings: a file in it could point requests (and your key) at another
 server, add a hook, or add an MCP server. What a repository can give the model is instructions
 (`AGENTS.md`) and skills, and only in a folder you trust.
+
+### Multiple ChatGPT subscription connections (fork)
+
+In **Settings → Models → Add connection → ChatGPT**, choose an existing saved account or sign in to another
+account through the official browser flow. Choose a distinct connection name. The connection stores only the
+selected account subject in `chatgpt_account`; credentials remain in the private `auth.json`. A new account added
+from this flow does not change the legacy global default. Existing unbound profiles and conversations retain their
+old behavior; assign an account to pin a connection and explicitly select that connection in a conversation's
+model picker. A per-session binding survives global default changes and is resolved on every request and token
+refresh. A signed-out account stops the request rather than falling back to another plan or API key.
+
+The account-bound sign-in is only supported with the official OpenAI Responses endpoint. Other subscriptions
+continue to use their provider's existing authentication support. There is no automatic quota pooling or switching.
+The quota indicator only shows the selected account's limits when Codex CLI reports a matching email;
+other accounts may show quota unavailable. No Codex credential is read or copied.
