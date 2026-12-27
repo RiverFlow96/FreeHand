@@ -29,6 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 
 pub mod lab;
 mod lab_http;
+pub mod provider;
 pub mod sessions;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SESSION: &str = "native-fixture";
@@ -63,6 +64,8 @@ struct Fixture {
     history: Value,
     store: Option<Arc<sessions::Sessions>>,
     lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
+    provider_port: Option<u16>,
+    provider_gate: tokio::sync::Mutex<()>,
     closing: watch::Receiver<bool>,
 }
 
@@ -474,24 +477,37 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
-    start(None, None).await
+    start(None, None, None).await
 }
 /// Serve an explicitly selected snapshot directory, never the user's default store.
 pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(Some(Arc::new(store)), None).await
+    start(Some(Arc::new(store)), None, None).await
 }
 pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(None, Some(Arc::new(std::sync::Mutex::new(lab)))).await
+    start(None, Some(Arc::new(std::sync::Mutex::new(lab))), None).await
+}
+pub async fn start_lab_provider(path: std::path::PathBuf, port: u16) -> io::Result<NativeServer> {
+    if port == 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid fixture port",
+        ));
+    }
+    let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
+        .await
+        .map_err(io::Error::other)??;
+    start(None, Some(Arc::new(std::sync::Mutex::new(lab))), Some(port)).await
 }
 async fn start(
     store: Option<Arc<sessions::Sessions>>,
     lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
+    provider_port: Option<u16>,
 ) -> io::Result<NativeServer> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
@@ -508,6 +524,8 @@ async fn start(
         history,
         store,
         lab,
+        provider_port,
+        provider_gate: Default::default(),
         closing,
     });
     let app = Router::new().fallback(handle).with_state(fixture);
@@ -540,6 +558,8 @@ mod tests {
             history: json!({}),
             store: None,
             lab: None,
+            provider_port: None,
+            provider_gate: Default::default(),
             closing,
         };
         let session = fixture.issue("/api/sessions/native-fixture/").unwrap();

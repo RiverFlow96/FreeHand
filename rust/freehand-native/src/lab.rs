@@ -195,7 +195,11 @@ fn apply(d: &Dir, pending: &Value) -> io::Result<()> {
     write_json(&state, "meta.json", &pending["meta"])?;
     Ok(())
 }
-fn prepare_turn(d: &Dir, message: &str) -> io::Result<(Value, String, usize, f64)> {
+fn prepare_turn(
+    d: &Dir,
+    message: &str,
+    reply: Option<&Value>,
+) -> io::Result<(Value, String, usize, f64)> {
     let state = d.open_dir_nofollow(".state")?;
     let log = d.open_dir_nofollow("log")?;
     let mut meta = fetch(&state, "meta.json")?;
@@ -234,10 +238,26 @@ fn prepare_turn(d: &Dir, message: &str) -> io::Result<(Value, String, usize, f64
         .checked_add(1)
         .ok_or_else(|| invalid("turn overflow"))?;
     let at = now();
-    let answer = format!("Offline fixture response: {message}");
+    let answer = reply.map_or_else(
+        || Ok(format!("Offline fixture response: {message}")),
+        |r| {
+            r["digest"]["text"]
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| invalid("Mock provider reply has no text"))
+        },
+    )?;
     messages_array.push(json!({"text":message.chars().take(4000).collect::<String>(),"items":items.len(),"time":at,"commit":null}));
     items.push(json!({"role":"user","content":message}));
-    items.push(json!({"role":"assistant","content":answer}));
+    if let Some(r) = reply {
+        let kept = r["digest"]["kept"]
+            .as_array()
+            .ok_or_else(|| invalid("Invalid digest"))?;
+        items.extend(kept.iter().cloned());
+        meta["fixture_usage"] = r["response"]["usage"].clone();
+    } else {
+        items.push(json!({"role":"assistant","content":answer}));
+    }
     meta["turn"] = json!(turn);
     meta["model_calls"] = json!(0); // synthetic replies are never billable calls
     meta["transcript_sha"] = json!(sha(&json_bytes(&transcript)?));
@@ -413,7 +433,81 @@ impl Lab {
         self.streams.insert(id.clone(), Events::new(0));
         Ok(id)
     }
+    pub fn provider_request(&self, id: &str, message: &str) -> io::Result<Value> {
+        if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_TEXT {
+            return Err(invalid("invalid session or message"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("session ID mismatch"));
+        }
+        let _guard = session_lock(&d)?;
+        recover(&d)?;
+        let transcript = fetch(&d, "transcript.json")?;
+        let mut items = Vec::new();
+        for mut item in transcript["items"]
+            .as_array()
+            .ok_or_else(|| invalid("invalid transcript"))?
+            .iter()
+            .cloned()
+        {
+            if item["type"] == "reasoning"
+                && item["encrypted_content"].as_str().is_none_or(str::is_empty)
+            {
+                continue;
+            }
+            if matches!(
+                item["type"].as_str(),
+                Some("message" | "reasoning" | "function_call")
+            ) {
+                item.as_object_mut()
+                    .ok_or_else(|| invalid("invalid transcript item"))?
+                    .remove("id");
+            }
+            if let Some(role) = item["role"].as_str().map(str::to_owned)
+                && let Some(text) = item["content"].as_str()
+            {
+                let kind = if role == "assistant" {
+                    "output_text"
+                } else {
+                    "input_text"
+                };
+                item = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
+            }
+            items.push(item);
+        }
+        items.push(json!({"type":"message","role":"user","content":[{"type":"input_text","text":message.trim()}]}));
+        Ok(
+            json!({"model":"offline-fixture","instructions":"Native offline fixture. No provider or tool calls.","input":items,"tools":[],"parallel_tool_calls":false,"reasoning":{"effort":"medium"},"store":false,"include":["reasoning.encrypted_content"],"stream":true}),
+        )
+    }
     pub fn submit(&mut self, id: &str, message: &str) -> io::Result<()> {
+        self.submit_with(id, message, None)
+    }
+    pub fn submit_response(&mut self, id: &str, message: &str, response: &Value) -> io::Result<()> {
+        if response["response"]["status"] != "completed"
+            || response["digest"]["calls"]
+                .as_array()
+                .is_none_or(|a| !a.is_empty())
+            || response["digest"]["text"]
+                .as_str()
+                .is_none_or(str::is_empty)
+            || response["response"]["output"].as_array().is_some_and(|a| {
+                a.iter().any(|i| {
+                    i["content"]
+                        .as_array()
+                        .is_some_and(|blocks| blocks.iter().any(|b| b["type"] == "refusal"))
+                })
+            })
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Fixture request was incomplete, refused, or requested tools; turn not committed",
+            ));
+        }
+        self.submit_with(id, message, Some(response))
+    }
+    fn submit_with(&mut self, id: &str, message: &str, reply: Option<&Value>) -> io::Result<()> {
         if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_TEXT {
             return Err(invalid("invalid session or message"));
         }
@@ -425,7 +519,7 @@ impl Lab {
         }
         let _guard = session_lock(&d)?;
         recover(&d)?;
-        let (pending, answer, index, at) = prepare_turn(&d, message)?;
+        let (pending, answer, index, at) = prepare_turn(&d, message, reply)?;
         // Build event projection before committing; no fallible snapshot read after durable success.
         let mut public_state = self.snapshot()?.state(id)?;
         let inspected = crate::inspect_history(pending["transcript"].clone())
@@ -653,7 +747,7 @@ mod tests {
         let id = lab.create().unwrap();
         lab.submit(&id, "first").unwrap();
         let session = lab.sessions.open_dir_nofollow(&id).unwrap();
-        let (pending, _, _, _) = prepare_turn(&session, "second").unwrap();
+        let (pending, _, _, _) = prepare_turn(&session, "second", None).unwrap();
         let state = session.open_dir_nofollow(".state").unwrap();
         let log = session.open_dir_nofollow("log").unwrap();
         write_json(&state, PENDING, &pending).unwrap();
@@ -726,7 +820,7 @@ mod tests {
                 .len(),
             4
         );
-        let (pending, _, _, _) = prepare_turn(&d, "third").unwrap();
+        let (pending, _, _, _) = prepare_turn(&d, "third", None).unwrap();
         let state = d.open_dir_nofollow(".state").unwrap();
         let log = d.open_dir_nofollow("log").unwrap();
         write_json(&state, PENDING, &pending).unwrap();

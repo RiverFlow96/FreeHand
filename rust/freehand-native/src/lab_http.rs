@@ -131,7 +131,37 @@ pub(super) async fn handle(
                 );
             }
             let id = id.to_owned();
-            result!(run(lab, move |l| l.submit(&id, &text)).await);
+            if let Some(port) = f.provider_port {
+                // Serialize fixture provider turns to keep the request and persisted transcript consistent.
+                let _gate = f.provider_gate.lock().await;
+                let request_id = id.clone();
+                let request_text = text.clone();
+                let body = result!(
+                    run(lab.clone(), move |l| l
+                        .provider_request(&request_id, &request_text))
+                    .await
+                );
+                let (_cancel, rx) = watch::channel(false);
+                let provider = match provider::call_fixture(
+                    port,
+                    body,
+                    provider::Bounds::default(),
+                    rx,
+                )
+                .await
+                {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return json_response(
+                            StatusCode::BAD_GATEWAY,
+                            json!({"error":e.message,"code":"fixture_provider_failed","provider":e.value()}),
+                        );
+                    }
+                };
+                result!(run(lab, move |l| l.submit_response(&id, &text, &provider)).await);
+            } else {
+                result!(run(lab, move |l| l.submit(&id, &text)).await);
+            }
             return ok(json!({"result":"started"}));
         }
         return error(
