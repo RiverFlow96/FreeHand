@@ -24,6 +24,7 @@ session-history-rs = { path = "../session-history-rs" }
 journal-text-rs = { path = "../journal-text-rs" }
 provider-wire-rs = { path = "../provider-wire-rs" }
 tool-pairs-rs = { path = "../tool-pairs-rs" }
+bash-format-rs = { path = "../bash-format-rs" }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
