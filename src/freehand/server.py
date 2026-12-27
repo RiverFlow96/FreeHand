@@ -917,21 +917,22 @@ class Handler(BaseHTTPRequestHandler):
                                                     "Content-Security-Policy": "sandbox; default-src 'none'; "
                                                                                "style-src 'unsafe-inline'"})
             return
-        if url.path in STATIC:
-            if url.path == "/" and "token" in query:
+        if url.path in STATIC or url.path == "/pane":
+            page = url.path in ("/", "/pane")
+            if page and "token" in query:
                 ok = hmac.compare_digest(query["token"].encode(), self.hub.token.encode())
                 if not ok:
                     self.reply(403, b"This link is not valid for the running server.\n", "text/plain; charset=utf-8")
                     return
-            data, kind = STATIC[url.path]
-            if url.path == "/":
+            data, kind = STATIC["/" if page else url.path]
+            if page:
                 data = themed(data)
             self.reply(200, data, kind, {
                 "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: "
                                            # site icons of web links in replies (md.js `webIcon`)
                                            "https://www.google.com https://*.gstatic.com; "
-                                           "frame-src 'self' blob: http://localhost:* http://127.0.0.1:*; "
-                                           "frame-ancestors 'none'"})
+                                           "frame-src 'self' blob: http://localhost:* http://127.0.0.1:*; " +
+                                           ("frame-ancestors 'self'" if url.path == "/pane" else "frame-ancestors 'none'")})
             return
         if not self.allowed(changing=False, query=query, path=url.path):
             self.reply(403, b"Open Freehand with the address `freehand web` printed; this one carries no sign-in.\n",
