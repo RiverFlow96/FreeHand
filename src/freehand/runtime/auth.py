@@ -36,9 +36,10 @@ except ImportError:  # standalone runtime
     from tcp import connect_tcp
 
 try:
-    from . import auth_policy
+    from . import auth_policy, oauth_policy
 except ImportError:  # copied task runtime
     import auth_policy
+    import oauth_policy
 
 
 try:
@@ -458,12 +459,10 @@ def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,
         cb.close()
     if result.get("error"):
         raise AuthError(f"ChatGPT sign-in was not completed ({result['error']})")
-    issued = result.get("client_id")
-    if reauth:
-        if issued and issued != client_id:
+    issued = oauth_policy.registration_client(client_id if reauth else "", result.get("client_id") or "")
+    if not issued:
+        if reauth:
             raise AuthError("the callback returned a different client ID than this registration; not saved")
-        issued = client_id
-    elif not issued or issued == DYNAMIC_CLIENT_ID:
         raise AuthError("registration incomplete: the callback did not contain an issued client ID")
     try:
         token = post_form(f"{auth_base()}/api/accounts/oauth/token", {
