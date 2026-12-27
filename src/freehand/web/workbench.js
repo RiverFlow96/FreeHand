@@ -1376,6 +1376,8 @@
       const nameOf = (id) => id ? [modelLabel(id), modelSource(id)].filter(Boolean).join(" · ") : "";
       const signs = (p) => p.config.provider === "copilot" || p.config.auth === "chatgpt"
         || (serviceOf(p)?.id === "chatgpt");
+      const accountChoices = () => (data.chatgpt_accounts || []).map(a => [
+        a.id, (a.email || a.id) + (a.ready ? "" : " (sign-in needed)")]);
       const state = (p) => p.credential?.ready ? ["ok", tr("Ready", "可以使用")]
         : signs(p) || p.config.auth === "google" ? ["warn", tr("Needs you to sign in", "需要登录")]
           : ["warn", tr("Needs an API key", "需要 API 密钥")];
@@ -1430,7 +1432,7 @@
         line.setAttribute("aria-expanded", String(open));
         const [tone, said] = state(p), what = el("div", "what"), sub = el("span", "svc-line");
         what.append(el("b", "raw", p.name));
-        const shown = el("span", "svc-detail", nameOf(modelOf(p)));
+        const shown = el("span", "svc-detail", [nameOf(modelOf(p)), p.credential?.account_label].filter(Boolean).join(" · "));
         shown.title = modelOf(p);
         sub.append(shown, el("span", `state ${tone}`, said));
         what.append(sub);
@@ -1484,11 +1486,27 @@
               .then((d) => { data = d; if (active(body)) draw(); }), "copilot"), "ink"));
           }
           if (signs(p)) {
-            if (p.credential?.ready) return sub(tr("ChatGPT", "ChatGPT"), tr("Signed in with your ChatGPT plan.",
-              "已用你的 ChatGPT 订阅登录。"));
-            return sub(tr("ChatGPT", "ChatGPT"), tr("Sign in with your ChatGPT plan to use it.",
-              "用你的 ChatGPT 订阅登录后即可使用。"), button(tr("Sign in with ChatGPT", "使用 ChatGPT 登录"),
-              () => signIn(() => request("connections").then((d) => { data = d; if (active(body)) draw(); })), "ink"));
+            const choices = accountChoices();
+            const selected = p.config.chatgpt_account || (data.chatgpt_accounts || []).find(a => a.active)?.id || "";
+            const account = select([["", tr("Choose account", "选择账号")], ...choices], selected);
+            account.setAttribute("aria-label", tr("ChatGPT account", "ChatGPT 账号"));
+            const apply = button(tr("Assign account", "绑定账号"), async () => {
+              if (!account.value) return;
+              await save(p, { auth: "chatgpt", chatgpt_account: account.value });
+            });
+            const refresh = async () => { data = await request("connections"); if (active(body)) draw(); };
+            const add = button(tr("Sign in to another account", "登录另一个账号"), () =>
+              signIn(refresh, "chatgpt", false, { new_account: true }));
+            const relog = button(tr("Sign in with ChatGPT", "使用 ChatGPT 登录"), () =>
+              signIn(async result => {
+                if (result.account && !p.config.chatgpt_account)
+                  await save(p, { auth: "chatgpt", chatgpt_account: result.account });
+                else await refresh();
+              }, "chatgpt", false, p.config.chatgpt_account ? { account: p.config.chatgpt_account } : {}), "ink");
+            return sub(tr("ChatGPT account", "ChatGPT 账号"),
+              p.config.chatgpt_account ? tr("This connection uses only its assigned account.", "此连接仅使用绑定账号。")
+                : tr("Assign a specific account to keep conversations independent.", "绑定特定账号以隔离会话。"),
+              account, apply, ...(p.credential?.ready ? [] : [relog]), add);
           }
           // Vertex AI: Google's own tools keep the sign-in; there is no key to paste here
           if (p.config.auth === "google") return sub(tr("Google Cloud sign-in", "Google Cloud 登录"),
@@ -1791,6 +1809,15 @@
         const fieldsOf = {};
         const named = textBox(name, "text", tr("e.g. Work gateway", "例如：工作网关"));
         named.setAttribute("aria-label", tr("Name", "名称"));
+        if (preset.id === "chatgpt") {
+          rows.push(card(tr("Name", "名称"), tr("How this account connection is listed.", "账号连接显示的名称。"), named));
+          const ready = (data.chatgpt_accounts || []).filter(a => a.ready);
+          fieldsOf.chatgpt_account = select([["", tr("Choose account", "选择账号")],
+            ...ready.map(a => [a.id, a.email || a.id])], ready.find(a => a.active)?.id || ready[0]?.id || "");
+          fieldsOf.chatgpt_account.setAttribute("aria-label", tr("ChatGPT account", "ChatGPT 账号"));
+          rows.push(card(tr("Subscription account", "订阅账号"), tr("Each connection has its own account.", "每个连接使用独立账号。"),
+            fieldsOf.chatgpt_account));
+        }
         if (preset.id === "custom") {
           rows.push(card(tr("Name", "名称"), tr("How it is listed here.", "在列表中显示的名称。"), named));
           fieldsOf.api_base = textBox("", "url", "https://…/v1");
@@ -1853,8 +1880,12 @@
           if (!taken.has(n)) return n;
           for (let i = 2; ; i++) if (!taken.has(`${n} ${i}`)) return `${n} ${i}`;
         };
-        const create = async () => {
+        const create = async (signedAccount = null) => {
           for (const [k, node] of Object.entries(fieldsOf)) config[k] = node.value.trim() || config[k] || null;
+          if (preset.id === "chatgpt") {
+            if (typeof signedAccount === "string" && signedAccount) config.chatgpt_account = signedAccount;
+            if (!config.chatgpt_account) throw new Error("Choose a ChatGPT account first.");
+          }
           if (places.length) {
             let address = preset.address;
             for (const { place, spec, title, box } of places) {
@@ -1874,7 +1905,8 @@
           if (preset.id === "custom") config.auth = key.value.trim() ? "api_key" : "none";
           // a connection to this service that never worked (a new install's own) is finished, not doubled
           const unfinished = preset.id !== "custom" && data.items.find((p) => serviceOf(p)?.id === preset.id
-            && !p.credential?.ready);
+            && !p.credential?.ready && (preset.id !== "chatgpt" || !p.config.chatgpt_account
+              || p.config.chatgpt_account === config.chatgpt_account));
           // a local server or a custom endpoint has no model anyone could name in advance: it is saved first, and
           // made the default once a model is chosen from what it lists
           const later = asDefault && !config.model && ["ollama", "lmstudio", "custom"].includes(preset.id);
@@ -1899,19 +1931,20 @@
           button(ready ? tr("Add", "添加") : tr("Sign in with GitHub", "使用 GitHub 登录"),
             () => ready ? create() : signIn(create, "copilot"), "ink")));
         } else if (preset.id === "chatgpt") {
-          const ready = data.items.some((p) => serviceOf(p)?.id === "chatgpt" && p.credential?.ready);
+          const ready = (data.chatgpt_accounts || []).some(a => a.ready);
           nodes.push(actions(tr("Opens ChatGPT in your browser to sign in.", "将在浏览器中打开 ChatGPT 登录。"),
-            button(ready ? tr("Add", "添加") : tr("Sign in with ChatGPT", "使用 ChatGPT 登录"),
-              () => ready ? create() : signIn(create), "ink")));
+            ...(ready ? [button(tr("Add", "添加"), () => create(), "ink")] : []),
+            button(ready ? tr("Sign in to another account", "登录另一个账号") : tr("Sign in with ChatGPT", "使用 ChatGPT 登录"),
+              () => signIn(result => create(result.account), "chatgpt", false, {new_account: true}), ready ? "" : "ink")));
         } else nodes.push(actions("", button(tr("Add connection", "添加连接"), create, "ink")));
         return nodes;
       };
       // SDK startup can take time on first use; keep polling until the device code is ready.
-      const signIn = async (then, service = "chatgpt", agreed = false) => {
+      const signIn = async (then, service = "chatgpt", agreed = false, accountOptions = {}) => {
         let signin;
         body.querySelector(".signin-notice")?.remove();       // one failure shown, however often it is tried
         try {
-          ({ signin } = await api("/api/login", agreed ? { service, allow_plaintext: true } : { service }));
+          ({ signin } = await api("/api/login", agreed ? { service, allow_plaintext: true } : { service, ...accountOptions }));
         } catch (error) {
           const notice = el("div", "card signin-notice", "");
           notice.append(text(error.message, "wb-error"));
@@ -1950,7 +1983,7 @@
                 ? tr(`Enter code ${signin.code} on GitHub.`, `在 GitHub 上输入设备码 ${signin.code}。`)
                 : tr("Finish signing in in your browser.", "请在浏览器中完成登录。")), link);
             }
-            if (signin?.done) { await then(); notice.remove(); return; }
+            if (signin?.done) { await then(signin); notice.remove(); return; }
             await new Promise((r) => setTimeout(r, 1500));
             const next = await api(withCwd("/api/settings")).catch(() => null);
             if (next?.signin) signin = next.signin;
@@ -2158,6 +2191,17 @@
       values.auth || "auto");
       authentication.setAttribute("aria-label", "Authentication");
       const fields = {};
+      const accountOptions = [["", tr("Default ChatGPT account", "默认 ChatGPT 账号")],
+        ...(data.chatgpt_accounts || []).map(a => [a.id, (a.email || a.id) + (a.ready ? "" : " (sign-in needed)")])];
+      if (values.chatgpt_account && !accountOptions.some(([id]) => id === values.chatgpt_account))
+        accountOptions.push([values.chatgpt_account, "Selected account (sign-in needed)"]);
+      const accountField = select(accountOptions, values.chatgpt_account || "");
+      accountField.setAttribute("aria-label", "ChatGPT account");
+      const accountCard = card(tr("Subscription account", "订阅账号"),
+        tr("Select a specific ChatGPT sign-in for this connection.", "为此连接选择特定账号。"), accountField);
+      const showAccount = () => { accountCard.hidden = authentication.value !== "chatgpt"; };
+      authentication.addEventListener("change", showAccount);
+      showAccount();
       const numbers = new Set(["bash_timeout_s", "retry_budget_s", "request_max_retries", "stream_max_retries",
         "stream_idle_timeout_ms", "context_window", "max_output_tokens"]);
       const defaults = { request_max_retries: 4, stream_max_retries: 5, stream_idle_timeout_ms: 300000 };
@@ -2225,6 +2269,7 @@
       provider.addEventListener("change", showTiers);
       showTiers();
       const connection = [
+        accountCard,
         card(tr("Protocol", "协议"), tr("How Freehand talks to the service", "Freehand 与服务通信的方式"), provider),
         entry("api_base", tr("Endpoint", "接口地址"), tr("Empty: the service's own. OpenAI APIs usually include /v1.",
           "留空使用服务默认地址。OpenAI 兼容接口通常需要包含 /v1。"), "https://…"),
@@ -2441,7 +2486,8 @@
         await refreshLimits();
         if (fields.model.value.trim() !== selectedModel) throw new Error(tr(
           "The selected model changed. Review its limits and save again.", "所选模型已更改，请确认限额后重新保存。"));
-        const next = { provider: provider.value, auth: authentication.value };
+        const next = { provider: provider.value, auth: authentication.value,
+          chatgpt_account: authentication.value === "chatgpt" ? accountField.value || null : null };
         // Preserve advanced image budgets that have no dedicated form field.
         if (values.image_max_bytes) next.image_max_bytes = values.image_max_bytes;
         if (!modelOnly) next.unbounded_connection_retries = network;

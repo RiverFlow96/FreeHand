@@ -3145,7 +3145,7 @@ function modelName(name, text) {
 }
 
 // The service beside Settings reports account quota, not the selected model's context or token cost.
-const serviceLimits = { name: null, item: null, at: 0, pending: null, revision: 0, drawn: "", failed: false };
+const serviceLimits = { name: null, account: null, pendingKey: null, item: null, at: 0, pending: null, revision: 0, drawn: "", failed: false };
 function limitName(w) {
   return w.minutes === 10080 ? "Weekly limit" : w.minutes >= 1440 ? `${Math.round(w.minutes / 1440)}-day limit`
     : w.minutes ? `${Math.round(w.minutes / 60)}h limit` : "Limit";
@@ -3218,18 +3218,25 @@ function paintService() {
   if (item.checked) card.append(el("span", "quota-note",
     `Checked ${new Date(item.checked * 1000).toLocaleTimeString()}${stale ? " · last reported values" : ""}`));
 }
-async function drawService(name, fresh = false) {
+async function drawService(name, fresh = false, account = (view.state || view.overview || {}).chatgpt_account || null) {
   if (splitSession) return; // The one shared sidebar owns quota polling.
-  const changed = name !== serviceLimits.name;
-  if (changed) Object.assign(serviceLimits, { name, item: null, at: 0, failed: false,
+  const changed = name !== serviceLimits.name || account !== serviceLimits.account;
+  if (changed) Object.assign(serviceLimits, { name, account, item: null, at: 0, failed: false,
     revision: serviceLimits.revision + 1 });
   paintService();
   if (!name || !(changed || (fresh && Date.now() - serviceLimits.at > 60000))) return;
   const revision = ++serviceLimits.revision;
   // One endpoint reports every supported service. A changed service may share the in-flight read,
   // but only the latest selection is allowed to paint the result.
-  if (!serviceLimits.pending) {
-    serviceLimits.pending = api("/api/workbench/limits").finally(() => { serviceLimits.pending = null; });
+  const query = new URLSearchParams();
+  if (account) query.set("account", account);
+  if (view.session) query.set("session", view.session);
+  const pendingKey = account || "legacy";
+  if (!serviceLimits.pending || serviceLimits.pendingKey !== pendingKey) {
+    const pending = api("/api/workbench/limits" + (query.size ? "?" + query : ""))
+      .finally(() => { if (serviceLimits.pending === pending) serviceLimits.pending = null; });
+    serviceLimits.pending = pending;
+    serviceLimits.pendingKey = pendingKey;
   }
   try {
     const found = await serviceLimits.pending;
@@ -3275,7 +3282,7 @@ function drawModel() {
   view.state?.account || ""].filter(Boolean).join("\n");          // which key and endpoint: asked, not always said
   chip.append(icon("down"));
   // whose plan or key the open conversation uses (or a new one would), beside Settings where it is changed
-  drawService(from.service || "");
+  drawService(from.service || "", false, from.chatgpt_account || null);
   chip.hidden = !from.model;
 }
 
@@ -7034,7 +7041,7 @@ $("scrim").addEventListener("click", () => {
 $("settings").addEventListener("click", () => openSettings());
 $("service").addEventListener("click", () => openSettings("usage"));
 for (const kind of ["mouseenter", "focus"]) {
-  $("service").addEventListener(kind, () => drawService(serviceLimits.name || "", true));
+  $("service").addEventListener(kind, () => drawService(serviceLimits.name || "", true, serviceLimits.account));
 }
 $("model").addEventListener("click", () => pickModelAndEffort());
 $("drawer-close").addEventListener("click", closeDrawer);
@@ -7541,7 +7548,7 @@ if (desktop && desktop.onCommand) {                   // the application menu's 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && view.overview) {
     drawSessions();
-    void drawService(serviceLimits.name, true);
+    void drawService(serviceLimits.name, true, serviceLimits.account);
   }
 });
 
