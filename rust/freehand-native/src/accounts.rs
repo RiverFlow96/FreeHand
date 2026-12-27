@@ -325,6 +325,14 @@ fn clock() -> f64 {
         .unwrap_or_default()
         .as_secs_f64()
 }
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(crate) struct QuotaIdentity {
+    pub(crate) subject: String,
+    pub(crate) email: String,
+    registration: String,
+    saved_at: String,
+    pub(crate) ready: bool,
+}
 pub struct AuthLab {
     dir: Dir,
 }
@@ -375,6 +383,23 @@ impl AuthLab {
         );
         raw.push(b'\n');
         atomic(&self.dir, "auth.json", &raw)
+    }
+    pub(crate) fn quota_identity(&self, subject: Option<&str>) -> Result<Option<QuotaIdentity>> {
+        let data = self.load()?;
+        let Some(subject) = subject.or(data["active"].as_str()) else {
+            return Ok(None);
+        };
+        let a = &data["accounts"][subject];
+        if !a.is_object() {
+            return Err(config("unknown fixture account"));
+        }
+        Ok(Some(QuotaIdentity {
+            subject: subject.to_owned(),
+            email: a["email"].as_str().unwrap_or_default().to_owned(),
+            registration: a["client_id"].as_str().unwrap_or_default().to_owned(),
+            saved_at: a["saved_at"].as_str().unwrap_or_default().to_owned(),
+            ready: truth(&a["refresh_token"]) && truth(&a["plan_usage"]),
+        }))
     }
     pub fn metadata(&self) -> Result<Value> {
         let v = self.load()?;

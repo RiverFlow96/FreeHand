@@ -36,6 +36,7 @@ pub mod lab;
 mod lab_http;
 pub mod process_fixture;
 pub mod provider;
+pub mod quota;
 pub mod sessions;
 pub mod transport;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -143,6 +144,7 @@ struct Fixture {
     agent_mode: bool,
     process_workspace: Option<process_fixture::Workspace>,
     provider_gate: tokio::sync::Mutex<()>,
+    quota: Option<Arc<quota::QuotaService>>,
     closing: watch::Receiver<bool>,
 }
 
@@ -554,14 +556,14 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
-    start(None, None, None, false, None).await
+    start(None, None, None, false, None, None).await
 }
 /// Serve an explicitly selected snapshot directory, never the user's default store.
 pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(Some(Arc::new(store)), None, None, false, None).await
+    start(Some(Arc::new(store)), None, None, false, None, None).await
 }
 pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
@@ -572,6 +574,7 @@ pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
         Some(Arc::new(std::sync::Mutex::new(lab))),
         None,
         false,
+        None,
         None,
     )
     .await
@@ -592,6 +595,7 @@ pub async fn start_lab_provider(path: std::path::PathBuf, port: u16) -> io::Resu
         Some(port),
         false,
         None,
+        None,
     )
     .await
 }
@@ -610,6 +614,7 @@ pub async fn start_lab_agent(path: std::path::PathBuf, port: u16) -> io::Result<
         Some(Arc::new(std::sync::Mutex::new(lab))),
         Some(port),
         true,
+        None,
         None,
     )
     .await
@@ -637,6 +642,35 @@ pub async fn start_lab_process(path: std::path::PathBuf, port: u16) -> io::Resul
         Some(port),
         true,
         Some(workspace),
+        None,
+    )
+    .await
+}
+pub async fn start_lab_quota(
+    path: std::path::PathBuf,
+    auth_path: std::path::PathBuf,
+    spec: Value,
+    timeout: Duration,
+) -> io::Result<NativeServer> {
+    let auth = accounts::AuthLab::open(&auth_path).map_err(io::Error::other)?;
+    let service = Arc::new(
+        quota::QuotaService::fixture(auth, spec, auth_path, timeout).map_err(io::Error::other)?,
+    );
+    let lab_service = service.clone();
+    let lab = tokio::task::spawn_blocking(move || {
+        let mut lab = lab::Lab::open(&path)?;
+        lab.enable_quota_fixture(lab_service);
+        Ok::<_, io::Error>(lab)
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start(
+        None,
+        Some(Arc::new(std::sync::Mutex::new(lab))),
+        None,
+        false,
+        None,
+        Some(service),
     )
     .await
 }
@@ -646,6 +680,7 @@ async fn start(
     provider_port: Option<u16>,
     agent_mode: bool,
     process_workspace: Option<process_fixture::Workspace>,
+    quota: Option<Arc<quota::QuotaService>>,
 ) -> io::Result<NativeServer> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
@@ -666,6 +701,7 @@ async fn start(
         agent_mode,
         process_workspace,
         provider_gate: Default::default(),
+        quota,
         closing,
     });
     let app = Router::new().fallback(handle).with_state(fixture);
@@ -702,6 +738,7 @@ mod tests {
             agent_mode: false,
             process_workspace: None,
             provider_gate: Default::default(),
+            quota: None,
             closing,
         };
         let session = fixture.issue("/api/sessions/native-fixture/").unwrap();

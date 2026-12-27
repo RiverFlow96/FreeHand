@@ -12,6 +12,7 @@ use std::{
     fs::File,
     io::{self, Read, Seek, SeekFrom, Write},
     path::Path,
+    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::{broadcast, watch};
@@ -651,6 +652,7 @@ pub struct Lab {
     streams: HashMap<String, Events>,
     active: HashMap<String, ActiveAgent>,
     problems: HashMap<String, String>,
+    quota_fixture: Option<Arc<crate::quota::QuotaService>>,
 }
 impl Lab {
     pub fn open(path: &Path) -> io::Result<Self> {
@@ -713,12 +715,34 @@ impl Lab {
             streams: HashMap::new(),
             active: HashMap::new(),
             problems: HashMap::new(),
+            quota_fixture: None,
         })
     }
     pub fn snapshot(&self) -> io::Result<Sessions> {
         Sessions::from_dir(self.sessions.try_clone()?)
     }
+    pub fn enable_quota_fixture(&mut self, service: Arc<crate::quota::QuotaService>) {
+        self.quota_fixture = Some(service);
+    }
+    fn offline_service(&self) -> &str {
+        if self.quota_fixture.is_some() {
+            crate::quota::SERVICE
+        } else {
+            "Deterministic local lab (no AI provider)"
+        }
+    }
+    pub fn quota_account(&self, id: &str) -> io::Result<Option<String>> {
+        if !valid_id(id) {
+            return Err(invalid("invalid session ID"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let cfg = fetch(&d, "config.json")?;
+        Ok(cfg["chatgpt_account"].as_str().map(str::to_owned))
+    }
     pub fn create(&mut self) -> io::Result<String> {
+        self.create_with_account(None)
+    }
+    pub fn create_with_account(&mut self, account: Option<String>) -> io::Result<String> {
         let stamp = time::OffsetDateTime::now_utc();
         let timestamp = stamp
             .format(time::macros::format_description!(
@@ -747,11 +771,11 @@ impl Lab {
                 "session.json",
                 &json!({"id":id,"cwd":null,"project":null,"created":created,"interactive":true}),
             )?;
-            write_json(
-                &d,
-                "config.json",
-                &json!({"provider":"offline-fixture","model":"offline-fixture","project_instructions":false}),
-            )?;
+            let mut cfg = json!({"provider":"offline-fixture","model":"offline-fixture","project_instructions":false});
+            if let Some(a) = &account {
+                cfg["chatgpt_account"] = json!(a);
+            }
+            write_json(&d, "config.json", &cfg)?;
             atomic(
                 &d,
                 "prompt.md",
@@ -1144,7 +1168,14 @@ impl Lab {
             public_state["title"] = inspected["title"].clone();
         }
         public_state["model"] = json!("offline-fixture");
-        public_state["service"] = json!("Deterministic local lab (no AI provider)");
+        public_state["service"] = json!(self.offline_service());
+        if self.quota_fixture.is_some() {
+            public_state["chatgpt_account"] = json!(self.quota_account(id)?.or_else(|| {
+                self.quota_fixture
+                    .as_ref()
+                    .and_then(|q| q.default_subject())
+            }));
+        }
         let previous = self.seq(id)?;
         let state = d.open_dir_nofollow(".state")?;
         write_json(&state, PENDING, &pending)?; // durable redo before touching any turn data
@@ -1184,7 +1215,14 @@ impl Lab {
         if before.is_empty() && mode != "sent" {
             let mut state = store.state(id)?;
             state["model"] = json!("offline-fixture");
-            state["service"] = json!("Deterministic local lab (no AI provider)");
+            state["service"] = json!(self.offline_service());
+            if self.quota_fixture.is_some() {
+                state["chatgpt_account"] = json!(self.quota_account(id)?.or_else(|| {
+                    self.quota_fixture
+                        .as_ref()
+                        .and_then(|q| q.default_subject())
+                }));
+            }
             state["busy"] = json!(self.active.contains_key(id));
             state["stopping"] = json!(self.active.get(id).is_some_and(|a| *a.cancel.borrow()));
             page["state"] = state;
@@ -1198,7 +1236,10 @@ impl Lab {
         let mut v = self.snapshot()?.overview(query);
         v["ready"] = json!(true);
         v["model"] = json!("offline-fixture");
-        v["service"] = json!("Deterministic local lab (no AI provider)");
+        v["service"] = json!(self.offline_service());
+        if let Some(quota) = &self.quota_fixture {
+            v["chatgpt_account"] = json!(quota.default_subject());
+        }
         v["message_modes"] = json!(["steer"]);
         mark_active(&mut v, &self.active);
         Ok(v)

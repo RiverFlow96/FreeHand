@@ -9,6 +9,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let code = freehand_native::process_fixture::child(rest)?;
         std::process::exit(code);
     }
+    if args.as_slice() == ["__quota-fixture-child"] {
+        freehand_native::quota::fixture_child()?;
+        return Ok(());
+    }
     app(args)
 }
 #[tokio::main]
@@ -50,6 +54,13 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let running=freehand_native::start_sessions(std::path::PathBuf::from(path)).await?;
             println!("{}",running.address);
             tokio::signal::ctrl_c().await?;
+        }
+        [arg,path,auth_path,timeout] if arg=="web-lab-quota"=>{
+            let mut raw=Vec::new();io::stdin().take(65537).read_to_end(&mut raw)?;
+            if raw.len()>65536{return Err("quota fixture exceeds limit".into());}
+            let spec=serde_json::from_slice(&raw)?;
+            let running=freehand_native::start_lab_quota(std::path::PathBuf::from(path),std::path::PathBuf::from(auth_path),spec,std::time::Duration::from_millis(timeout.parse()?)).await?;
+            println!("{}",running.address);tokio::signal::ctrl_c().await?;
         }
         [arg,path] if arg=="web-lab" => {
             let running=freehand_native::start_lab(std::path::PathBuf::from(path)).await?;
@@ -246,7 +257,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

@@ -100,7 +100,18 @@ pub(super) async fn handle(
                     "not_implemented",
                 );
             }
-            return ok(json!({"id":result!(run(lab,|l|l.create()).await)}));
+            let account = data["chatgpt_account"].as_str().map(str::to_owned);
+            if let Some(subject) = account.as_deref()
+                && !f
+                    .quota
+                    .as_ref()
+                    .is_some_and(|q| q.check_account(subject).is_ok())
+            {
+                return error(StatusCode::NOT_FOUND, "Unknown fixture account.", "error");
+            }
+            return ok(
+                json!({"id":result!(run(lab,move|l|if account.is_some(){l.create_with_account(account)}else{l.create()}).await)}),
+            );
         }
         if path == "/api/workbench/state" {
             return ok(result!(run(lab, move |l| l.save_ui(&data)).await));
@@ -235,6 +246,53 @@ pub(super) async fn handle(
         "/api/ping" => ok(
             json!({"build":"native-lab","version":version(),"busy":false,"pid":std::process::id()}),
         ),
+        "/api/workbench/limits" => {
+            let Some(quota) = f.quota.as_ref() else {
+                return ok(json!({"items":[]}));
+            };
+            let requested = query.get("account").filter(|s| !s.is_empty()).cloned();
+            let session = query.get("session").filter(|s| !s.is_empty()).cloned();
+            let has_session = session.is_some();
+            let bound = if let Some(sid) = session {
+                result!(run(lab, move |l| l.quota_account(&sid)).await)
+            } else {
+                None
+            };
+            let effective = bound
+                .clone()
+                .or_else(|| has_session.then(|| quota.default_subject()).flatten());
+            if has_session && requested.is_some() && effective != requested {
+                return error(
+                    StatusCode::CONFLICT,
+                    "Quota belongs to the session's selected fixture account.",
+                    "error",
+                );
+            }
+            match quota
+                .read(
+                    if has_session {
+                        bound.as_deref()
+                    } else {
+                        requested.as_deref()
+                    },
+                    if has_session {
+                        effective.as_deref()
+                    } else {
+                        None
+                    },
+                    query.get("fresh").is_some_and(|v| v == "1"),
+                    f.closing.clone(),
+                )
+                .await
+            {
+                Ok(v) => ok(v),
+                Err(_) => error(
+                    StatusCode::NOT_FOUND,
+                    "Quota fixture account unavailable.",
+                    "error",
+                ),
+            }
+        }
         "/api/state" => ok(result!(run(lab, move |l| l.overview(&query)).await)),
         "/api/models" => ok(
             json!({"models":["offline-fixture"],"current":"offline-fixture","models_scope":"offline-snapshot","efforts":{"offline-fixture":[]}}),
