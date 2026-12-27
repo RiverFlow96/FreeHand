@@ -776,7 +776,13 @@
               }, "commit-row"));
             }
             content.append(detail, el("h3", "", "Stashes"), el("pre", "", data.stashes.join("\n") || "No stashes"));
+            content.prepend(text("Commit graph unavailable. Update or restart the local Freehand service when idle."));
           };
+          // An older desktop/service or cached page may not have loaded the new script.
+          if (typeof window.FreehandGitGraph?.mount !== "function") {
+            legacy();
+            return;
+          }
           window.FreehandGitGraph.mount(content, {
             request: (name, query) => request(name, query, sid),
             active: () => active(body) && view.session === sid,
