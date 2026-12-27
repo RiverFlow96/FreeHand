@@ -1,16 +1,15 @@
 """Bounded, read-only Git history for the human Workbench."""
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
 
-from freehand import gitgraph_records
+from freehand import gitgraph_records, gitgraph_state
 from freehand.workbench import GIT, READ_ONLY, WorkbenchError, require
 
 MAX_BYTES = 4 * 1024 * 1024
@@ -18,7 +17,7 @@ MAX_COMMITS = 1000
 OID = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})\Z")
 
 
-def read(root: Path, *args: str, stdin: bytes = b"", optional: bool = False) -> str:
+def _read_python(root: Path, *args: str, stdin: bytes = b"", optional: bool = False) -> str:
     """Do not execute hooks, fetch missing objects, or collect an unbounded log in memory."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="",
@@ -55,6 +54,37 @@ def read(root: Path, *args: str, stdin: bytes = b"", optional: bool = False) -> 
                     timer.cancel()
     except OSError:
         raise WorkbenchError("Could not start Git. Is it installed?", 409) from None
+
+
+def _load_history_bridge():
+    mode = os.environ.get("RUST_ANYTHING_MODE")
+    if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_GITGRAPH_PROCESS") == "original":
+        return None
+    path = str(Path(__file__).resolve().parents[2] / "rust/gitgraph-process-rs/python")
+    sys.path.insert(0, path)
+    try:
+        from gitgraph_process_rs import read_native
+        return read_native
+    except ImportError:
+        if mode == "new":
+            raise
+        return None
+    finally:
+        sys.path.remove(path)
+
+
+_read_native = _load_history_bridge()
+
+
+def read(root: Path, *args: str, stdin: bytes = b"", optional: bool = False) -> str:
+    """Dispatch bounded Git history reads to Rust when its bridge is built."""
+    if _read_native is None:
+        return _read_python(root, *args, stdin=stdin, optional=optional)
+    path = os.fsencode(root) if os.name != "nt" else str(root).encode("utf-8")
+    try:
+        return _read_native(path, args, stdin, optional)
+    except RuntimeError as error:
+        raise WorkbenchError(str(error), 409) from None
 
 
 def state(root: Path, scope: str) -> tuple[dict, list[dict], str, bool]:
@@ -101,20 +131,17 @@ def state(root: Path, scope: str) -> tuple[dict, list[dict], str, bool]:
         except OSError:
             raise WorkbenchError("Could not read shallow boundary.", 409) from None
         require(len(boundary) <= MAX_BYTES, "Shallow boundary too large.", 409)
-    fingerprint = hashlib.sha256(json.dumps([str(root), scope, head, branch, raw, shallow]).encode()
-                                 + boundary).hexdigest()
+    fingerprint = gitgraph_state.state_fingerprint(str(root), scope, head, branch, raw, shallow, boundary)
     return {"oid": head or None, "branch": branch or None, "detached": not branch}, refs, fingerprint, shallow
 
 
 def graph(root: Path, query: dict) -> dict:
     scope = query.get("scope", "all")
-    require(scope in ("all", "current"), "Invalid history scope.")
     raw_limit = str(query.get("limit", 100))
-    require(re.fullmatch(r"[0-9]{1,4}", raw_limit), "Invalid commit graph limit.")
-    limit = int(raw_limit)
-    require(1 <= limit <= MAX_COMMITS, "Commit graph limit must be between 1 and 1000.")
     expected = query.get("snapshot")
-    require(expected is None or re.fullmatch(r"[a-f0-9]{64}", str(expected)), "Invalid graph snapshot.")
+    parsed = gitgraph_state.validate_query(scope, raw_limit, None if expected is None else str(expected))
+    require("error" not in parsed, parsed.get("error", ""))
+    limit = parsed["limit"]
     head, refs, snapshot, shallow = state(root, scope)
     if expected and expected != snapshot:
         raise WorkbenchError("History changed. Refresh the graph.", 409, code="graph_stale")
