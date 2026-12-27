@@ -381,6 +381,7 @@ version = "0.2.0"
 dependencies = [
  "auth-policy-rs",
  "axum",
+ "base64",
  "bash-format-rs",
  "cache-points-rs",
  "cap-fs-ext",
@@ -389,6 +390,7 @@ dependencies = [
  "getrandom 0.4.4",
  "httpdate",
  "journal-text-rs",
+ "oauth-policy-rs",
  "other-requests-rs",
  "provider-wire-rs",
  "reqwest",
@@ -946,6 +948,15 @@ name = "num-conv"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
+
+[[package]]
+name = "oauth-policy-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "serde_json",
+]
 
 [[package]]
 name = "once_cell"

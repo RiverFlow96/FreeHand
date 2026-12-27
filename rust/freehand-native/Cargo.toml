@@ -16,6 +16,7 @@ getrandom = "0.4"
 zeroize = "1"
 subtle = "2.6"
 sha2 = "0.10"
+base64 = "0.23"
 time = { version = "0.3", features = ["formatting", "macros"] }
 cap-std = "4"
 cap-fs-ext = "4"
@@ -30,6 +31,7 @@ responses-request-rs = { path = "../responses-request-rs" }
 other-requests-rs = { path = "../other-requests-rs" }
 cache-points-rs = { path = "../cache-points-rs" }
 auth-policy-rs = { path = "../auth-policy-rs" }
+oauth-policy-rs = { path = "../oauth-policy-rs" }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
