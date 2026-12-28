@@ -223,3 +223,13 @@ Run the disposable developer preview from desktop-tauri/preview-ws.py (Python
 is only the synthetic peer harness, not a runtime dependency). Actual token
 streaming before a round completes, production workspaces, general agent tools,
 and real provider/account wiring remain open.
+
+## Read-only native Git workspace (checkpoint 26)
+
+`web-lab-git LAB_DIR APPROVED_REPO` binds one explicitly chosen ordinary Git
+repository to a separate marked lab and a Git History session. The original
+Workbench renders native graph, detail and branch summary endpoints without
+mutation controls. Only authenticated, capability-bound reads are allowed;
+no Git network access or provider inference. Linked worktrees, external
+alternates and redirected/symlinked metadata are rejected. This is not
+an independent OS sandbox against concurrent local-user modification.

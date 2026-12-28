@@ -394,6 +394,9 @@ dependencies = [
  "cap-std",
  "futures-util",
  "getrandom 0.4.4",
+ "gitgraph-process-rs",
+ "gitgraph-records-rs",
+ "gitgraph-state-rs",
  "httpdate",
  "journal-text-rs",
  "limits-policy-rs",
@@ -534,6 +537,35 @@ dependencies = [
  "r-efi 7.2.0",
  "rand_core 0.10.1",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "gitgraph-process-rs"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "gitgraph-records-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gitgraph-state-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
