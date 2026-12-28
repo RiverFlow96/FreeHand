@@ -156,3 +156,11 @@ persist. Existing conversations retain their snapshots across restart and
 profile editing/removal. There are no password/API-key or sign-in forms in the
 native offline Models page. Real model calls, actual account login and quota
 are not enabled in this mode.
+
+The same `--projects` mode now supports the read-only Files Workbench,
+composer file searches and user raster picture attachments. Open a
+conversation bound to an approved project before using Files. Text,
+CSV/TSV and raster previews are bounded; PDF/office downloads are allowed
+without rendering, and HTML/SVG preview as text. Images attached to a
+conversation stay in its isolated lab folder and reload with history.
+No external image URLs, project writes or model requests are made.
