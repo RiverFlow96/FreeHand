@@ -282,6 +282,33 @@ pub(super) async fn handle(
             Ok(v) if Value::is_object(&v) => v,
             _ => return error(StatusCode::BAD_REQUEST, "Invalid JSON object.", "error"),
         };
+        if path == "/api/settings" {
+            return ok(result!(run(lab, move |l| l.settings_set(&data)).await));
+        }
+        if path == "/api/workbench/test-accounts" {
+            return ok(result!(run(lab, move |l| l.test_accounts_set(&data)).await));
+        }
+        if path == "/api/workbench/connection" {
+            return ok(result!(run(lab, move |l| l.connections_set(&data)).await));
+        }
+        if path == "/api/workbench/connection-models" {
+            let Some(id) = data["id"].as_str().map(str::to_owned) else {
+                return error(StatusCode::BAD_REQUEST, "Connection ID required.", "error");
+            };
+            return ok(result!(
+                run(lab, move |l| l.offered_models(Some(&id), None)).await
+            ));
+        }
+        if let Some(id) = path
+            .strip_prefix("/api/sessions/")
+            .and_then(|p| p.strip_suffix("/config"))
+            .filter(|p| sessions::valid_id(p))
+        {
+            let id = id.to_owned();
+            return ok(result!(
+                run(lab, move |l| l.session_config(&id, &data)).await
+            ));
+        }
         if path == "/api/workbench/restore" {
             let Some(id) = data["id"].as_str().map(str::to_owned) else {
                 return error(StatusCode::BAD_REQUEST, "Trash ID required.", "error");
@@ -593,9 +620,28 @@ pub(super) async fn handle(
                 _ => ok(result!(run(lab, move |l| l.archived(&query)).await)),
             }
         }
-        "/api/models" => ok(
-            json!({"models":["offline-fixture"],"current":"offline-fixture","models_scope":"offline-snapshot","efforts":{"offline-fixture":[]}}),
-        ),
+        "/api/settings" | "/api/workbench/connections" => {
+            if !f.bearer(&headers) {
+                return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
+            }
+            if path == "/api/settings" {
+                ok(result!(run(lab, |l| l.settings_view()).await))
+            } else {
+                ok(result!(run(lab, |l| l.connections_view()).await))
+            }
+        }
+        "/api/models" => {
+            if result!(run(lab.clone(), |l| Ok(l.project_mode())).await) {
+                let id = query.get("connection").cloned();
+                ok(result!(
+                    run(lab, move |l| l.offered_models(id.as_deref(), None)).await
+                ))
+            } else {
+                ok(
+                    json!({"models":["offline-fixture"],"current":"offline-fixture","models_scope":"offline-snapshot","efforts":{"offline-fixture":[]}}),
+                )
+            }
+        }
         "/api/commands" => ok(json!({"commands":[]})),
         "/api/workbench/bootstrap.js" => {
             let ui = result!(run(lab, |l| l.ui()).await);
@@ -698,6 +744,11 @@ pub(super) async fn handle(
                                     .text("fixture"),
                             )
                             .into_response();
+                    }
+                    [_, "models"] => {
+                        return ok(result!(
+                            run(lab, move |l| l.offered_models(None, Some(&id))).await
+                        ));
                     }
                     [_, "changes"] => return ok(json!({"files":[],"commit":null,"to":null})),
                     _ => {}

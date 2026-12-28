@@ -40,6 +40,7 @@ mod projects;
 pub mod provider;
 pub mod quota;
 pub mod sessions;
+mod settings;
 pub mod steering;
 pub mod transport;
 pub mod websocket;
