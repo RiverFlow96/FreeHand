@@ -118,6 +118,13 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
             ensure_private_lab(&dir)?;
             Ok((freehand_native::start_lab_agent(dir, port).await?, None))
         }
+        Mode::Ws(dir, spec) => {
+            ensure_private_lab(&dir)?;
+            Ok((
+                freehand_native::start_lab_ws(dir, fixture_spec(&spec)?).await?,
+                None,
+            ))
+        }
         Mode::Quota(dir, auth, spec) => {
             ensure_private_lab(&dir)?;
             Ok((

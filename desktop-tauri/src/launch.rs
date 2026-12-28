@@ -8,6 +8,7 @@ Usage:
   freehand-tauri-fixture --read-only      read-only sample
   freehand-tauri-fixture --demo-quota     temporary offline lab with clearly synthetic 5h/7d indicators
   freehand-tauri-fixture --agent-fixture DIR PORT  local synthetic agent peer
+  freehand-tauri-fixture --ws-fixture DIR SPEC_JSON  local TLS WebSocket agent peer
   freehand-tauri-fixture --quota-fixture DIR AUTH_DIR SPEC_JSON  synthetic quota peer
   Optional: --smoke-exit-ms 1000..60000 (automated startup check)
   --headless-check (only temporary lab or --demo-quota; no window)
@@ -22,6 +23,7 @@ pub enum Mode {
     ReadOnly,
     DemoQuota,
     Agent(PathBuf, u16),
+    Ws(PathBuf, PathBuf),
     Quota(PathBuf, PathBuf, PathBuf),
 }
 #[derive(Debug, PartialEq, Eq)]
@@ -80,6 +82,7 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
                 .filter(|n| *n != 0)
                 .ok_or("invalid loopback peer port")?,
         ),
+        [flag, path, spec] if flag == "--ws-fixture" => Mode::Ws(p(path)?, p(spec)?),
         [flag, path, auth, spec] if flag == "--quota-fixture" => {
             Mode::Quota(p(path)?, p(auth)?, p(spec)?)
         }
@@ -135,6 +138,13 @@ mod tests {
             }))
         ));
         assert!(matches!(
+            cmd(&["--ws-fixture", "a", "spec.json"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::Ws(..),
+                ..
+            }))
+        ));
+        assert!(matches!(
             cmd(&["--agent-fixture", "a", "1234"]),
             Ok(Command::Run(Launch {
                 mode: Mode::Agent(_, 1234),
@@ -150,6 +160,8 @@ mod tests {
             &["--agent-fixture", "a", "0"],
             &["--agent-fixture", "a", "https://example.invalid"],
             &["--quota-fixture", "a", "b"],
+            &["--ws-fixture", "a"],
+            &["--ws-fixture", "a", "--snapshot"],
             &["--smoke-exit-ms", "-1"],
             &["--read-only", "--lab", "x"],
             &["--help", "--lab", "x"],
