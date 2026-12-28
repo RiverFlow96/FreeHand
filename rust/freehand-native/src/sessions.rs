@@ -207,8 +207,10 @@ impl Sessions {
             let has_messages = last.is_some();
             let asked = last.filter(|v| *v != 0.0).unwrap_or(updated);
             let calls = meta.get("turn").cloned().unwrap_or(json!(0));
-            let listed =
-                truth(&calls) || has_messages || data["native_git_binding"].as_str().is_some();
+            let listed = truth(&calls)
+                || has_messages
+                || data["native_git_binding"].as_str().is_some()
+                || data["native_listed"] == true;
             let title = if truth(&data["title"]) {
                 data["title"].clone()
             } else {
@@ -264,6 +266,15 @@ impl Sessions {
         )
     }
     pub fn overview(&self, query: &std::collections::HashMap<String, String>) -> Value {
+        self.overview_projects(query, &BTreeMap::new(), &[], &[])
+    }
+    pub(crate) fn overview_projects(
+        &self,
+        query: &std::collections::HashMap<String, String>,
+        approved: &BTreeMap<String, bool>,
+        added: &[String],
+        hidden: &[String],
+    ) -> Value {
         let mut groups: Vec<(Option<String>, Vec<Value>, usize)> = vec![(None, vec![], 0)];
         for r in &self.rows {
             if !r.listed || !truth(&r.metadata["interactive"]) {
@@ -278,6 +289,18 @@ impl Sessions {
                 groups[i].2 += 1;
             } else {
                 groups[i].1.push(r.row.clone());
+            }
+        }
+        // Empty projects are listed after projects with conversations. An explicitly
+        // selected valid project always stays visible, even when hidden.
+        for path in query
+            .get("cwd")
+            .filter(|p| approved.get(*p) == Some(&true))
+            .into_iter()
+            .chain(added.iter())
+        {
+            if !groups.iter().any(|g| g.0.as_ref() == Some(path)) {
+                groups.push((Some(path.clone()), vec![], 0));
             }
         }
         let selected = query
@@ -306,11 +329,15 @@ impl Sessions {
             }
             // A copied snapshot cannot establish whether a recorded project still exists; do not touch those paths.
             let name = path.as_deref().map(leaf).unwrap_or("No project");
-            json!({"path":path,"name":name,"missing":path.is_some(),"sessions":rows,"count":count,"archived":archived})
+            json!({"path":path,"name":name,"missing":path.as_ref().is_some_and(|p|approved.get(p)!=Some(&true)),"sessions":rows,"count":count,"archived":archived})
         };
         let loose = group(&groups[0].0, &groups[0].1, groups[0].2);
         let mut projects: Vec<_> = groups[1..]
             .iter()
+            .filter(|(p, _, _)| {
+                p.as_ref()
+                    .is_none_or(|p| !hidden.contains(p) || selected.as_ref() == Some(p))
+            })
             .map(|(p, r, a)| group(p, r, *a))
             .collect();
         let names: Vec<_> = projects.iter().map(|g| text(&g["name"])).collect();
@@ -325,7 +352,6 @@ impl Sessions {
             }
         }
         let total = projects.len();
-        projects.truncate(limit);
         let rows = selected.as_ref().map_or_else(
             || loose["sessions"].clone(),
             |p| {
@@ -335,6 +361,7 @@ impl Sessions {
                     .map_or(json!([]), |g| g["sessions"].clone())
             },
         );
+        let visible: Vec<_> = projects.iter().filter_map(|p| p["path"].as_str()).collect();
         let pinned: Vec<_> = self
             .rows
             .iter()
@@ -343,13 +370,166 @@ impl Sessions {
                     && truth(&r.metadata["interactive"])
                     && truth(&r.row["pinned"])
                     && !truth(&r.row["archived"])
+                    && project(&r.metadata)
+                        .as_str()
+                        .is_none_or(|p| visible.contains(&p))
             })
             .map(|r| r.row.clone())
             .collect();
+        projects.truncate(limit);
         json!({"version":crate::version(),"message_modes":[],"cwd":selected,"home":"","sessions":rows,"no_project":loose,"projects":projects,
             "projects_total":total,"pinned":pinned,"trust":null,"project":selected,"theme":"dark","show_thinking":"full","ready":false,"git":false,
             "image_input_max":0,"image_max_bytes":0,"model":null,"models_scope":"offline-snapshot","connection":"current","connection_names":{},
             "service":"Read-only session snapshot","efforts":[],"default_efforts":[]})
+    }
+
+    pub(crate) fn sidebar(
+        &self,
+        query: &std::collections::HashMap<String, String>,
+        overview: &Value,
+    ) -> io::Result<Value> {
+        let kind = query.get("kind").map(String::as_str).unwrap_or("");
+        let mut rows:Vec<Value>=match kind {
+            "projects"=>overview["projects"].as_array().unwrap().iter().map(|p|json!({"path":p["path"],"name":p["name"],"count":p["count"],"archived":p["archived"],"missing":p["missing"]})).collect(),
+            "sessions" | "conversations"=>{
+                let project_path=if kind=="sessions" {Some(query.get("path").filter(|p|!p.is_empty()).ok_or_else(||invalid("Project path required"))?.as_str())}else{None};
+                let mut result:Vec<_>=self.rows.iter().filter(|r|r.listed&&truth(&r.metadata["interactive"])&&!truth(&r.row["archived"])&&project(&r.metadata).as_str()==project_path).map(|r|r.row.clone()).collect();
+                result.sort_by_key(|r|!truth(&r["pinned"]));result
+            },
+            _=>return Err(invalid("Unknown sidebar list"))
+        };
+        let total = rows.len();
+        let needle = query
+            .get("q")
+            .map_or("", String::as_str)
+            .trim()
+            .to_lowercase();
+        if needle.chars().count() > 200 {
+            return Err(invalid("Search is too long"));
+        }
+        let key = if kind == "projects" { "name" } else { "title" };
+        rows.retain(|r| {
+            r[key]
+                .as_str()
+                .unwrap_or("")
+                .to_lowercase()
+                .contains(&needle)
+        });
+        let matches = rows.len();
+        let offset = query
+            .get("offset")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(0);
+        let pages = query
+            .get("pages")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(1)
+            .clamp(1, 20);
+        Ok(
+            json!({"rows":rows.into_iter().skip(offset).take(pages*60).collect::<Vec<_>>(),"total":total,"matches":matches}),
+        )
+    }
+    pub(crate) fn trash_entries(&self) -> io::Result<Value> {
+        Ok(
+            json!({"items":self.rows.iter().map(|r|json!({"id":r.id,"title":r.row["title"],"cwd":r.metadata["cwd"],"updated":r.row["updated"]})).collect::<Vec<_>>(),"can_purge":false}),
+        )
+    }
+    pub(crate) fn archived(&self, project_path: Option<&str>) -> Value {
+        json!({"hits":self.rows.iter().filter(|r|r.listed&&truth(&r.metadata["interactive"]) && truth(&r.row["archived"])&&project(&r.metadata).as_str()==project_path).map(|r|r.row.clone()).collect::<Vec<_>>()})
+    }
+    pub(crate) fn search(&self, q: &str, overview: &Value) -> io::Result<Value> {
+        let needle = q
+            .trim()
+            .chars()
+            .take(200)
+            .collect::<String>()
+            .to_lowercase();
+        if needle.is_empty() {
+            return Ok(json!({"hits":[],"projects":[]}));
+        }
+        let mut hits = Vec::new();
+        for row in self
+            .rows
+            .iter()
+            .filter(|r| r.listed && truth(&r.metadata["interactive"]))
+        {
+            let mut line = String::new();
+            if !["title", "project"].iter().any(|k| {
+                row.row[*k]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_lowercase()
+                    .contains(&needle)
+            }) {
+                let dir = self.root.open_dir_nofollow(&row.id)?;
+                let (raw, _) = optional_json(&dir, "transcript.json")?;
+                let items =
+                    crate::inspect_history(raw).map_err(|_| invalid("Invalid transcript"))?;
+                let mut found = false;
+                for it in items["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|i| matches!(i["role"].as_str(), Some("user" | "assistant")))
+                {
+                    let texts = if let Some(s) = it["content"].as_str() {
+                        vec![s]
+                    } else {
+                        it["content"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|b| b["text"].as_str())
+                            .collect()
+                    };
+                    for text in texts {
+                        if let Some(ln) = text.lines().find(|l| l.to_lowercase().contains(&needle))
+                        {
+                            // Preserve Unicode boundaries in context; keep a compact excerpt around the hit.
+                            let lower = ln.to_lowercase();
+                            let pos = lower.find(&needle).unwrap_or(0);
+                            let at = lower[..pos].chars().count();
+                            let start = at.saturating_sub(40);
+                            line = format!(
+                                "{}{}",
+                                if start > 0 { "…" } else { "" },
+                                ln.chars().skip(start).take(120).collect::<String>()
+                            );
+                            found = true;
+                            break;
+                        }
+                    }
+                    if found {
+                        break;
+                    }
+                }
+                if !found {
+                    continue;
+                }
+            }
+            let mut hit = row.row.clone();
+            hit["line"] = json!(line);
+            hits.push(hit);
+            if hits.len() == 40 {
+                break;
+            }
+        }
+        let projects = overview["projects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|p| {
+                p["missing"] != true
+                    && p["name"]
+                        .as_str()
+                        .unwrap_or("")
+                        .to_lowercase()
+                        .contains(&needle)
+            })
+            .take(10)
+            .map(|p| json!({"path":p["path"],"name":p["name"],"count":p["count"]}))
+            .collect::<Vec<_>>();
+        Ok(json!({"hits":hits,"projects":projects}))
     }
     pub fn image(&self, id: &str, name: &str) -> io::Result<(Vec<u8>, &'static str)> {
         self.get(id)?;

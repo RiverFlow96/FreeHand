@@ -123,3 +123,25 @@ or network calls. Linked worktrees, external object alternates, metadata
 symlinks and config redirects are deliberately unsupported in this mode.
 No repository edits or production authentication. No graphical run was
 verified in the cloud.
+
+### Persistent native projects and conversations
+
+With a new private directory separate from all approved project folders:
+
+```sh
+cargo build --locked --manifest-path desktop-tauri/Cargo.toml
+mkdir -p -m 700 "$HOME/.local/share/freehand-rust-preview"
+GDK_BACKEND=wayland ./desktop-tauri/target/debug/freehand-tauri-fixture \
+  --projects "$HOME/.local/share/freehand-rust-preview" "$PWD"
+```
+
+Pass additional explicit project directories as separate arguments after
+`"$PWD"`. In the sidebar's Add project dialog, choose an approved folder;
+create conversations, send deterministic offline sample messages, rename,
+pin, archive or restore from Trash. The existing Git pane shows read-only
+history in any approved ordinary Git repository. Relaunch with the same
+private lab and approved paths to reopen those conversations. Do not point
+the marked lab at the original FreeHand data or any project directory.
+No real provider, inference, project edits or permanent deletion. The
+actual native entry point was tested from Tauri; graphical Wayland
+interaction still requires a local test.

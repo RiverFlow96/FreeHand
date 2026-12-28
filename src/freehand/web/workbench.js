@@ -628,8 +628,10 @@
       await load();
     },
     async git(body, sid) {
-      const data = await request("git", {}, sid);
-      if (!active(body)) return;
+      const folder = !sid && view.overview?.native_projects ? view.cwd : null;
+      const scope = folder ? { folder } : {};
+      const data = await request("git", scope, sid);
+      if (!active(body) || (folder && view.cwd !== folder)) return;
       if (data.repo === false) {                      // nothing went wrong and nothing would change on a second try
         body.replaceChildren(panelEmpty("gitbranch", tr("Not a Git repository", "不是 Git 仓库"), tr(
           "This conversation's folder is not inside a Git repository, so there are no changes or history to show.",
@@ -651,8 +653,8 @@
           return;
         }
         window.FreehandGitGraph.mount(content, {
-          request: (name, query) => request(name, query, sid),
-          active: () => active(body) && view.session === sid,
+          request: (name, query) => request(name, {...scope, ...query}, sid),
+          active: () => active(body) && view.session === sid && (!folder || view.cwd === folder),
           state, stashes: data.stashes || [], copy,
         });
         return;
@@ -1283,9 +1285,13 @@
         body.append(card(s.title || s.id, s.cwd ? short(s.cwd) : tr("No project", "无项目"),
           button(tr("Restore", "恢复"), async () => {
             const done = await post("restore", { id: s.id }); await loadOverview(); await openSession(done.id);
-          }), forget));
+          }), ...(data.can_purge === false ? [] : [forget])));
       }
       if (!data.items.length) body.append(el("div", "card empty", tr("Trash is empty.", "废纸篓是空的。")));
+      if (data.can_purge === false) {
+        body.append(text(tr("Sessions can be restored. Permanent deletion is not enabled in this preview.", "可恢复会话，此预览不支持永久删除。")));
+        return;
+      }
       body.append(text(tr("Restoring brings back the history, attachments and snapshots. Deleting for good does not "
         + "touch the files a conversation changed.", "恢复会带回记录、附件与快照。永久删除不会改动会话改过的文件。")));
     },

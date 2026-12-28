@@ -21,7 +21,8 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Journal user-text presentation | Done, switched on in lab | 128 exact + 97 held-out; 4/4 condition outcomes; Rust Anything gate passed |
 | Read-only real-schema session snapshot reader and journal pagination | Native prototype verified | Differential tests against Python, explicit read-only directory capability; 24 randomized rewind fixtures |
 | Writable native offline lab: creation, journal append, redo, lock, SSE, revisioned UI drafts | Prototype verified | 3 new Rust recovery/locking tests and 4 subprocess suites; original JSON schema and Python flock/history checks on Linux |
-| Production live session orchestration, locking and auth store | Open | Still coordinated by Python; native writer strictly isolated |
+| Native project/session management | Integrated in persistent offline Tauri mode | Explicit project capabilities, add/hide/search/sidebar, named/pinned/archived sessions and reversible trash, per-project Git history; 8 HTTP/SSE contracts and desktop launch test |
+| Production live session orchestration, locking and auth store | Open | Native persistent project sessions exist; approved real tools, live provider/account/settings wiring and production cutover pending |
 | Responses wire line/completion helpers | Done, switched on in installed host | 187 exact + 62 held-out; 10/10 condition outcomes; copied runtime stays stdlib-only |
 | Responses request construction and ordered gateway deployment | Done, gated and used by host/native agent | 758 exact + 152 held-out; 500 prior-commit production-body comparisons; preserves plan stream/cache and tool history |
 | Responses HTTP/SSE transport and output digest | Native loopback prototype verified | Fragmented SSE/JSON, terminal/errors/usage, deadlines/cancellation, exact differential fixture tests; writable lab integration |

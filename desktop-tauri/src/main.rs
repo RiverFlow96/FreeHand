@@ -114,6 +114,10 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
         }
         Mode::Snapshot(dir) => Ok((freehand_native::start_sessions(dir).await?, None)),
         Mode::ReadOnly => Ok((freehand_native::start_fixture().await?, None)),
+        Mode::Projects(dir, roots) => {
+            ensure_private_lab(&dir)?;
+            Ok((freehand_native::start_lab_projects(dir, roots).await?, None))
+        }
         Mode::GitWorkspace(root) => {
             let lab = private_temp("freehand-tauri-git-lab-")?;
             let server = freehand_native::start_lab_git(lab.path().to_path_buf(), root).await?;
@@ -373,6 +377,43 @@ mod tests {
         assert!(page["history"].to_string().contains("tauri offline check"));
         assert!(root.path().join("native-lab.lock").is_file());
         drop(server);
+    }
+    #[test]
+    fn native_projects_launch_binds_two_projects_without_editing() {
+        let root = private_temp("freehand-tauri-project-lab-").unwrap();
+        let a = private_temp("freehand-tauri-project-a-").unwrap();
+        let b = private_temp("freehand-tauri-project-b-").unwrap();
+        let (server, tmp) = tauri::async_runtime::block_on(start(Mode::Projects(
+            root.path().into(),
+            vec![a.path().into(), b.path().into()],
+        )))
+        .unwrap();
+        assert!(tmp.is_none());
+        assert_eq!(
+            request(&server, "/api/projects", None)["items"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+        let id = request(
+            &server,
+            "/api/sessions",
+            Some(serde_json::json!({"cwd":a.path()})),
+        )["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        request(
+            &server,
+            &format!("/api/sessions/{id}/title"),
+            Some(serde_json::json!({"title":"Project preview"})),
+        );
+        let page = request(&server, &format!("/api/sessions/{id}"), None);
+        assert_eq!(page["state"]["cwd"], serde_json::json!(a.path()));
+        assert_eq!(page["state"]["title"], "Project preview");
+        assert_eq!(std::fs::read_dir(a.path()).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(b.path()).unwrap().count(), 0);
     }
     #[test]
     fn persistent_desktop_mode_reopens_conversation() {

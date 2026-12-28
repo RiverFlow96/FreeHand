@@ -111,7 +111,7 @@ view.next = recall("next", null);                     // the model and effort pi
 // "The request failed." where api() would say the page is stale. Not named "answer": tests assign that global.
 const readResponse = async (response) => {
   const data = await response.json().catch(() => ({ error: `The server answered ${response.status}.` }));
-  if (response.status === 401 || response.status === 403) throw Object.assign(new Error(STALE), { code: "stale" });
+  if (response.status === 401 || (response.status === 403 && data.code !== "project_forbidden")) throw Object.assign(new Error(STALE), { code: "stale" });
   if (!response.ok) {
     throw Object.assign(new Error(data.error || "The request failed."), data, { httpStatus: response.status });
   }
@@ -7342,7 +7342,13 @@ const newConversation = () => {
   return openFolder(null);
 };
 const addProject = guard(async (folder) => {
-  const picked = folder || (desktop ? await desktop.pickFolder()
+  let choice = folder;
+  if (!choice && view.overview?.native_projects) {
+    const { items } = await api("/api/projects");
+    choice = await choose("Add approved project", "Choose a directory approved when the Rust preview was launched.", items.filter(p => p.available).map(p => ({value:p.path,label:baseName(p.path),detail:p.path})));
+    if (!choice) return;
+  }
+  const picked = choice || (desktop ? await desktop.pickFolder()
     : await askText("Add a project", "A folder on this machine to work in, as a path.", view.cwd || "",
                     { action: "Add" }));
   if (!picked) return;
