@@ -20,6 +20,11 @@ async fn run<T: Send + 'static>(
             "Another process holds the session lock.",
             "refused",
         )),
+        Ok(Err(e)) if e.kind() == io::ErrorKind::PermissionDenied => Err(error(
+            StatusCode::FORBIDDEN,
+            "Project is not approved or its identity changed.",
+            "project_forbidden",
+        )),
         Ok(Err(e)) => Err(snapshot_error(e)),
         Err(_) => Err(error(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -125,97 +130,128 @@ pub(super) async fn handle(
     body: Body,
 ) -> Response {
     let lab = f.lab.as_ref().unwrap().clone();
-    if let Some(git) = &f.git
-        && matches!(
-            path,
-            "/api/workbench/git"
-                | "/api/workbench/git-graph"
-                | "/api/workbench/git-commit"
-                | "/api/workbench/git-summary"
-                | "/api/workbench/scripts"
-        )
-    {
-        if !f.bearer(&headers) {
-            return error(
-                StatusCode::FORBIDDEN,
-                "Bearer required for workspace reads.",
-                "forbidden",
-            );
-        }
-        if method != Method::GET {
-            return error(
-                StatusCode::METHOD_NOT_ALLOWED,
-                "Read-only Git workspace.",
-                "forbidden",
-            );
-        }
-        let header_only = matches!(
-            path,
-            "/api/workbench/git-summary" | "/api/workbench/scripts"
-        );
-        if let Some(id) = query
-            .get("session")
-            .filter(|id| sessions::valid_id(id))
-            .cloned()
-        {
-            if query.contains_key("folder") {
-                return error(
-                    StatusCode::BAD_REQUEST,
-                    "Choose exactly one workspace scope.",
-                    "workbench",
-                );
-            }
-            let binding = git.binding();
-            if !result!(run(lab.clone(), move |l| l.git_session_allowed(&id, &binding)).await) {
+    if matches!(
+        path,
+        "/api/workbench/git"
+            | "/api/workbench/git-graph"
+            | "/api/workbench/git-commit"
+            | "/api/workbench/git-summary"
+            | "/api/workbench/scripts"
+    ) {
+        let project_mode = result!(run(lab.clone(), |l| Ok(l.project_mode())).await);
+        if project_mode || f.git.is_some() {
+            if !f.bearer(&headers) {
                 return error(
                     StatusCode::FORBIDDEN,
-                    "Session does not own this repository capability.",
+                    "Bearer required for workspace reads.",
                     "forbidden",
                 );
             }
-        } else if !(header_only
-            && !query.contains_key("session")
-            && query
-                .get("folder")
-                .is_some_and(|folder| folder == &git.display_root()))
-        {
-            return error(
-                StatusCode::BAD_REQUEST,
-                "Approved workspace or session required.",
-                "workbench",
-            );
-        }
-        let allowed = match path {
-            "/api/workbench/git" => &["session"][..],
-            "/api/workbench/git-graph" => &["session", "scope", "limit", "snapshot"][..],
-            "/api/workbench/git-summary" => &["session", "folder", "pr"][..],
-            "/api/workbench/scripts" => &["session", "folder"][..],
-            _ => &["session", "commit"][..],
-        };
-        if query.keys().any(|k| !allowed.contains(&k.as_str())) {
-            return error(
-                StatusCode::BAD_REQUEST,
-                "Unexpected Git query.",
-                "workbench",
-            );
-        }
-        let out = match path {
-            "/api/workbench/git" | "/api/workbench/git-summary" => git.summary().await,
-            "/api/workbench/scripts" => Ok(serde_json::json!({"items":[],"read_only":true})),
-            "/api/workbench/git-graph" => git.graph(&query).await,
-            _ => {
-                git.commit(query.get("commit").map_or("", String::as_str))
-                    .await
+            if method != Method::GET {
+                return error(
+                    StatusCode::METHOD_NOT_ALLOWED,
+                    "Read-only Git workspace.",
+                    "forbidden",
+                );
             }
-        };
-        return match out {
-            Ok(v) => ok(v),
-            Err(e) => error(
-                StatusCode::from_u16(e.status).unwrap_or(StatusCode::CONFLICT),
-                &e.message,
-                e.code,
-            ),
-        };
+            let header_only = matches!(
+                path,
+                "/api/workbench/git-summary" | "/api/workbench/scripts"
+            );
+            let git = if project_mode {
+                let sid = query.get("session").cloned();
+                let folder = query.get("folder").cloned();
+                result!(
+                    run(lab.clone(), move |l| l
+                        .project_git(sid.as_deref(), folder.as_deref()))
+                    .await
+                )
+            } else {
+                let git = f.git.as_ref().unwrap();
+                if let Some(id) = query
+                    .get("session")
+                    .filter(|id| sessions::valid_id(id))
+                    .cloned()
+                {
+                    if query.contains_key("folder") {
+                        return error(
+                            StatusCode::BAD_REQUEST,
+                            "Choose exactly one workspace scope.",
+                            "workbench",
+                        );
+                    }
+                    let binding = git.binding();
+                    if !result!(
+                        run(lab.clone(), move |l| l.git_session_allowed(&id, &binding)).await
+                    ) {
+                        return error(
+                            StatusCode::FORBIDDEN,
+                            "Session does not own this repository capability.",
+                            "forbidden",
+                        );
+                    }
+                } else if !(header_only
+                    && !query.contains_key("session")
+                    && query
+                        .get("folder")
+                        .is_some_and(|folder| folder == &git.display_root()))
+                {
+                    return error(
+                        StatusCode::BAD_REQUEST,
+                        "Approved workspace or session required.",
+                        "workbench",
+                    );
+                }
+                Some(git.clone())
+            };
+            let allowed = match path {
+                "/api/workbench/git" => &["session"][..],
+                "/api/workbench/git-graph" => &["session", "scope", "limit", "snapshot"][..],
+                "/api/workbench/git-summary" => &["session", "folder", "pr"][..],
+                "/api/workbench/scripts" => &["session", "folder"][..],
+                _ => &["session", "commit"][..],
+            };
+            if query
+                .keys()
+                .any(|k| !allowed.contains(&k.as_str()) && !(project_mode && k == "folder"))
+            {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "Unexpected Git query.",
+                    "workbench",
+                );
+            }
+            if path == "/api/workbench/scripts" {
+                return ok(json!({"items":[],"read_only":true}));
+            }
+            let Some(git) = git else {
+                if matches!(path, "/api/workbench/git" | "/api/workbench/git-summary") {
+                    return ok(json!({"repo":false,"read_only":true}));
+                }
+                return error(
+                    StatusCode::NOT_FOUND,
+                    "No Git repository in this project.",
+                    "error",
+                );
+            };
+            let out = match path {
+                "/api/workbench/git" | "/api/workbench/git-summary" => git.summary().await,
+                "/api/workbench/scripts" => Ok(serde_json::json!({"items":[],"read_only":true})),
+                "/api/workbench/git-graph" => git.graph(&query).await,
+                _ => {
+                    git.commit(query.get("commit").map_or("", String::as_str))
+                        .await
+                }
+            };
+            return match out {
+                Ok(v) => ok(v),
+                Err(e) => error(
+                    StatusCode::from_u16(e.status).unwrap_or(StatusCode::CONFLICT),
+                    &e.message,
+                    e.code,
+                ),
+            };
+        }
     }
     if method == Method::POST {
         if !f.bearer(&headers)
@@ -246,7 +282,56 @@ pub(super) async fn handle(
             Ok(v) if Value::is_object(&v) => v,
             _ => return error(StatusCode::BAD_REQUEST, "Invalid JSON object.", "error"),
         };
+        if path == "/api/workbench/restore" {
+            let Some(id) = data["id"].as_str().map(str::to_owned) else {
+                return error(StatusCode::BAD_REQUEST, "Trash ID required.", "error");
+            };
+            return ok(result!(
+                run(lab, move |l| l.restore_project_session(&id)).await
+            ));
+        }
+        if let Some(id) = path
+            .strip_prefix("/api/sessions/")
+            .and_then(|p| p.strip_suffix("/delete"))
+            .filter(|p| sessions::valid_id(p))
+        {
+            let id = id.to_owned();
+            return ok(result!(
+                run(lab, move |l| l.delete_project_session(&id)).await
+            ));
+        }
+        if path == "/api/projects" {
+            let Some(project) = data["path"].as_str().map(str::to_owned) else {
+                return error(StatusCode::BAD_REQUEST, "Project path required.", "error");
+            };
+            let remove = match data.get("remove") {
+                None => false,
+                Some(v) => match v.as_bool() {
+                    Some(v) => v,
+                    None => return error(StatusCode::BAD_REQUEST, "Invalid remove flag.", "error"),
+                },
+            };
+            return ok(result!(
+                run(lab, move |l| l.list_project(&project, !remove)).await
+            ));
+        }
+        if let Some(rest) = path.strip_prefix("/api/sessions/")
+            && let Some((id, action)) = rest.split_once('/')
+            && sessions::valid_id(id)
+            && matches!(action, "title" | "flag")
+        {
+            let id = id.to_owned();
+            let action = action.to_owned();
+            return ok(result!(
+                run(lab, move |l| l.edit_session_metadata(&id, &action, &data)).await
+            ));
+        }
         if path == "/api/sessions" {
+            if result!(run(lab.clone(), |l| Ok(l.project_mode())).await) {
+                return ok(
+                    json!({"id":result!(run(lab,move|l|l.create_project_session(&data)).await)}),
+                );
+            }
             if data.get("cwd").is_some_and(|v| {
                 !v.is_null()
                     && v.as_str() != Some("")
@@ -490,7 +575,24 @@ pub(super) async fn handle(
                 ),
             }
         }
+        "/api/workbench/trash" => {
+            if !f.bearer(&headers) {
+                return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
+            }
+            ok(result!(run(lab, |l| l.trash()).await))
+        }
         "/api/state" => ok(result!(run(lab, move |l| l.overview(&query)).await)),
+        "/api/projects" | "/api/sidebar" | "/api/search" | "/api/archived" => {
+            if !f.bearer(&headers) {
+                return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
+            }
+            match path {
+                "/api/projects" => ok(result!(run(lab, |l| l.available_projects()).await)),
+                "/api/sidebar" => ok(result!(run(lab, move |l| l.sidebar(&query)).await)),
+                "/api/search" => ok(result!(run(lab, move |l| l.search_projects(&query)).await)),
+                _ => ok(result!(run(lab, move |l| l.archived(&query)).await)),
+            }
+        }
         "/api/models" => ok(
             json!({"models":["offline-fixture"],"current":"offline-fixture","models_scope":"offline-snapshot","efforts":{"offline-fixture":[]}}),
         ),

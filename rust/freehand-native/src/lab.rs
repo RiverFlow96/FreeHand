@@ -661,6 +661,8 @@ pub struct Lab {
     quota_fixture: Option<Arc<crate::quota::QuotaService>>,
     ws_enabled: bool,
     git_workspace: Option<(String, String)>,
+    projects: Option<crate::projects::ApprovedProjects>,
+    project_git: HashMap<String, Arc<crate::gitgraph::WorkspaceGit>>,
 }
 fn ingress(meta: &Value) -> io::Result<Vec<Value>> {
     match meta.get("native_ws_ingress") {
@@ -757,6 +759,8 @@ impl Lab {
             quota_fixture: None,
             ws_enabled: false,
             git_workspace: None,
+            projects: None,
+            project_git: HashMap::new(),
         })
     }
     pub fn snapshot(&self) -> io::Result<Sessions> {
@@ -805,8 +809,412 @@ impl Lab {
         let meta = fetch(&d, "session.json")?;
         Ok(meta["id"] == id && meta["native_git_binding"] == binding)
     }
+    pub fn enable_projects(
+        &mut self,
+        approved: crate::projects::ApprovedProjects,
+    ) -> io::Result<()> {
+        self.projects = Some(approved);
+        // Validate the existing store, never overwrite an invalid file.
+        self.project_settings()?;
+        Ok(())
+    }
+    pub fn project_mode(&self) -> bool {
+        self.projects.is_some()
+    }
+    fn project_settings(&self) -> io::Result<Value> {
+        match fetch(&self.root, "projects.json") {
+            Ok(v)
+                if ["added", "hidden"].iter().all(|k| {
+                    v[*k]
+                        .as_array()
+                        .is_some_and(|a| a.len() <= 1024 && a.iter().all(Value::is_string))
+                }) =>
+            {
+                Ok(v)
+            }
+            Ok(_) => Err(invalid("Invalid projects store")),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(json!({"added":[],"hidden":[]})),
+            Err(e) => Err(e),
+        }
+    }
+    fn approved_projects(&self) -> io::Result<&crate::projects::ApprovedProjects> {
+        self.projects.as_ref().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Start the explicit native projects mode first",
+            )
+        })
+    }
+    pub fn available_projects(&self) -> io::Result<Value> {
+        let approved = self.approved_projects()?;
+        Ok(
+            json!({"items":approved.list().into_iter().map(|(path,available)|json!({"path":path,"available":available})).collect::<Vec<_>>()}),
+        )
+    }
+    pub fn project_git(
+        &mut self,
+        session: Option<&str>,
+        folder: Option<&str>,
+    ) -> io::Result<Option<Arc<crate::gitgraph::WorkspaceGit>>> {
+        let root = match (session, folder) {
+            (Some(id), None) if valid_id(id) => {
+                let d = self.sessions.open_dir_nofollow(id)?;
+                let meta = fetch(&d, "session.json")?;
+                if meta["id"] != id {
+                    return Err(invalid("Session ID mismatch"));
+                }
+                self.recheck_session_project(&meta)?;
+                let Some(p) = meta["project"].as_str() else {
+                    return Ok(None);
+                };
+                p.to_owned()
+            }
+            (None, Some(path)) => path.to_owned(),
+            _ => return Err(invalid("Choose exactly one approved project scope")),
+        };
+        self.approved_projects()?.resolve(&root)?;
+        if let Some(git) = self.project_git.get(&root) {
+            return Ok(Some(git.clone()));
+        }
+        match std::fs::symlink_metadata(Path::new(&root).join(".git")) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {}
+            _ => {
+                return Err(invalid(
+                    "Unsupported Git metadata; linked worktrees are unavailable",
+                ));
+            }
+        }
+        let git = Arc::new(
+            crate::gitgraph::WorkspaceGit::open(Path::new(&root)).map_err(io::Error::other)?,
+        );
+        self.approved_projects()?.resolve(&root)?;
+        self.project_git.insert(root, git.clone());
+        Ok(Some(git))
+    }
+    pub fn list_project(&self, path: &str, listed: bool) -> io::Result<Value> {
+        self.approved_projects()?.resolve(path)?;
+        let mut settings = self.project_settings()?;
+        for key in ["added", "hidden"] {
+            settings[key]
+                .as_array_mut()
+                .unwrap()
+                .retain(|v| v.as_str() != Some(path));
+        }
+        let key = if listed { "added" } else { "hidden" };
+        settings[key].as_array_mut().unwrap().push(json!(path));
+        if settings[key].as_array().unwrap().len() > 1024 {
+            return Err(invalid("Project list limit reached"));
+        }
+        write_json(&self.root, "projects.json", &settings)?;
+        Ok(json!({"path":path}))
+    }
+    pub fn create_project_session(&mut self, data: &Value) -> io::Result<String> {
+        let approved = self.approved_projects()?;
+        if data.as_object().is_none_or(|o| {
+            o.keys()
+                .any(|k| !["cwd", "project", "worktree"].contains(&k.as_str()))
+        }) || data.get("worktree").is_some_and(|v| !v.is_null())
+        {
+            return Err(invalid(
+                "Unsupported session options in native projects mode",
+            ));
+        }
+        let cwd = data.get("cwd").filter(|v| !v.is_null());
+        let project = data.get("project");
+        if cwd.is_some() && project.is_some() {
+            return Err(invalid("Choose one session location"));
+        }
+        let scope = cwd.or(project).filter(|v| !v.is_null());
+        let bound = if let Some(raw) = scope {
+            Some(
+                approved.resolve(
+                    raw.as_str()
+                        .filter(|s| !s.is_empty())
+                        .ok_or_else(|| invalid("Invalid project path"))?,
+                )?,
+            )
+        } else {
+            None
+        };
+        if let Some((root, _)) = &bound {
+            self.list_project(root, true)?;
+        }
+        self.create_bound(None, bound)
+    }
+    fn project_overview(
+        &self,
+        store: &Sessions,
+        query: &HashMap<String, String>,
+    ) -> io::Result<Value> {
+        let approved = self.approved_projects()?;
+        let settings = self.project_settings()?;
+        let available: std::collections::BTreeMap<_, _> = approved.list().into_iter().collect();
+        let mut q = query.clone();
+        if q.get("no_project").is_some_and(|s| s == "1") {
+            q.remove("cwd");
+        }
+        if let Some(p) = q.get("cwd")
+            && !available.get(p).copied().unwrap_or(false)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Project not approved or no longer available",
+            ));
+        }
+        let added = settings["added"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .rev()
+            .filter_map(Value::as_str)
+            .filter(|p| available.get(*p).copied().unwrap_or(false))
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let hidden = settings["hidden"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        Ok(store.overview_projects(&q, &available, &added, &hidden))
+    }
+    pub fn sidebar(&self, query: &HashMap<String, String>) -> io::Result<Value> {
+        let snapshot = self.snapshot()?;
+        let mut q = query.clone();
+        q.insert("projects".into(), "10000".into());
+        let overview = self.project_overview(&snapshot, &q)?;
+        snapshot.sidebar(query, &overview)
+    }
+    pub fn search_projects(&self, query: &HashMap<String, String>) -> io::Result<Value> {
+        let snapshot = self.snapshot()?;
+        let mut q = query.clone();
+        q.insert("projects".into(), "10000".into());
+        let overview = self.project_overview(&snapshot, &q)?;
+        snapshot.search(query.get("q").map_or("", String::as_str), &overview)
+    }
+    pub fn archived(&self, query: &HashMap<String, String>) -> io::Result<Value> {
+        self.approved_projects()?;
+        let project = if query.get("no_project").is_some_and(|v| v == "1") {
+            None
+        } else {
+            Some(
+                query
+                    .get("path")
+                    .filter(|p| !p.is_empty())
+                    .ok_or_else(|| invalid("Project required"))?
+                    .as_str(),
+            )
+        };
+        Ok(self.snapshot()?.archived(project))
+    }
+    pub fn edit_session_metadata(
+        &mut self,
+        id: &str,
+        action: &str,
+        data: &Value,
+    ) -> io::Result<Value> {
+        if !valid_id(id) {
+            return Err(invalid("Invalid session ID"));
+        }
+        if self.active.contains_key(id) {
+            return Err(io::Error::new(io::ErrorKind::WouldBlock, "Session is busy"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let _guard = session_lock(&d)?;
+        recover(&d)?;
+        recover_agent_turn(&d)?;
+        let mut session = fetch(&d, "session.json")?;
+        if session["id"] != id {
+            return Err(invalid("Session ID mismatch"));
+        }
+        match action {
+            "title" => {
+                let title = data["title"]
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|s| {
+                        !s.is_empty()
+                            && s.chars().count() <= 200
+                            && !s.chars().any(char::is_control)
+                    })
+                    .ok_or_else(|| invalid("Title must be 1–200 characters"))?;
+                session["title"] = json!(title);
+            }
+            "flag" => {
+                let name = data["name"]
+                    .as_str()
+                    .filter(|n| ["pinned", "archived"].contains(n))
+                    .ok_or_else(|| invalid("Unknown flag"))?;
+                let on = data["on"]
+                    .as_bool()
+                    .ok_or_else(|| invalid("Flag must be boolean"))?;
+                if name == "pinned" && on && session["archived"] == true {
+                    return Err(invalid("Unarchive before pinning"));
+                }
+                let fields = session
+                    .as_object_mut()
+                    .ok_or_else(|| invalid("Invalid session metadata"))?;
+                if on {
+                    fields.insert(name.into(), json!(true));
+                } else {
+                    fields.remove(name);
+                }
+                if name == "archived" && on {
+                    fields.remove("pinned");
+                }
+            }
+            _ => return Err(invalid("Unknown metadata action")),
+        }
+        session["native_listed"] = json!(true);
+        let previous = self.seq(id)?;
+        let state = d.open_dir_nofollow(".state")?;
+        let mut meta = fetch(&state, "meta.json")?;
+        meta["native_event_seq"] = json!(
+            previous
+                .checked_add(1)
+                .ok_or_else(|| invalid("Event sequence overflow"))?
+        );
+        // Reserve the cursor before publishing metadata. On partial failure disconnect;
+        // a gap forces a snapshot on reconnect and cannot replay a nonexistent edit.
+        if let Err(e) = write_json(&state, "meta.json", &meta) {
+            self.streams.remove(id);
+            return Err(e);
+        }
+        if let Err(e) = write_json(&d, "session.json", &session) {
+            self.streams.remove(id);
+            return Err(e);
+        }
+        let state = match self.history(id, "recent", "") {
+            Ok(page) => page["state"].clone(),
+            Err(e) => {
+                self.streams.remove(id);
+                return Err(e);
+            }
+        };
+        self.streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(previous))
+            .emit(if action == "title" {
+                json!({"type":"title","title":state["title"]})
+            } else {
+                json!({"type":"flags","state":state})
+            });
+        Ok(json!({"state":state}))
+    }
+    fn trash_dir(&self) -> io::Result<Dir> {
+        self.approved_projects()?;
+        match self.root.open_dir_nofollow("trash") {
+            Ok(dir) => Ok(dir),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                private_dir(&self.root, "trash")?;
+                dir_sync(&self.root)?;
+                self.root.open_dir_nofollow("trash")
+            }
+            Err(e) => Err(e),
+        }
+    }
+    pub fn trash(&self) -> io::Result<Value> {
+        let dir = self.trash_dir()?;
+        Sessions::from_dir(dir)?.trash_entries()
+    }
+    pub fn delete_project_session(&mut self, id: &str) -> io::Result<Value> {
+        if !valid_id(id) {
+            return Err(invalid("Invalid session ID"));
+        }
+        if self.active.contains_key(id) {
+            return Err(io::Error::new(io::ErrorKind::WouldBlock, "Session is busy"));
+        }
+        let trash = self.trash_dir()?;
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let _guard = session_lock(&d)?;
+        recover(&d)?;
+        recover_agent_turn(&d)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("Session ID mismatch"));
+        }
+        match trash.symlink_metadata(id) {
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "Trash entry already exists",
+                ));
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        let previous = self.seq(id)?;
+        let state = d.open_dir_nofollow(".state")?;
+        let mut meta = fetch(&state, "meta.json")?;
+        meta["native_event_seq"] = json!(
+            previous
+                .checked_add(1)
+                .ok_or_else(|| invalid("Event sequence overflow"))?
+        );
+        if let Err(e) = write_json(&state, "meta.json", &meta) {
+            self.streams.remove(id);
+            return Err(e);
+        }
+        if let Err(e) = self.sessions.rename(id, &trash, id) {
+            self.streams.remove(id);
+            return Err(e);
+        }
+        let synced = dir_sync(&self.sessions).and_then(|_| dir_sync(&trash));
+        if let Some(mut stream) = self.streams.remove(id) {
+            stream.emit(json!({"type":"deleted"}));
+        }
+        self.problems.remove(id);
+        synced?;
+        Ok(json!({"ok":true}))
+    }
+    pub fn restore_project_session(&mut self, id: &str) -> io::Result<Value> {
+        if !valid_id(id) {
+            return Err(invalid("Invalid trash entry"));
+        }
+        let trash = self.trash_dir()?;
+        let d = trash.open_dir_nofollow(id)?;
+        let _guard = session_lock(&d)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("Trash entry is not a session"));
+        }
+        match self.sessions.symlink_metadata(id) {
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "Session already exists",
+                ));
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        recover(&d)?;
+        recover_agent_turn(&d)?;
+        trash.rename(id, &self.sessions, id)?;
+        dir_sync(&trash)?;
+        dir_sync(&self.sessions)?;
+        Ok(json!({"id":id}))
+    }
+    fn recheck_session_project(&self, session: &Value) -> io::Result<()> {
+        if let Some(projects) = &self.projects
+            && let Some(root) = session["project"].as_str()
+        {
+            let (_, id) = projects.resolve(root)?;
+            if session["native_project_binding"].as_str() != Some(&id)
+                || session["cwd"].as_str() != Some(root)
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Session belongs to a different project identity",
+                ));
+            }
+        }
+        Ok(())
+    }
     fn offline_service(&self) -> &str {
-        if self.git_workspace.is_some() {
+        if self.projects.is_some() {
+            "Native projects · offline (no AI provider)"
+        } else if self.git_workspace.is_some() {
             "Read-only Git workspace · offline native lab"
         } else if self.ws_enabled {
             "TEST · Native TLS agent fixture"
@@ -828,6 +1236,13 @@ impl Lab {
         self.create_with_account(None)
     }
     pub fn create_with_account(&mut self, account: Option<String>) -> io::Result<String> {
+        self.create_bound(account, None)
+    }
+    fn create_bound(
+        &mut self,
+        account: Option<String>,
+        project: Option<(String, String)>,
+    ) -> io::Result<String> {
         let stamp = time::OffsetDateTime::now_utc();
         let timestamp = stamp
             .format(time::macros::format_description!(
@@ -858,6 +1273,14 @@ impl Lab {
                 session["project"] = json!(root);
                 session["native_git_binding"] = json!(binding);
                 session["title"] = json!("Git History (read-only)");
+            }
+            if let Some((root, binding)) = &project {
+                session["cwd"] = json!(root);
+                session["project"] = json!(root);
+                session["native_project_binding"] = json!(binding);
+            }
+            if self.projects.is_some() {
+                session["native_listed"] = json!(true);
             }
             write_json(&d, "session.json", &session)?;
             let mut cfg = json!({"provider":"offline-fixture","model":"offline-fixture","project_instructions":false});
@@ -1710,6 +2133,7 @@ impl Lab {
         if data["id"] != id {
             return Err(invalid("session ID mismatch"));
         }
+        self.recheck_session_project(&data)?;
         let _guard = session_lock(&d)?;
         recover(&d)?;
         recover_agent_turn(&d)?;
@@ -1809,8 +2233,16 @@ impl Lab {
         if let Some((root, _)) = &self.git_workspace {
             effective.insert("cwd".into(), root.clone());
         }
-        let mut v = self.snapshot()?.overview(&effective);
+        let store = self.snapshot()?;
+        let mut v = if self.projects.is_some() {
+            self.project_overview(&store, &effective)?
+        } else {
+            store.overview(&effective)
+        };
         v["ready"] = json!(true);
+        if self.projects.is_some() {
+            v["native_projects"] = json!(true);
+        }
         v["model"] = json!("offline-fixture");
         v["service"] = json!(self.offline_service());
         if let Some((root, _)) = &self.git_workspace {

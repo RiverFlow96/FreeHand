@@ -36,6 +36,7 @@ pub mod gitgraph;
 pub mod lab;
 mod lab_http;
 pub mod process_fixture;
+mod projects;
 pub mod provider;
 pub mod quota;
 pub mod sessions;
@@ -754,6 +755,49 @@ pub async fn start_lab_git(
     start(StartOptions {
         lab: Some(Arc::new(std::sync::Mutex::new(lab))),
         git: Some(Arc::new(git)),
+        ..Default::default()
+    })
+    .await
+}
+/// Open a persistent marked offline lab with only the directories approved at launch.
+pub async fn start_lab_projects(
+    path: std::path::PathBuf,
+    roots: Vec<std::path::PathBuf>,
+) -> io::Result<NativeServer> {
+    let lab = tokio::task::spawn_blocking(move || {
+        let target = if path.exists() {
+            if std::fs::symlink_metadata(&path)?.file_type().is_symlink() {
+                return Err(io::Error::other("lab cannot be a symlink"));
+            }
+            path.canonicalize()?
+        } else {
+            path.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(std::path::Path::new("."))
+                .canonicalize()?
+                .join(
+                    path.file_name()
+                        .ok_or_else(|| io::Error::other("invalid lab path"))?,
+                )
+        };
+        #[cfg(unix)]
+        if target.exists() {
+            use std::os::unix::fs::PermissionsExt;
+            if std::fs::metadata(&target)?.permissions().mode() & 0o077 != 0 {
+                return Err(io::Error::other(
+                    "Native projects lab must be private (0700)",
+                ));
+            }
+        }
+        let approved = projects::ApprovedProjects::open(&roots, &target)?;
+        let mut lab = lab::Lab::open(&target)?;
+        lab.enable_projects(approved)?;
+        Ok::<_, io::Error>(lab)
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
         ..Default::default()
     })
     .await
