@@ -233,3 +233,14 @@ mutation controls. Only authenticated, capability-bound reads are allowed;
 no Git network access or provider inference. Linked worktrees, external
 alternates and redirected/symlinked metadata are rejected. This is not
 an independent OS sandbox against concurrent local-user modification.
+
+## Persistent multi-project Workbench (checkpoint 27)
+
+`web-lab-projects LAB_DIR APPROVED_ROOT [APPROVED_ROOT ...]` permits local native
+conversation management and safe Git history for explicitly chosen Unix
+directories. HTTP cannot approve additional roots. Use Add project to select
+one of the approved paths; sidebar add/hide, local sessions, rename/pin/archive,
+search, trash/restore and read-only Git work in one Workbench. The private
+marked lab is separate from each project. Re-run with the approved roots after
+restart. No permanent purge, real provider, project file editing or arbitrary
+shell. The project capability is not a general sandbox.
