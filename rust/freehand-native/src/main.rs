@@ -92,6 +92,10 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             println!("{}",running.address);
             tokio::signal::ctrl_c().await?;
         }
+        [arg,path,port,approved] if arg=="web-lab-workspace" && approved=="--operator-approved"=>{
+            let running=freehand_native::start_lab_workspace(path.into(),port.parse()?).await?;
+            println!("{}",running.address);tokio::signal::ctrl_c().await?;
+        }
         [arg,path,port] if arg=="web-lab-process"=>{
             let running=freehand_native::start_lab_process(std::path::PathBuf::from(path),port.parse()?).await?;
             println!("{}",running.address);
@@ -357,7 +361,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

@@ -110,7 +110,7 @@ pub fn repair(p: Protocol, items: Vec<Value>, text: &str) -> Result<(Vec<Value>,
     out.extend(pending.into_iter().map(|c| result(p, c, text, true)));
     Ok((out, added))
 }
-fn tool_spec(p: Protocol, process: bool) -> Vec<Value> {
+fn tool_spec(p: Protocol, process: bool, workspace: bool) -> Vec<Value> {
     let mut specs = vec![
         (
             "fixture_echo",
@@ -130,6 +130,9 @@ fn tool_spec(p: Protocol, process: bool) -> Vec<Value> {
             crate::process_fixture::schema(),
         ));
     }
+    if workspace {
+        specs.push(("fixture_workspace","List, read, create, or replace flat UTF-8 files in this approved synthetic session. Replace requires current SHA-256. No shell or external paths.",crate::workspace_fixture::schema()));
+    }
     specs.into_iter().map(|(name,description,parameters)|match p{
         Protocol::Responses=>json!({"type":"function","name":name,"description":description,"parameters":parameters}),
         Protocol::Chat=>json!({"type":"function","function":{"name":name,"description":description,"parameters":parameters}}),
@@ -145,8 +148,10 @@ pub(crate) fn user(p: Protocol, text: &str) -> Value {
         Protocol::Anthropic => json!({"role":"user","content":[{"type":"text","text":text}]}),
     }
 }
-fn body(p: Protocol, items: &[Value], process: bool) -> Result<Value> {
-    let instructions = if process {
+fn body(p: Protocol, items: &[Value], process: bool, workspace: bool) -> Result<Value> {
+    let instructions = if workspace {
+        "Explicitly operator-approved offline fixture; fixture_workspace only accesses session-local synthetic files; fixture_process only runs fixed subprocess operations; no shell or external paths."
+    } else if process {
         "Offline fixture; fixture_echo, fixture_add, and a bounded fixture_process are allowed. No arbitrary shell or paths."
     } else {
         "Offline fixture; use only fixture_echo and fixture_add. Nothing accesses files or shell."
@@ -163,11 +168,11 @@ fn body(p: Protocol, items: &[Value], process: bool) -> Result<Value> {
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        crate::build_responses_request(json!({"model":"offline-fixture","prompt":instructions,"items":wire,"tools":tool_spec(p,process),"parallel_tool_calls":true,"stream":true,"cache_enabled":false}))
+        crate::build_responses_request(json!({"model":"offline-fixture","prompt":instructions,"items":wire,"tools":tool_spec(p,process,workspace),"parallel_tool_calls":true,"stream":true,"cache_enabled":false}))
             .map_err(|e| Failure::new("Configuration", e))
     } else {
         let mut result = crate::build_other_request(p,json!({"model":"offline-fixture","prompt":instructions,"items":wire,
-            "tools":tool_spec(Protocol::Responses,process),"stream":true,"max_output_tokens":if matches!(p,Protocol::Anthropic){json!(4096)}else{Value::Null}}))
+            "tools":tool_spec(Protocol::Responses,process,workspace),"stream":true,"max_output_tokens":if matches!(p,Protocol::Anthropic){json!(4096)}else{Value::Null}}))
             .map_err(|e| Failure::new("Configuration", e))?;
         // Anthropic's original SDK adds stream=true at transport time, not in params().
         if matches!(p, Protocol::Anthropic) {
@@ -243,10 +248,13 @@ pub async fn run_checkpointed(
     cancel: watch::Receiver<bool>,
     persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
-    run_with_process(p, port, input, max_rounds, bounds, cancel, None, persist).await
+    run_with_process(
+        p, port, input, max_rounds, bounds, cancel, None, None, persist,
+    )
+    .await
 }
 #[allow(clippy::too_many_arguments)]
-pub async fn run_with_process(
+pub(crate) async fn run_with_process(
     p: Protocol,
     port: u16,
     input: Value,
@@ -254,6 +262,7 @@ pub async fn run_with_process(
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
     process: Option<&crate::process_fixture::Workspace>,
+    workspace: Option<&crate::workspace_fixture::Workspace>,
     persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     run_agent(
@@ -264,6 +273,7 @@ pub async fn run_with_process(
         bounds,
         cancel,
         process,
+        workspace,
         persist,
     )
     .await
@@ -326,6 +336,7 @@ pub async fn run_with_ws(
         bounds,
         cancel,
         None,
+        None,
         persist,
     )
     .await
@@ -339,6 +350,7 @@ async fn run_agent(
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
     process: Option<&crate::process_fixture::Workspace>,
+    workspace: Option<&crate::workspace_fixture::Workspace>,
     mut persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     if matches!(transport, AgentTransport::Http(0)) || !(1..=MAX_ROUNDS).contains(&max_rounds) {
@@ -391,7 +403,7 @@ async fn run_agent(
             break "stopped_limit";
         }
         rounds += 1;
-        let request = match body(p, &items, process.is_some()) {
+        let request = match body(p, &items, process.is_some(), workspace.is_some()) {
             Ok(body) => body,
             Err(e) => {
                 failure = Some(e.value());
@@ -512,6 +524,7 @@ async fn run_agent(
             })?;
             trace.push(start);
             let mut process_record = Value::Null;
+            let mut execution_unknown = false;
             let (output, err, executed) = if incomplete {
                 (
                     "the response was cut off before this call was complete; it was not run".into(),
@@ -524,6 +537,20 @@ async fn run_agent(
                     true,
                     false,
                 )
+            } else if c["name"] == "fixture_workspace"
+                && let Some(workspace) = workspace
+            {
+                let args = c["arguments"]
+                    .as_str()
+                    .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                    .unwrap_or(Value::Null);
+                match workspace.tool(&args) {
+                    Ok(v) => (v.to_string(), false, true),
+                    Err(e) => {
+                        execution_unknown = e.to_string().starts_with("mutation may have occurred");
+                        (format!("fixture_workspace: {e}"), true, false)
+                    }
+                }
             } else if c["name"] == "fixture_process"
                 && let Some(workspace) = process
             {
@@ -559,6 +586,10 @@ async fn run_agent(
             items.push(result(p, c["call_id"].clone(), &output, err));
             let mut t = json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":executed});
             let mut end = json!({"kind":"tool_result","tool":c["name"],"call_id":c["call_id"],"result":output,"error":err,"executed":executed,"fixture":true});
+            if execution_unknown {
+                t["execution_unknown"] = json!(true);
+                end["execution_unknown"] = json!(true);
+            }
             if !process_record.is_null() {
                 t["process"] = process_record.clone();
                 end["process"] = process_record;

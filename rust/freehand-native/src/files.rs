@@ -39,7 +39,7 @@ fn binary() -> io::Error {
     io::Error::new(io::ErrorKind::Unsupported, PREVIEW_UNAVAILABLE)
 }
 
-fn blocked(name: &str) -> bool {
+pub(crate) fn blocked(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
     matches!(
         n.as_str(),

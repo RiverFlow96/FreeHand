@@ -272,3 +272,34 @@ patterns. This is not an OS sandbox or a classifier for arbitrary secrets
 inside ordinary files. HTML/SVG are inert source, PDF/office files are
 download-only, and local open/reveal/edit/move are unavailable in native
 preview. No project changes, real provider or live model inference.
+
+## Explicitly approved synthetic workspace tools (checkpoint 30)
+
+`web-lab-workspace DEDICATED_LAB FIXTURE_PORT --operator-approved`
+starts the native agent HTTP/SSE Workbench against an explicitly chosen
+loopback mock Responses peer. It requires a new/empty lab or a dedicated
+workspace-marked lab; it never adopts an existing project or original
+FreeHand directory. On Linux each conversation has its own private
+`fixture-workspace` directory. The agent can call `fixture_workspace` with
+`list`, `read`, `create`, or `replace`; the latter requires the current
+SHA-256 from a read. Only flat allowlisted UTF-8 filenames, up to 64 entries
+and 64 KiB per file, are accepted. No deletion, traversal, absolute paths,
+symlinks, hardlinks, special files, sensitive filenames, other conversations,
+or shell scripts. File creation is atomic/no-clobber, replacement validates
+the expected revision, and directory identity is checked. Do not use this
+mechanism as a general OS sandbox or as concurrency protection against an
+independent local process running as the same user.
+
+The unchanged `fixture_process` supplies only fixed subprocess operations
+with bounded output, time, cancellation and process-group cleanup. It
+never executes generated workspace files. Durable tool intent precedes any
+operation; after an ambiguous crash the persisted transcript reports unknown
+outcome and does not replay the operation. The fixture tools are not exposed
+by the normal offline project preview or the stable app. No real provider
+credentials, inference or arbitrary project editing are enabled here.
+
+Run the independent end-to-end test (after `uv sync --locked --extra dev`):
+```sh
+cargo build --locked --manifest-path rust/freehand-native/Cargo.toml
+RUST_ANYTHING_MODE=old .venv/bin/python rust/freehand-native/tests/lab_workspace_contract.py
+```

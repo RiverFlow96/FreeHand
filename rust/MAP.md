@@ -65,3 +65,16 @@ session-scoped image ticket. Original frontend preview rendering is reused
 with mutating/open/reveal controls suppressed. Arbitrary filesystem
 access, edits, execution, real provider calls and complete OS sandboxing
 remain open. See native README for limits and denied path classes.
+
+### Checkpoint 30: approved synthetic agent workspace
+
+`freehand-native/src/workspace_fixture.rs` adds session-local bounded
+read/create/replace/list tools behind a distinct operator-approved lab
+mode. Existing `agent_fixture.rs` dispatch/persist hooks and `lab_http.rs`
+actual Workbench turn/SSE endpoints carry these tools. `lab.rs` initializes
+and revalidates dedicated lab/session scope, records durable tool intent and
+reconciles unknown outcomes without replay. `process_fixture.rs` retains
+fixed operations only, with existing process supervision. This validates
+write/cancel/recovery plumbing in Linux fixtures; live provider/tool policies,
+actual arbitrary shell in a genuine execution boundary, project editing,
+native CLI/TUI and final production cutover remain open.
