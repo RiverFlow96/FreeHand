@@ -51,8 +51,23 @@ fn valid_args(args: &[String]) -> bool {
         ["rev-parse", "--verify", "HEAD"]
         | ["rev-parse", "--is-shallow-repository"]
         | ["rev-parse", "--git-path", "shallow"]
+        | ["rev-parse", "--show-toplevel"]
+        | ["config", "--local", "--no-includes", "--null", "--list"]
+        | ["stash", "list", "--format=%gd%x09%s"]
         | ["symbolic-ref", "--short", "HEAD"] => true,
-        ["rev-parse", "--verify", tag] => tag.strip_suffix("^{commit}").is_some_and(valid_oid),
+        ["rev-parse", "--verify", tag] => tag.strip_suffix("^{commit}").is_some_and(|s| {
+            (4..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit())
+        }),
+        [
+            "show",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-color",
+            "--no-notes",
+            "--no-use-mailmap",
+            oid,
+            "--",
+        ] => valid_oid(oid),
         [
             "for-each-ref",
             "--format=%(objectname)%09%(objecttype)%09%(*objectname)%09%(*objecttype)%09%(refname)%09%(symref)",
@@ -79,11 +94,38 @@ fn valid_args(args: &[String]) -> bool {
     }
 }
 
-fn history_command(root: &Path, args: &[String]) -> Result<Command, ReadError> {
+fn history_command(root: &Path, args: &[String], restricted: bool) -> Result<Command, ReadError> {
     if !valid_args(args) {
         return Err(ReadError::InvalidCommand);
     }
-    let mut cmd = Command::new("git");
+    let mut cmd = if restricted {
+        let program = std::env::var_os("PATH")
+            .into_iter()
+            .flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
+            .filter(|p| p.is_absolute())
+            .map(|p| p.join(if cfg!(windows) { "git.exe" } else { "git" }))
+            .filter_map(|p| p.canonicalize().ok())
+            .find(|p| {
+                if p.starts_with(root) {
+                    return false;
+                }
+                p.metadata().is_ok_and(|m| {
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::PermissionsExt;
+                        m.is_file() && m.permissions().mode() & 0o111 != 0
+                    }
+                    #[cfg(not(unix))]
+                    {
+                        m.is_file()
+                    }
+                })
+            })
+            .ok_or(ReadError::Start)?;
+        Command::new(program)
+    } else {
+        Command::new("git")
+    };
     cmd.args([
         "-c",
         "core.fsmonitor=false",
@@ -105,6 +147,16 @@ fn history_command(root: &Path, args: &[String]) -> Result<Command, ReadError> {
         .env("GIT_ALLOW_PROTOCOL", "")
         .env("GIT_NO_REPLACE_OBJECTS", "1")
         .env("GIT_GRAFT_FILE", NULL_DEVICE);
+    if restricted {
+        // Pin both names before invoking Git. No discovery of an unapproved
+        // ancestor if .git is removed or replaced between capability checks.
+        cmd.env("GIT_DIR", root.join(".git"))
+            .env("GIT_WORK_TREE", root)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", NULL_DEVICE)
+            .env("GIT_OPTIONAL_LOCKS", "0")
+            .env("GIT_ATTR_NOSYSTEM", "1");
+    }
     Ok(cmd)
 }
 
@@ -165,7 +217,24 @@ pub async fn read_history(
     optional: bool,
 ) -> Result<String, ReadError> {
     bounded(
-        history_command(root, args)?,
+        history_command(root, args, false)?,
+        input,
+        optional,
+        MAX_BYTES,
+        TIMEOUT,
+    )
+    .await
+}
+/// Native workspace capability uses an absolute Git executable outside the
+/// selected repository and ignores global/system configuration.
+pub async fn read_workspace(
+    root: &Path,
+    args: &[String],
+    input: &[u8],
+    optional: bool,
+) -> Result<String, ReadError> {
+    bounded(
+        history_command(root, args, true)?,
         input,
         optional,
         MAX_BYTES,
@@ -348,8 +417,12 @@ mod tests {
     }
     #[test]
     fn git_environment_only_fixed_read_flags() {
-        let cmd =
-            history_command(Path::new("."), &args(&["rev-parse", "--verify", "HEAD"])).unwrap();
+        let cmd = history_command(
+            Path::new("."),
+            &args(&["rev-parse", "--verify", "HEAD"]),
+            false,
+        )
+        .unwrap();
         let env: std::collections::BTreeMap<_, _> = cmd
             .as_std()
             .get_envs()
