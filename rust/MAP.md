@@ -78,3 +78,18 @@ fixed operations only, with existing process supervision. This validates
 write/cancel/recovery plumbing in Linux fixtures; live provider/tool policies,
 actual arbitrary shell in a genuine execution boundary, project editing,
 native CLI/TUI and final production cutover remain open.
+
+### Checkpoint 31: incremental native Workbench response and tool output
+
+`provider.rs`, `transport.rs`, `websocket.rs` expose a bounded live
+assistant-text observer only to unauthenticated loopback fixture agents.
+`agent_fixture.rs` wires it and the process observer into the real native
+agent loop; `process_fixture.rs` incrementally decodes fixed subprocess
+stdout/stderr. `lab.rs` retains short ephemeral previews independently
+of durable journal sequence, resets them on commit/abort and restores
+the current prefix after SSE replay. `lab_http.rs` connects actual session
+actors. `app.js` renders inert live text, replaces snapshots, discards
+transient text when the authoritative assistant message arrives, and
+updates the existing tool card in place. Original history, usage and
+provider framing remain unchanged; real provider streaming requires
+production routing and a separate credential-safe observation policy.

@@ -95,7 +95,7 @@ const view = {
   editing: null, popupItems: [], popupAt: 0, popupPick: null, drawer: null,
   userMessages: new Set(), sending: false, diag: [], sent: [], files: [], commands: [], sidebar: null,
   busyIds: null, changes: null, retry: null, retryTimer: null, callNodes: new Set(), assetTicket: "",
-  assetTimer: null,
+  assetTimer: null, nativePreview: null,
 };
 // What only this browser needs to remember (which projects are folded): gone in a private window, and that is fine.
 const recall = (key, fallback) => {
@@ -909,6 +909,32 @@ function paceFrame(now) {
   }
   if (stick) toBottom(); else syncLatest();
   if (more) pace(); else pacedAt = 0;
+}
+
+// Native transport previews are transient and distinct from the committed
+// assistant message. One text node per active round; reconnect replaces the
+// prefix, never appends a second copy. Render as inert text until committed.
+function clearNativePreview() {
+  if (view.nativePreview) view.nativePreview.remove();
+  view.nativePreview = null;
+}
+
+function nativePreview(ev) {
+  if (ev.clear) { clearNativePreview(); return; }
+  const snapshot = typeof ev.text === "string";
+  const text = snapshot ? ev.text : ev.delta;
+  if (typeof text !== "string" || !text) return;
+  const stick = nearBottom();
+  if (!view.nativePreview || !view.nativePreview.isConnected) {
+    endGroup();
+    view.nativePreview = add(el("div", "say native-preview"));
+    view.nativePreview.append(document.createTextNode(""));
+  }
+  const content = view.nativePreview.firstChild;
+  if (snapshot) content.data = text;
+  else content.appendData(text);
+  working("writing");
+  if (stick) toBottom(); else syncLatest();
 }
 
 function closeBlocks(now = false) {
@@ -1831,7 +1857,7 @@ function show(ev) {
     }
   }
   if (!view.replaying && !nearBottom() && (ev.delta || ev.text || ev.previews?.length || ev.type.startsWith("tool_"))
-      && ["text", "assistant", "user", "tool_start", "tool_end", "tool_output", "reasoning", "context_edit"].includes(ev.type)) {
+      && ["text", "native_preview", "assistant", "user", "tool_start", "tool_end", "tool_output", "native_tool_preview", "reasoning", "context_edit"].includes(ev.type)) {
     view.unseenContent = true;
     syncLatest();
   }
@@ -1843,7 +1869,7 @@ function show(ev) {
 }
 
 function showEvent(ev) {
-  if (view.editing && !["tool_output", "tool_end", "context_edit"].includes(ev.type)) {
+  if (view.editing && !["tool_output", "native_tool_preview", "tool_end", "context_edit"].includes(ev.type)) {
     view.editing.remove();                            // the command did not edit the context after all
     view.editing = null;
   }
@@ -1862,6 +1888,11 @@ function showEvent(ev) {
       break;
     case "hello":
     case "idle":
+      if (ev.native_preview_reset || ev.type === "idle") clearNativePreview();
+      if (ev.native_preview_reset && view.tool) {
+        view.tool.live = "";
+        view.tool.output.textContent = "";
+      }
       setState(ev.state);
       if (!ev.state?.retry) { view.retry = null; drawRetry(); }
       if (ev.state?.retry && atWork(ev.state)) retryState(ev.state.retry);
@@ -1964,7 +1995,11 @@ function showEvent(ev) {
       feed(view.text, ev.delta);
       working("writing");
       break;
+    case "native_preview":
+      if (!view.replaying) nativePreview(ev);
+      break;
     case "assistant":
+      clearNativePreview();
       closeBlocks();
       endGroup();
       add(sayNode(ev.text, ev.cut ? "say cut" : "say"));
@@ -1996,11 +2031,12 @@ function showEvent(ev) {
         view.editing = add(contextLine("The model is editing its context", "", "live"));
       }
       break;
+    case "native_tool_preview":
     case "tool_output":
       if (view.tool) {
         const output = view.tool.output;
         const follow = output.scrollHeight - output.clientHeight - output.scrollTop < 24;
-        view.tool.live = (view.tool.live + ev.delta).slice(-6000);
+        view.tool.live = (typeof ev.text === "string" && ev.type === "native_tool_preview" ? ev.text : view.tool.live + ev.delta).slice(-6000);
         output.textContent = view.tool.live;
         if (follow) output.scrollTop = output.scrollHeight;
       }
@@ -2094,6 +2130,7 @@ function showEvent(ev) {
       working("thinking");
       break;
     case "turn_end": {
+      clearNativePreview();
       if (ev.state && !view.replaying) setState(ev.state);
       if (["error", "stopped_usage_limit", "stopped_refusal", "context_full"].includes(ev.status)) rollbackCall();
       view.callNodes = new Set();
@@ -2333,6 +2370,7 @@ function followHistory(history, busy) {
 }
 
 function drawHistory(history, busy = false, older = null, previews = [], arriving = true) {
+  clearNativePreview();
   view.replayed = history;
   backlog.at = -1;
   clearTimeout(view.retryTimer);
@@ -4165,6 +4203,7 @@ let sessionLoad = 0;
 let sessionReady = null;
 
 function stopListening() {
+  clearNativePreview();
   sessionLoad += 1;                                  // even two loads of the same session can finish out of order
   clearTimeout(view.assetTimer);
   clearTimeout(changedTimer);

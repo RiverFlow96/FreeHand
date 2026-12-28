@@ -12,6 +12,47 @@ use tokio::{io::AsyncReadExt, process::Command, sync::watch};
 const MAX_OUTPUT: usize = 128_000;
 const MAX_TIME: u64 = 10_000;
 const CHILD: &str = "__process-fixture-child";
+pub(crate) type OutputObserver<'a> = dyn FnMut(&str) -> io::Result<()> + Send + 'a;
+
+/// Emit decoded complete UTF-8 characters, retaining a split codepoint for
+/// the next physical read. Captured result bytes remain exactly unchanged.
+#[cfg(unix)]
+fn live_bytes(
+    pending: &mut Vec<u8>,
+    bytes: &[u8],
+    observer: &mut Option<&mut OutputObserver<'_>>,
+) -> io::Result<()> {
+    let Some(sink) = observer.as_deref_mut() else {
+        return Ok(());
+    };
+    pending.extend_from_slice(bytes);
+    let mut used = 0;
+    while used < pending.len() {
+        match std::str::from_utf8(&pending[used..]) {
+            Ok(text) => {
+                if !text.is_empty() {
+                    sink(text)?;
+                }
+                used = pending.len();
+            }
+            Err(e) => {
+                let n = e.valid_up_to();
+                if n > 0 {
+                    sink(std::str::from_utf8(&pending[used..used + n]).expect("valid prefix"))?;
+                    used += n;
+                }
+                if let Some(n) = e.error_len() {
+                    sink("�")?;
+                    used += n;
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+    pending.drain(..used);
+    Ok(())
+}
 
 #[derive(Clone)]
 pub struct Workspace {
@@ -90,6 +131,14 @@ fn config(args: &Value) -> io::Result<(Vec<String>, Limits)> {
         "echo" if valid_keys(&["text", "stderr"]) => {
             vec![operation.to_owned(), string("text")?, string("stderr")?]
         }
+        "progress" if valid_keys(&["millis", "text", "stderr"]) => {
+            vec![
+                operation.to_owned(),
+                num("millis", MAX_TIME)?.to_string(),
+                string("text")?,
+                string("stderr")?,
+            ]
+        }
         "sleep" | "fanout" if valid_keys(&["millis"]) => {
             vec![operation.to_owned(), num("millis", MAX_TIME)?.to_string()]
         }
@@ -128,7 +177,7 @@ pub(crate) fn validate(args: &Value) -> io::Result<()> {
     config(args).map(|_| ())
 }
 pub fn schema() -> Value {
-    json!({"type":"object","properties":{"operation":{"type":"string","enum":["echo","sleep","fanout","burst","exit","inspect"]},"text":{"type":"string"},"stderr":{"type":"string"},"millis":{"type":"integer","minimum":0,"maximum":10000},"bytes":{"type":"integer","minimum":0,"maximum":1000000},"code":{"type":"integer","minimum":0,"maximum":125},"timeout_ms":{"type":"integer","minimum":1,"maximum":10000},"output_limit":{"type":"integer","minimum":1,"maximum":128000}},"required":["operation"],"additionalProperties":false})
+    json!({"type":"object","properties":{"operation":{"type":"string","enum":["echo","sleep","fanout","burst","exit","inspect","progress"]},"text":{"type":"string"},"stderr":{"type":"string"},"millis":{"type":"integer","minimum":0,"maximum":10000},"bytes":{"type":"integer","minimum":0,"maximum":1000000},"code":{"type":"integer","minimum":0,"maximum":125},"timeout_ms":{"type":"integer","minimum":1,"maximum":10000},"output_limit":{"type":"integer","minimum":1,"maximum":128000}},"required":["operation"],"additionalProperties":false})
 }
 #[cfg(unix)]
 struct Group {
@@ -158,6 +207,15 @@ pub async fn run(
     args: &Value,
     cancel: watch::Receiver<bool>,
 ) -> io::Result<Value> {
+    run_observed(workspace, args, cancel, None).await
+}
+#[cfg(unix)]
+pub(crate) async fn run_observed(
+    workspace: &Workspace,
+    args: &Value,
+    cancel: watch::Receiver<bool>,
+    observer: Option<&mut OutputObserver<'_>>,
+) -> io::Result<Value> {
     let (argv, limits) = config(args)?;
     if *cancel.borrow() {
         return Ok(
@@ -184,7 +242,11 @@ pub async fn run(
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .process_group(0);
-    let captured = capture(cmd, limits.timeout, limits.output, cancel).await?;
+    let captured = if observer.is_some() {
+        capture_impl(cmd, limits.timeout, limits.output, cancel, None, observer).await?
+    } else {
+        capture(cmd, limits.timeout, limits.output, cancel).await?
+    };
     let output = captured.json();
     work.close()?;
     Ok(output)
@@ -217,11 +279,22 @@ pub(crate) async fn capture(
 }
 #[cfg(unix)]
 pub(crate) async fn capture_logged(
+    cmd: Command,
+    timeout: Duration,
+    output_limit: usize,
+    cancel: watch::Receiver<bool>,
+    sink: Option<&mut std::fs::File>,
+) -> io::Result<Captured> {
+    capture_impl(cmd, timeout, output_limit, cancel, sink, None).await
+}
+#[cfg(unix)]
+async fn capture_impl(
     mut cmd: Command,
     timeout: Duration,
     output_limit: usize,
     mut cancel: watch::Receiver<bool>,
     mut sink: Option<&mut std::fs::File>,
+    mut observer: Option<&mut OutputObserver<'_>>,
 ) -> io::Result<Captured> {
     if *cancel.borrow() {
         return Ok(Captured {
@@ -260,6 +333,8 @@ pub(crate) async fn capture_logged(
     let mut err = Vec::new();
     let mut ob = [0u8; 4096];
     let mut eb = [0u8; 4096];
+    let mut opart = Vec::new();
+    let mut epart = Vec::new();
     let mut oe = false;
     let mut ee = false;
     let mut status = None;
@@ -279,6 +354,7 @@ pub(crate) async fn capture_logged(
                     observed=observed.saturating_add(n);
                     let room=output_limit.saturating_sub(out.len()+err.len());
                     out.extend_from_slice(&ob[..n.min(room)]);
+                    live_bytes(&mut opart,&ob[..n.min(room)],&mut observer)?;
                     if let Some(file)=sink.as_deref_mut(){file.write_all(&ob[..n.min(room)])?;file.flush()?;}
                     if observed>output_limit{break "output_limit";}
                 }
@@ -288,6 +364,7 @@ pub(crate) async fn capture_logged(
                     observed=observed.saturating_add(n);
                     let room=output_limit.saturating_sub(out.len()+err.len());
                     err.extend_from_slice(&eb[..n.min(room)]);
+                    live_bytes(&mut epart,&eb[..n.min(room)],&mut observer)?;
                     if let Some(file)=sink.as_deref_mut(){file.write_all(&eb[..n.min(room)])?;file.flush()?;}
                     if observed>output_limit{break "output_limit";}
                 }
@@ -332,6 +409,15 @@ pub async fn run(
         "process fixture group cleanup requires Unix",
     ))
 }
+#[cfg(not(unix))]
+pub(crate) async fn run_observed(
+    workspace: &Workspace,
+    args: &Value,
+    cancel: watch::Receiver<bool>,
+    _: Option<&mut OutputObserver<'_>>,
+) -> io::Result<Value> {
+    run(workspace, args, cancel).await
+}
 /// This closed child command is used only by the runner. No executable, cwd,
 /// environment, arbitrary command string or file path is accepted from a model.
 pub fn child(args: &[String]) -> io::Result<i32> {
@@ -357,6 +443,19 @@ pub fn child(args: &[String]) -> io::Result<i32> {
             print!("{text}");
             eprint!("{err}");
             io::stdout().flush()?;
+            io::stderr().flush()?;
+            Ok(0)
+        }
+        [op, ms, text, err] if op == "progress" && text.len() <= 16384 && err.len() <= 16384 => {
+            let ms = ms
+                .parse::<u64>()
+                .ok()
+                .filter(|n| *n <= MAX_TIME)
+                .ok_or_else(|| io::Error::other("invalid progress delay"))?;
+            print!("{text}");
+            io::stdout().flush()?;
+            std::thread::sleep(Duration::from_millis(ms));
+            eprint!("{err}");
             io::stderr().flush()?;
             Ok(0)
         }
@@ -434,5 +533,27 @@ pub fn child(args: &[String]) -> io::Result<i32> {
             Ok(0)
         }
         _ => Err(io::Error::other("fixture child operation not allowed")),
+    }
+}
+
+#[cfg(all(test, unix))]
+mod live_tests {
+    use super::*;
+    #[test]
+    fn split_utf8_and_invalid_bytes_do_not_duplicate_progress() {
+        let mut seen = String::new();
+        let mut pending = Vec::new();
+        let bytes = "🦀".as_bytes();
+        let mut sink = |s: &str| {
+            seen.push_str(s);
+            Ok(())
+        };
+        let mut observe: Option<&mut OutputObserver<'_>> = Some(&mut sink);
+        live_bytes(&mut pending, &bytes[..2], &mut observe).unwrap();
+        assert_eq!(pending.len(), 2);
+        live_bytes(&mut pending, &bytes[2..], &mut observe).unwrap();
+        live_bytes(&mut pending, b"\xffa", &mut observe).unwrap();
+        assert!(pending.is_empty());
+        assert_eq!(seen, "🦀�a");
     }
 }

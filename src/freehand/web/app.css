@@ -424,6 +424,7 @@ main:has(#log > .welcome) #dock { margin-bottom: auto; }
 .you .sent-file-remove .i { width: 12px; height: 12px; }
 
 .say { margin-top: 12px; margin-bottom: 12px; overflow-wrap: anywhere; font-size: var(--text-l); line-height: 1.68; }
+.say.native-preview { white-space: pre-wrap; }
 .say > :first-child, .say > .copy-all + * { margin-top: 0; }
 .say > :last-child { margin-bottom: 0; }
 .say h1, .say h2, .say h3, .say h4 { font-weight: 600; line-height: 1.35; margin: 20px 0 8px; }

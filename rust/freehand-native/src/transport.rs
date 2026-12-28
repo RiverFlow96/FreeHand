@@ -278,6 +278,11 @@ impl HttpsTransport {
             .map_err(|_| Failure::new("Transport", "could not initialize test HTTPS client"))?;
         Ok(Self { endpoint, client })
     }
+    pub(crate) fn can_observe_fixture(&self, credential: &Credential, body: &Value) -> bool {
+        credential.token().is_none()
+            && self.endpoint.url.host_str() == Some("127.0.0.1")
+            && body["model"] == "offline-fixture"
+    }
     pub async fn call(
         &self,
         credential: &Credential,
@@ -286,6 +291,23 @@ impl HttpsTransport {
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
     ) -> Result<Value> {
+        self.call_observed(credential, session_id, body, bounds, cancel, None)
+            .await
+    }
+    pub(crate) async fn call_observed(
+        &self,
+        credential: &Credential,
+        session_id: Option<&str>,
+        body: Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
+    ) -> Result<Value> {
+        if observer.is_some() && !self.can_observe_fixture(credential, &body) {
+            return Err(config(
+                "live observer is limited to unauthenticated loopback fixtures",
+            ));
+        }
         // An account secret is header-only. No raw URI, logging or payload use.
         if credential
             .token()
@@ -302,6 +324,7 @@ impl HttpsTransport {
             body,
             bounds,
             cancel,
+            observer,
         )
         .await;
         // Defensive protection when an upstream error or response literally echoes the credential.

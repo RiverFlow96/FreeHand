@@ -84,11 +84,20 @@ async fn ws_actor(
         let cp_id = id.clone();
         let steer_lab = lab.clone();
         let steer_id = id.clone();
+        let live_lab = lab.clone();
+        let live_id = id.clone();
+        let mut live = move |delta: &str| {
+            live_lab
+                .lock()
+                .map_err(|_| provider::Failure::new("Storage", "lab lock poisoned"))?
+                .live_agent_text(&live_id, delta)
+                .map_err(|e| provider::Failure::new("Storage", e.to_string()))
+        };
         let outcome = tokio::select! {
             v=agent_fixture::run_with_ws(agent_fixture::WsAgent{connection,receiver,persist:Box::new(move|snapshot|{
                 steer_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?
                     .checkpoint_steering(&steer_id,snapshot).map_err(|e|provider::Failure::new("Storage",e.to_string()))
-            })},seed,12,provider::Bounds::default(),cancel,move|cp|{
+            })},seed,12,provider::Bounds::default(),cancel,Some(&mut live),move|cp|{
                 cp_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?
                     .checkpoint_agent(&cp_id,cp).map_err(|e|provider::Failure::new("Storage",e.to_string()))
             })=>Some(v),
@@ -515,8 +524,25 @@ pub(super) async fn handle(
                 tokio::spawn(async move {
                     let checkpoint_lab = lab.clone();
                     let checkpoint_id = id.clone();
+                    let live_lab = lab.clone();
+                    let live_id = id.clone();
+                    let mut live = move |delta: &str| {
+                        live_lab
+                            .lock()
+                            .map_err(|_| provider::Failure::new("Storage", "lab lock poisoned"))?
+                            .live_agent_text(&live_id, delta)
+                            .map_err(|e| provider::Failure::new("Storage", e.to_string()))
+                    };
+                    let output_lab = lab.clone();
+                    let output_id = id.clone();
+                    let mut output = move |delta: &str| {
+                        output_lab
+                            .lock()
+                            .map_err(|_| io::Error::other("lab lock poisoned"))?
+                            .live_tool_text(&output_id, delta)
+                    };
                     let outcome = tokio::select! {
-                        v=agent_fixture::run_with_process(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx,process.as_ref(),workspace.as_ref(),move|cp| {
+                        v=agent_fixture::run_with_process(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx,process.as_ref(),workspace.as_ref(),Some(&mut live),Some(&mut output),move|cp| {
                             checkpoint_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?.checkpoint_agent(&checkpoint_id,cp).map_err(|e|provider::Failure::new("Storage",e.to_string()))
                         })=>Some(v),
                         _=closing.wait_for(|v|*v)=>None

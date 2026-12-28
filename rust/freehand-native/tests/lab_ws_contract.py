@@ -82,6 +82,59 @@ class WsLabContract(unittest.TestCase):
     def texts(self,items,role):
         return [p["text"] for it in items if it.get("role")==role for p in it.get("content",[]) if isinstance(p,dict) and "text" in p]
 
+    def test_live_assistant_delta_before_ws_terminal_and_reconnect(self):
+        def peer(h):
+            self.read_create(h);self.created(h,"a")
+            event(h,{"type":"response.output_text.delta","delta":"first 🦀"})
+            event(h,{"type":"response.reasoning_summary_text.delta","delta":"hidden"})
+            self.reached.set();self.release.wait(4)
+            event(h,{"type":"response.output_text.delta","delta":" second"})
+            self.completed(h,"a",[msg("first 🦀 second")],12)
+        self.start(peer);sid=self.create();c,next_event=self.stream(sid,0)
+        try:
+            next_event();self.message(sid,"stream");next_event()
+            e=next_event();self.assertEqual(e["delta"],"first 🦀")
+            p=self.page(sid);self.assertEqual(p["native_preview"],"first 🦀")
+            c2,n=self.stream(sid,e["seq"])
+            try:
+                self.assertTrue(n()["resumed"])
+                self.assertEqual(n()["text"],"first 🦀")
+                self.release.set()
+                ev=[]
+                while not ev or ev[-1]["type"]!="idle":ev.append(n())
+                self.assertEqual([x.get("delta") for x in ev if "delta" in x],[" second"])
+                self.assertEqual([x["text"] for x in ev if x["type"]=="assistant"],["first 🦀 second"])
+                self.assertTrue(any(x.get("clear") for x in ev))
+            finally:c2.close()
+        finally:c.close()
+        self.assertEqual(self.page(sid)["native_preview"],"")
+        self.assertNotIn("hidden",json.dumps(self.page(sid)))
+        self.assertEqual(self.texts(self.raw(sid)[0],"assistant"),["first 🦀 second"])
+
+    def test_live_assistant_delta_after_https_fallback(self):
+        def peer(h):
+            if h.command=="GET":
+                tls.send(h,b"{}",status=403,ctype="application/json");return
+            self.received.append(self.peer.requests[-1][2])
+            first=sse({"type":"response.output_text.delta","delta":"fallback live"})
+            last=sse(ready([msg("fallback live")]))
+            h.send_response(200);h.send_header("Content-Type","text/event-stream");h.send_header("Content-Length",str(len(first)+len(last)));h.end_headers()
+            h.wfile.write(first);h.wfile.flush()
+            self.reached.set();self.release.wait(4)
+            h.wfile.write(last);h.wfile.flush()
+        self.start(peer);sid=self.create();c,n=self.stream(sid,0)
+        try:
+            n();self.message(sid,"fallback");n()
+            e=n();self.assertEqual(e["delta"],"fallback live")
+            self.assertEqual(self.page(sid)["native_preview"],"fallback live")
+            self.release.set()
+            ev=[]
+            while not ev or ev[-1]["type"]!="idle":ev.append(n())
+            self.assertEqual([x["text"] for x in ev if x["type"]=="assistant"],["fallback live"])
+        finally:c.close()
+        self.assertEqual(self.page(sid)["native_preview"],"")
+        self.assertEqual(len(self.received),1)
+
     def test_live_steering_queue_then_new_turn_and_sse(self):
         def peer(h):
             req=self.read_create(h)

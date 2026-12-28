@@ -717,6 +717,9 @@ struct Events {
     seq: u64,
     ring: VecDeque<Value>,
     sender: broadcast::Sender<Value>,
+    preview: String,
+    tool_preview: String,
+    tool_open: bool,
 }
 impl Events {
     fn new(seq: u64) -> Self {
@@ -725,9 +728,65 @@ impl Events {
             seq,
             ring: VecDeque::new(),
             sender,
+            preview: String::new(),
+            tool_preview: String::new(),
+            tool_open: false,
         }
     }
+    fn preview_delta(&mut self, delta: &str) {
+        // Transient snapshots use the current durable sequence, never advance it.
+        // Cap cumulative assistant text and retain complete UTF-8 code points.
+        const LIMIT: usize = 128 * 1024;
+        let mut n = delta.len().min(LIMIT.saturating_sub(self.preview.len()));
+        while !delta.is_char_boundary(n) {
+            n -= 1;
+        }
+        if n == 0 {
+            return;
+        }
+        let delta = &delta[..n];
+        self.preview.push_str(delta);
+        let _ = self
+            .sender
+            .send(json!({"type":"native_preview","delta":delta,"seq":self.seq}));
+    }
+    fn clear_preview(&mut self) {
+        if !self.preview.is_empty() {
+            self.preview.clear();
+            let _ = self
+                .sender
+                .send(json!({"type":"native_preview","clear":true,"seq":self.seq}));
+        }
+    }
+    fn tool_delta(&mut self, delta: &str) {
+        if !self.tool_open || delta.is_empty() {
+            return;
+        }
+        self.tool_preview.push_str(delta);
+        const LIMIT: usize = 6000;
+        let mut start = self.tool_preview.len().saturating_sub(LIMIT);
+        while !self.tool_preview.is_char_boundary(start) {
+            start += 1;
+        }
+        if start > 0 {
+            self.tool_preview.drain(..start);
+        }
+        let _ = self
+            .sender
+            .send(json!({"type":"native_tool_preview","delta":delta,"seq":self.seq}));
+    }
     fn emit(&mut self, mut event: Value) {
+        match event["type"].as_str() {
+            Some("tool_start") => {
+                self.tool_open = true;
+                self.tool_preview.clear();
+            }
+            Some("tool_end" | "turn_end") => {
+                self.tool_open = false;
+                self.tool_preview.clear();
+            }
+            _ => {}
+        }
         self.seq += 1;
         event["seq"] = json!(self.seq);
         self.ring.push_back(event.clone());
@@ -2179,6 +2238,34 @@ impl Lab {
             .get(id)
             .is_some_and(|a| a.cancel.send(true).is_ok())
     }
+    pub(crate) fn live_agent_text(&mut self, id: &str, delta: &str) -> io::Result<()> {
+        let agent = self
+            .active
+            .get(id)
+            .ok_or_else(|| invalid("no active agent"))?;
+        if *agent.cancel.borrow() {
+            return Ok(());
+        }
+        let seq = self.seq(id)?;
+        self.streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(seq))
+            .preview_delta(delta);
+        Ok(())
+    }
+    pub(crate) fn live_tool_text(&mut self, id: &str, delta: &str) -> io::Result<()> {
+        let agent = self
+            .active
+            .get(id)
+            .ok_or_else(|| invalid("no active agent"))?;
+        if *agent.cancel.borrow() {
+            return Ok(());
+        }
+        if let Some(stream) = self.streams.get_mut(id) {
+            stream.tool_delta(delta);
+        }
+        Ok(())
+    }
     pub fn checkpoint_agent(
         &mut self,
         id: &str,
@@ -2331,6 +2418,9 @@ impl Lab {
             .streams
             .entry(id.to_owned())
             .or_insert_with(|| Events::new(previous));
+        if cp.phase == "round" {
+            stream.clear_preview();
+        }
         for e in events {
             stream.emit(e);
         }
@@ -2477,6 +2567,9 @@ impl Lab {
             .streams
             .entry(id.to_owned())
             .or_insert_with(|| Events::new(previous));
+        if cp.phase == "ws_round" {
+            stream.clear_preview();
+        }
         for event in events {
             stream.emit(event);
         }
@@ -2516,6 +2609,7 @@ impl Lab {
             .streams
             .entry(id.to_owned())
             .or_insert_with(|| Events::new(previous));
+        stream.clear_preview();
         for e in events {
             stream.emit(e);
         }
@@ -2700,6 +2794,18 @@ impl Lab {
             self.decorate_selection(id, &mut state)?;
             page["state"] = state;
             page["seq"] = json!(self.seq(id)?);
+            page["native_preview"] = json!(
+                self.streams
+                    .get(id)
+                    .map(|s| s.preview.as_str())
+                    .unwrap_or("")
+            );
+            page["native_tool_preview"] = json!(
+                self.streams
+                    .get(id)
+                    .map(|s| s.tool_preview.as_str())
+                    .unwrap_or("")
+            );
             page["said"] = json!("");
             page["returned"] = json!([]);
         }
@@ -2791,7 +2897,7 @@ impl Lab {
                         .and_then(|e| e["seq"].as_u64())
                         .is_some_and(|first| n + 1 >= first))
         });
-        let replay = recent.map_or(Vec::new(), |after| {
+        let mut replay = recent.map_or(Vec::new(), |after| {
             stream
                 .ring
                 .iter()
@@ -2799,7 +2905,18 @@ impl Lab {
                 .cloned()
                 .collect()
         });
-        let mut hello = json!({"type":"hello","state":page["state"],"resumed":recent.is_some(),"seq":stream.seq});
+        // Reconnect gets durable replay first, then one cumulative transient snapshot.
+        if !stream.preview.is_empty() {
+            replay.push(json!({"type":"native_preview","text":stream.preview,"seq":stream.seq}));
+        }
+        if stream.tool_open && !stream.tool_preview.is_empty() {
+            replay.push(
+                json!({"type":"native_tool_preview","text":stream.tool_preview,"seq":stream.seq}),
+            );
+        }
+        // Do not acknowledge a durable replay cursor before those events reach the client.
+        let cursor = recent.unwrap_or(stream.seq);
+        let mut hello = json!({"type":"hello","state":page["state"],"resumed":recent.is_some(),"seq":cursor,"native_preview_reset":true});
         if let Some(problem) = self.problems.get(id) {
             hello["problem"] = json!(problem);
         }
@@ -2911,6 +3028,25 @@ fn newer(revisions: &mut Value, key: &str, client: &str, seq: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_preview_keeps_durable_cursor_and_utf8_bounds() {
+        let mut e = Events::new(7);
+        let mut rx = e.sender.subscribe();
+        e.preview_delta(&"a".repeat(128 * 1024 - 1));
+        e.preview_delta("🦀");
+        assert_eq!(e.preview.len(), 128 * 1024 - 1);
+        assert_eq!(e.seq, 7);
+        assert!(e.ring.is_empty());
+        assert_eq!(rx.try_recv().unwrap()["seq"], 7);
+        e.clear_preview();
+        assert_eq!(rx.try_recv().unwrap()["clear"], true);
+        assert!(e.preview.is_empty());
+        e.emit(json!({"type":"assistant","text":"committed"}));
+        assert_eq!(e.seq, 8);
+        assert_eq!(e.ring.len(), 1);
+        assert_eq!(rx.try_recv().unwrap()["seq"], 8);
+    }
 
     #[test]
     fn refuses_existing_nonlab_directory_and_competing_owner() {
