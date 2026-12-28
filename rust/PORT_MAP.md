@@ -1,17 +1,17 @@
 # Port map: FreeHand
 
-16 of 24 units have a Rust port; no original changed since it was recorded.
+17 of 25 units have a Rust port; no original changed since it was recorded.
 
 | Stage | Done | Progress |
 | --- | ---: | --- |
-| Ported | 16 of 24 units | `█████████████░░░░░░░` 67% |
-| Recorded | 16 of 16 ports | `████████████████████` 100% |
-| Matching the original | 0 of 16 ports | `░░░░░░░░░░░░░░░░░░░░` 0% |
-| Gate passed | 0 of 16 ports | `░░░░░░░░░░░░░░░░░░░░` 0% |
-| Gate passed in the log, not checked here | 14 of 16 ports | `██████████████████░░` 88% |
-| Switched on | 16 of 16 ports | `████████████████████` 100% |
+| Ported | 17 of 25 units | `██████████████░░░░░░` 68% |
+| Recorded | 17 of 17 ports | `████████████████████` 100% |
+| Matching the original | 3 of 17 ports | `████░░░░░░░░░░░░░░░░` 18% |
+| Gate passed | 3 of 17 ports | `████░░░░░░░░░░░░░░░░` 18% |
+| Gate passed in the log, not checked here | 14 of 17 ports | `████████████████░░░░` 82% |
+| Switched on | 17 of 17 ports | `████████████████████` 100% |
 
-**Next:** `src/freehand/limits_policy.py` (recorded): diff it with `rust-anything diff rust/limits-policy-rs`. 15 more ports have a next step in the table below.
+**Next:** `src/freehand/gitgraph_records.py` (gate passed in the log): check it on this machine with `rust-anything gate rust/gitgraph-records-rs`. 16 more ports have a next step in the table below.
 
 ## Ports
 
@@ -21,16 +21,17 @@
 | [`src/freehand/gitgraph_state.py`](../src/freehand/gitgraph_state.py) | [`rust/gitgraph-state-rs`](../rust/gitgraph-state-rs) | gate passed in the log, switched on | 542 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitgraph-state-rs` |
 | [`src/freehand/gitpaths.py`](../src/freehand/gitpaths.py) | [`rust/gitpaths-rs`](../rust/gitpaths-rs) | gate passed in the log, switched on | 156 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/gitpaths-rs` |
 | [`src/freehand/journal_text.py`](../src/freehand/journal_text.py) | [`rust/journal-text-rs`](../rust/journal-text-rs) | gate passed in the log, switched on | 128 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/journal-text-rs` |
-| [`src/freehand/limits_policy.py`](../src/freehand/limits_policy.py) | [`rust/limits-policy-rs`](../rust/limits-policy-rs) | recorded, switched on | 1640 | 1640/1640 (not current) | passed (not current) | diff it with `rust-anything diff rust/limits-policy-rs` |
+| [`src/freehand/limits_policy.py`](../src/freehand/limits_policy.py) | [`rust/limits-policy-rs`](../rust/limits-policy-rs) | gate passed, switched on | 1640 | 1640/1640 | passed | measure the speedup with `rust-anything report rust/limits-policy-rs` |
 | [`src/freehand/modelmetadata.py`](../src/freehand/modelmetadata.py) | [`rust/modelmetadata-rs`](../rust/modelmetadata-rs) | gate passed in the log, switched on | 708 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/modelmetadata-rs` |
 | [`src/freehand/runtime/auth_policy.py`](../src/freehand/runtime/auth_policy.py) | [`rust/auth-policy-rs`](../rust/auth-policy-rs) | gate passed in the log, switched on | 1164 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/auth-policy-rs` |
 | [`src/freehand/runtime/bash_format.py`](../src/freehand/runtime/bash_format.py) | [`rust/bash-format-rs`](../rust/bash-format-rs) | gate passed in the log, switched on | 276 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/bash-format-rs` |
 | [`src/freehand/runtime/cache_points.py`](../src/freehand/runtime/cache_points.py) | [`rust/cache-points-rs`](../rust/cache-points-rs) | gate passed in the log, switched on | 829 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/cache-points-rs` |
-| [`src/freehand/runtime/oauth_policy.py`](../src/freehand/runtime/oauth_policy.py) | [`rust/oauth-policy-rs`](../rust/oauth-policy-rs) | recorded, switched on | 378 | 378/378 (not current) | passed (not current) | diff it with `rust-anything diff rust/oauth-policy-rs` |
+| [`src/freehand/runtime/oauth_policy.py`](../src/freehand/runtime/oauth_policy.py) | [`rust/oauth-policy-rs`](../rust/oauth-policy-rs) | gate passed, switched on | 378 | 378/378 | passed | measure the speedup with `rust-anything report rust/oauth-policy-rs` |
 | [`src/freehand/runtime/other_requests.py`](../src/freehand/runtime/other_requests.py) | [`rust/other-requests-rs`](../rust/other-requests-rs) | gate passed in the log, switched on | 1049 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/other-requests-rs` |
 | [`src/freehand/runtime/provider_wire.py`](../src/freehand/runtime/provider_wire.py) | [`rust/provider-wire-rs`](../rust/provider-wire-rs) | gate passed in the log, switched on | 187 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/provider-wire-rs` |
 | [`src/freehand/runtime/responses_request.py`](../src/freehand/runtime/responses_request.py) | [`rust/responses-request-rs`](../rust/responses-request-rs) | gate passed in the log, switched on | 758 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/responses-request-rs` |
 | [`src/freehand/runtime/tool_pairs.py`](../src/freehand/runtime/tool_pairs.py) | [`rust/tool-pairs-rs`](../rust/tool-pairs-rs) | gate passed in the log, switched on | 188 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/tool-pairs-rs` |
+| [`src/freehand/runtime/websocket_policy.py`](../src/freehand/runtime/websocket_policy.py) | [`rust/websocket-policy-rs`](../rust/websocket-policy-rs) | gate passed, switched on | 35 | 35/35 | passed | measure the speedup with `rust-anything report rust/websocket-policy-rs` |
 | [`src/freehand/session_config.py`](../src/freehand/session_config.py) | [`rust/session-config-rs`](../rust/session-config-rs) | gate passed in the log, switched on | 357 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/session-config-rs` |
 | [`src/freehand/session_history.py`](../src/freehand/session_history.py) | [`rust/session-history-rs`](../rust/session-history-rs) | gate passed in the log, switched on | 518 | not run | passed on 2026-12-27 in the log, not checked on this machine | check it on this machine with `rust-anything gate rust/session-history-rs` |
 
@@ -117,14 +118,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/limits_policy.py` in `rust/limits-policy-rs`
 
-- **Status:** recorded, switched on
-- **Next step:** diff it with `rust-anything diff rust/limits-policy-rs`
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/limits-policy-rs`
 - **Source:** [`src/freehand/limits_policy.py`](../src/freehand/limits_policy.py)
 - **Crate:** [`rust/limits-policy-rs`](../rust/limits-policy-rs), Python (`pyo3`): [`src/port.rs`](../rust/limits-policy-rs/src/port.rs), [`cases.jsonl`](../rust/limits-policy-rs/cases.jsonl), [`rust-anything.json`](../rust/limits-policy-rs/rust-anything.json)
 - **Recording:** 1640 cases, 379.8 KB
 - **Original:** unchanged
-- **Last diff:** 1640/1640 cases match, 2026-12-27 (not current)
-- **Last gate:** passed, 1640/1640 cases match, 2026-12-27 (not current)
+- **Last diff:** 1640/1640 cases match, 2026-12-27
+- **Last gate:** passed, 1640/1640 cases match, 2026-12-27
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `windows`, `account_match`
 - **Kept in the original:** -
@@ -197,14 +198,14 @@ In the order `analyze` suggests.
 
 ### `src/freehand/runtime/oauth_policy.py` in `rust/oauth-policy-rs`
 
-- **Status:** recorded, switched on
-- **Next step:** diff it with `rust-anything diff rust/oauth-policy-rs`
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/oauth-policy-rs`
 - **Source:** [`src/freehand/runtime/oauth_policy.py`](../src/freehand/runtime/oauth_policy.py)
 - **Crate:** [`rust/oauth-policy-rs`](../rust/oauth-policy-rs), Python (`pyo3`): [`src/port.rs`](../rust/oauth-policy-rs/src/port.rs), [`cases.jsonl`](../rust/oauth-policy-rs/cases.jsonl), [`rust-anything.json`](../rust/oauth-policy-rs/rust-anything.json)
 - **Recording:** 378 cases, 94.1 KB
 - **Original:** unchanged
-- **Last diff:** 378/378 cases match, 2026-12-27 (not current)
-- **Last gate:** passed, 378/378 cases match, 2026-12-27 (not current)
+- **Last diff:** 378/378 cases match, 2026-12-27
+- **Last gate:** passed, 378/378 cases match, 2026-12-27
 - **Speed:** not measured (`rust-anything report` measures it)
 - **In Rust:** `registration_client`
 - **Kept in the original:** -
@@ -274,6 +275,22 @@ In the order `analyze` suggests.
 - **Kept in the original:** -
 - **Switched on:** yes
 - **Last change:** 2026-12-27: switched on, 188/188 cases match
+
+### `src/freehand/runtime/websocket_policy.py` in `rust/websocket-policy-rs`
+
+- **Status:** gate passed, switched on
+- **Next step:** measure the speedup with `rust-anything report rust/websocket-policy-rs`
+- **Source:** [`src/freehand/runtime/websocket_policy.py`](../src/freehand/runtime/websocket_policy.py)
+- **Crate:** [`rust/websocket-policy-rs`](../rust/websocket-policy-rs), Python (`pyo3`): [`src/port.rs`](../rust/websocket-policy-rs/src/port.rs), [`cases.jsonl`](../rust/websocket-policy-rs/cases.jsonl), [`rust-anything.json`](../rust/websocket-policy-rs/rust-anything.json)
+- **Recording:** 35 cases, 3.1 KB
+- **Original:** unchanged
+- **Last diff:** 35/35 cases match, 2026-12-27
+- **Last gate:** passed, 35/35 cases match, 2026-12-27
+- **Speed:** not measured (`rust-anything report` measures it)
+- **In Rust:** `upgrade_action`
+- **Kept in the original:** -
+- **Switched on:** yes
+- **Last change:** 2026-12-27: switched on, 35/35 cases match
 
 ### `src/freehand/session_config.py` in `rust/session-config-rs`
 

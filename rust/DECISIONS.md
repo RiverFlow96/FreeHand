@@ -13,3 +13,8 @@ Consequences: No production cutover before differential and integration gates. N
 ## ADR-003: Compatibility baseline
 Status: proposed implementation contract
 Decision: Preserve user configuration, session journals, auth behavior, CLI, HTTP/SSE, local Git graph, split panes, quotas, previews, and UI. Use normalized semantic comparisons only when deterministic evidence warrants it.
+
+## ADR-004: WebSocket transport recovery boundary
+Status: accepted native transport design
+Decision: Share verified HTTPS origin/TLS and parser for the optional WebSocket upgrade, using tokio-tungstenite only for RFC6455 framing. Retry/fallback before response.create only; after sending, report ambiguity rather than replaying a model/tool turn. Never rotate accounts or automatically retry a plan limit. Preserve same-account affinity, bounded telemetry and cancellation.
+Consequences: Mid-turn steering, proxy support and session-level retry/Workbench wiring are separate compatibility requirements, not claimed by the single-response transport test.
