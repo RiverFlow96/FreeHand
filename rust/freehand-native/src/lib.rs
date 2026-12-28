@@ -46,6 +46,7 @@ mod settings;
 pub mod steering;
 pub mod transport;
 pub mod websocket;
+mod workspace_fixture;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SESSION: &str = "native-fixture";
 const TICKET_TTL: Duration = Duration::from_secs(1800);
@@ -155,6 +156,7 @@ struct Fixture {
     provider_port: Option<u16>,
     agent_mode: bool,
     process_workspace: Option<process_fixture::Workspace>,
+    workspace_mode: bool,
     provider_gate: tokio::sync::Mutex<()>,
     quota: Option<Arc<quota::QuotaService>>,
     ws: Option<Arc<WsFixture>>,
@@ -655,6 +657,30 @@ pub async fn start_lab_process(path: std::path::PathBuf, port: u16) -> io::Resul
     })
     .await
 }
+pub async fn start_lab_workspace(path: std::path::PathBuf, port: u16) -> io::Result<NativeServer> {
+    if port == 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid fixture port",
+        ));
+    }
+    let (lab, workspace) = tokio::task::spawn_blocking(move || {
+        let lab = lab::Lab::open_workspace(&path)?;
+        let workspace = process_fixture::Workspace::in_lab(&path)?;
+        Ok::<_, io::Error>((lab, workspace))
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        provider_port: Some(port),
+        agent_mode: true,
+        process_workspace: Some(workspace),
+        workspace_mode: true,
+        ..Default::default()
+    })
+    .await
+}
 pub async fn start_lab_quota(
     path: std::path::PathBuf,
     auth_path: std::path::PathBuf,
@@ -813,6 +839,7 @@ struct StartOptions {
     provider_port: Option<u16>,
     agent_mode: bool,
     process_workspace: Option<process_fixture::Workspace>,
+    workspace_mode: bool,
     quota: Option<Arc<quota::QuotaService>>,
     ws: Option<Arc<WsFixture>>,
     git: Option<Arc<gitgraph::WorkspaceGit>>,
@@ -824,6 +851,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         provider_port,
         agent_mode,
         process_workspace,
+        workspace_mode,
         quota,
         ws,
         git,
@@ -846,6 +874,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         provider_port,
         agent_mode,
         process_workspace,
+        workspace_mode,
         provider_gate: Default::default(),
         quota,
         ws,
@@ -885,6 +914,7 @@ mod tests {
             provider_port: None,
             agent_mode: false,
             process_workspace: None,
+            workspace_mode: false,
             provider_gate: Default::default(),
             quota: None,
             ws: None,

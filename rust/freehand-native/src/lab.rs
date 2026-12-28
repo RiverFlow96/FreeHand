@@ -57,7 +57,7 @@ fn dir_sync(d: &Dir) -> io::Result<()> {
     }
     Ok(())
 }
-fn private_dir(d: &Dir, name: &str) -> io::Result<()> {
+pub(crate) fn private_dir(d: &Dir, name: &str) -> io::Result<()> {
     let mut builder = DirBuilder::new();
     #[cfg(unix)]
     {
@@ -91,7 +91,7 @@ fn json_bytes(v: &Value) -> io::Result<Vec<u8>> {
     raw.push(b'\n');
     Ok(raw)
 }
-fn write_json(d: &Dir, name: &str, v: &Value) -> io::Result<()> {
+pub(crate) fn write_json(d: &Dir, name: &str, v: &Value) -> io::Result<()> {
     atomic(d, name, &json_bytes(v)?)
 }
 fn read(d: &Dir, name: &str) -> io::Result<Vec<u8>> {
@@ -112,7 +112,7 @@ fn read(d: &Dir, name: &str) -> io::Result<Vec<u8>> {
     }
     Ok(bytes)
 }
-fn fetch(d: &Dir, name: &str) -> io::Result<Value> {
+pub(crate) fn fetch(d: &Dir, name: &str) -> io::Result<Value> {
     serde_json::from_slice(&read(d, name)?).map_err(io::Error::other)
 }
 // Explicit unlock on drop prevents a just-forked unrelated child from
@@ -858,6 +858,65 @@ impl Lab {
             projects: None,
             project_git: HashMap::new(),
         })
+    }
+    pub(crate) fn open_workspace(path: &Path) -> io::Result<Self> {
+        // Only a new/empty lab or the explicitly marked dedicated workspace lab.
+        if path.exists() || path.symlink_metadata().is_ok() {
+            if !path.symlink_metadata()?.is_dir() {
+                return Err(invalid("workspace lab is not a real directory"));
+            }
+            let root = Dir::open_ambient_dir(path, ambient_authority())?;
+            if root.entries()?.next().is_some()
+                && read(&root, crate::workspace_fixture::MARKER)? != b"synthetic workspace only\n"
+            {
+                return Err(invalid("choose a dedicated workspace fixture lab"));
+            }
+        }
+        let lab = Self::open(path)?;
+        match read(&lab.root, crate::workspace_fixture::MARKER) {
+            Ok(v) if v == b"synthetic workspace only\n" => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                if lab.sessions.entries()?.next().is_some() {
+                    return Err(invalid("workspace lab already contains sessions"));
+                }
+                atomic(
+                    &lab.root,
+                    crate::workspace_fixture::MARKER,
+                    b"synthetic workspace only\n",
+                )?;
+            }
+            _ => return Err(invalid("invalid workspace fixture marker")),
+        }
+        Ok(lab)
+    }
+    pub(crate) fn begin_workspace_agent(
+        &mut self,
+        id: &str,
+        message: &str,
+    ) -> io::Result<(
+        Value,
+        watch::Receiver<bool>,
+        crate::workspace_fixture::Workspace,
+    )> {
+        if self.active.contains_key(id) {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "Agent already active",
+            ));
+        }
+        if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_AGENT_TEXT {
+            return Err(invalid("invalid session or message"));
+        }
+        if read(&self.root, crate::workspace_fixture::MARKER)? != b"synthetic workspace only\n" {
+            return Err(invalid("workspace fixture is not approved"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("session ID mismatch"));
+        }
+        let ws = crate::workspace_fixture::Workspace::session(&d)?;
+        let (seed, rx) = self.begin_agent(id, message)?;
+        Ok((seed, rx, ws))
     }
     pub fn snapshot(&self) -> io::Result<Sessions> {
         Sessions::from_dir(self.sessions.try_clone()?)
@@ -3093,6 +3152,80 @@ mod tests {
                 0o600
             );
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn workspace_write_without_result_is_not_replayed_after_restart() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("lab");
+        let mut lab = Lab::open_workspace(&root).unwrap();
+        let id = lab.create().unwrap();
+        let (_, _, ws) = lab.begin_workspace_agent(&id, "write and stop").unwrap();
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let (_, mut items, _) = read_agent_state(&d).unwrap();
+        let args = json!({"operation":"create","name":"note.txt","text":"once"});
+        let args2 = json!({"operation":"create","name":"never.txt","text":"never"});
+        items.extend([
+          json!({"type":"function_call","call_id":"a","name":"fixture_workspace","arguments":args.to_string()}),
+          json!({"type":"function_call","call_id":"b","name":"fixture_workspace","arguments":args2.to_string()}),
+        ]);
+        lab.checkpoint_agent(
+            &id,
+            crate::agent_fixture::Checkpoint {
+                phase: "round",
+                items: &items,
+                usage: &[],
+                rounds: 1,
+                tools: 0,
+                record: None,
+            },
+        )
+        .unwrap();
+        let call = json!({"kind":"tool_call","tool":"fixture_workspace","call_id":"a","args":args.to_string(),"fixture":true});
+        lab.checkpoint_agent(
+            &id,
+            crate::agent_fixture::Checkpoint {
+                phase: "tool_start",
+                items: &items,
+                usage: &[],
+                rounds: 1,
+                tools: 0,
+                record: Some(&call),
+            },
+        )
+        .unwrap();
+        ws.tool(&args).unwrap();
+        // Crash after atomic publication but before tool_end.
+        drop(ws);
+        drop(d);
+        drop(lab);
+        let lab = Lab::open_workspace(&root).unwrap();
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let ws = crate::workspace_fixture::Workspace::session(&d).unwrap();
+        assert_eq!(
+            ws.tool(&json!({"operation":"read","name":"note.txt"}))
+                .unwrap()["text"],
+            "once"
+        );
+        assert!(
+            ws.tool(&json!({"operation":"read","name":"never.txt"}))
+                .is_err()
+        );
+        let page = lab.history(&id, "", "").unwrap();
+        let tools: Vec<_> = page["history"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["type"] == "tool")
+            .collect();
+        assert_eq!(tools.len(), 2);
+        assert_eq!(tools[0]["status"], "unknown outcome");
+        assert_eq!(tools[1]["status"], "not run");
+        let seq = lab.seq(&id).unwrap();
+        drop(d);
+        drop(lab);
+        assert_eq!(Lab::open_workspace(&root).unwrap().seq(&id).unwrap(), seq);
     }
 
     #[test]
