@@ -12,7 +12,7 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Git graph record parsing | Done, switched on in lab | 423 exact + 190 held-out; gate passed; all 14 condition outcomes |
 | Git graph query validation and snapshot fingerprint | Done, switched on in lab | 542 exact + 298 held-out; gate passed; all 10 conditions |
 | Git graph bounded read-only subprocess adapter | Done, switched on in lab | Independent Rust tests + original-vs-native comparisons; no automated arbitrary-process gate |
-| Git graph orchestration (refs/tag resolution/shallow boundary) | Open | Graph still coordinates in Python, native read/parse/state helpers are connected |
+| Git graph orchestration (refs/tag resolution/shallow boundary) | Native Workbench read-only mode verified | Explicit ordinary .git directory capability; native records/state/process helpers and Python parity, 13 HTTP contracts; linked worktrees and Git writes pending |
 | Settings: reasoning effort and saved model IDs | Done, switched on in lab | 357 exact + 173 held-out; gate passed |
 | Settings: profile copying/shape validation | Open | Pure reference functions extracted; kept in Python (size gate on combined unit did not pass) |
 | Atomic settings/session-configuration JSON byte writer | Done, switched on in lab | Independent Rust and integration tests; exact JSON bytes, atomic replace, concurrent writers |
