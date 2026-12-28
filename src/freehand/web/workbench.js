@@ -1363,7 +1363,94 @@
     // rows that open in place (model from a list, effort from three steps, the key pasted where it is missing),
     // and adding one as two steps: pick a service, then sign in or paste its key. Everything else about a
     // connection (protocol, endpoint, gateway, limits) is under its Advanced settings, the full editor.
+    // Native preview connections are metadata-only profiles. Do not expose any
+    // sign-in, API-key, gateway or network-discovery inputs in this mode.
+    async nativeModels(body, sid) {
+      const data = await request("connections", {}, sid);
+      if (!active(body)) return;
+      const refresh = async () => {
+        await loadOverview();
+        view.models = null;
+        if (!view.session) drawModel();
+        if (active(body)) await panels.nativeModels(body, sid);
+      };
+      const providerOptions = [["openai-responses", "OpenAI / ChatGPT (test)"], ["openai-chat", "Compatible (test)"], ["anthropic", "Anthropic (test)"]];
+      const effortOptions = ["none", "low", "medium", "high", "xhigh", "max"].map(e => [e, e]);
+      const editor = (p) => {
+        const config = p?.config || {provider: "openai-responses", model: "gpt-6-astra", reasoning_effort: "high"};
+        const name = textBox(p?.name || "", "text", "Account label (test)");
+        const provider = select(providerOptions, config.provider);
+        const model = textBox(config.model || "", "text", "Model ID");
+        const effort = select(effortOptions, config.reasoning_effort || "high");
+        const account = select([["","Unbound (test)"], ...(data.test_accounts || []).map(a=>[a.id,a.label])],p?.test_account || "");
+        account.setAttribute("aria-label","Synthetic account");
+        name.setAttribute("aria-label", "Test connection name");
+        provider.setAttribute("aria-label", "Test provider");
+        model.setAttribute("aria-label", "Preview model");
+        effort.setAttribute("aria-label", "Preview reasoning effort");
+        const save = button(p ? "Save profile" : "Add test connection", async () => {
+          await post("connection", { ...(p ? {id:p.id} : {}), name:name.value,
+            config:{provider:provider.value, model:model.value.trim() || null, reasoning_effort:effort.value}, test_account:account.value || null }, sid);
+          await refresh();
+        }, "ink");
+        const rows = [
+          card("Profile name", "A label only, not a sign-in or email address.", name),
+          card("Provider metadata", "Protocol label only; no network requests.", provider),
+          card("Model ID", "Bundled catalog or your own test label.", model),
+          card("Reasoning effort", "Adjusted to the bundled model's published levels.", effort),
+          card("Synthetic account", "No subscription or credentials are linked.", account),
+        ];
+        if (p) {
+          const list = field("Saved model IDs (one per line)", (p.models || []).join("\n"), "textarea");
+          rows.push(list.wrap, actions("Empty = bundled offline catalog", button("Save model list", async () => {
+            await post("connection", { operation:"models", id:p.id, models:list.input.value.split(/\r?\n/) }, sid);
+            await refresh();
+          })));
+          const catalog = button("Browse bundled model list", async () => {
+            const result = await post("connection-models", {id:p.id}, sid);
+            // The normal picker also reads this exact catalog via /api/models.
+            const found = result;
+            if (!active(body)) return;
+            const picker = select(found.models.map(n => [n,n]), config.model, v => {model.value = v;});
+            picker.setAttribute("aria-label","Bundled model list");
+            rows[2].querySelector('select[aria-label="Bundled model list"]')?.remove();
+            rows[2].append(picker);
+          });
+          rows.push(actions("", catalog));
+        }
+        rows.push(actions("", save, ...(p && p.id !== data.active ? [
+          button("Make default", async () => {await post("connection", {operation:"activate",id:p.id}, sid);await refresh();}),
+          button("Remove profile", async () => {
+            if (!await danger("Remove test profile?", "Existing conversations keep their saved selection.", "Remove")) return;
+            await post("connection", {operation:"delete",id:p.id,confirm:true}, sid);await refresh();
+          }, "danger")
+        ] : [])));
+        return rows;
+      };
+      const newAccount = textBox("", "text", "Synthetic account label");
+      newAccount.setAttribute("aria-label", "New synthetic account label");
+      body.replaceChildren(text("TEST · Offline connection metadata only. No real account, sign-in, API key, subscription or model call is used.", "lede warn"),
+        heading("Synthetic accounts"),
+        ...(data.test_accounts || []).map(a => {
+          const label = textBox(a.label);
+          label.setAttribute("aria-label", "Test account label");
+          const attached = data.items.some(p=>p.test_account === a.id);
+          return card(a.label, attached ? "Referenced by a test profile" : "Not linked",
+            label, button("Rename", async()=>{await post("test-accounts",{operation:"save",id:a.id,label:label.value},sid);await refresh();}),
+            ...(!attached ? [button("Remove", async()=>{if(await danger("Remove test account?","Saved conversations keep their metadata.","Remove")){await post("test-accounts",{operation:"delete",id:a.id,confirm:true},sid);await refresh();}},"danger")] : []));
+        }),
+        card("New synthetic account", "A label only; never enter credentials.", newAccount,
+          button("Add test account", async()=>{await post("test-accounts",{operation:"save",label:newAccount.value},sid);await refresh();},"ink")),
+        heading("Connection profiles"),
+        ...data.items.map(p => {
+          const section = el("div","settings-block");
+          const details = disclosure(p.name + (p.id === data.active ? " · Default" : ""), ...editor(p));
+          if (p.id === data.active) details.open = true;
+          section.append(details); return section;
+        }), heading("Add a test connection"), ...editor(null));
+    },
     async models(body, sid, options = {}) {
+      if (view.overview?.native_projects || options.nativeOffline) return panels.nativeModels(body, sid);
       if (modelsView.advanced === "active") {
         modelsView.advanced = (await request("connections")).active;
         if (!active(body)) return;
@@ -1382,6 +1469,7 @@
       }
       let data = await request("connections");
       if (!active(body)) return;
+      if (data.native_offline) return panels.nativeModels(body, sid);
       body.classList.add("models-simple");
       const ordered = [...data.presets.filter((p) => p.id === "chatgpt"),
         ...data.presets.filter((p) => !["chatgpt", "custom", "ollama", "lmstudio"].includes(p.id)),
