@@ -6568,6 +6568,9 @@ async function openSettings(tab = null, adding = null) {
   if (tab === "connections") { tab = "account"; adding = "advanced"; }
   tab = { health: "about" }[tab] || tab || (view.overview && !view.overview.ready ? "account" : "defaults");
   if (!SETTINGS_HEADS[tab]) tab = "defaults";
+  const nativeTabs = new Set(["defaults","appearance","shortcuts","account","trash","about"]);
+  let nativeOffline = view.overview?.native_projects === true;
+  if (nativeOffline && !nativeTabs.has(tab)) tab = "defaults";
   let data = null, loadError = null;
   const settingsUrl = withCwd("/api/settings"), settingsLocation = locationBody();
   let poll = 0;
@@ -6630,7 +6633,7 @@ async function openSettings(tab = null, adding = null) {
       account() {
         const modelSettings = el("div", "settings-more model-settings");
         pane.append(modelSettings);
-        window.freehandWorkbench?.render("models", modelSettings, {connectionId: modelConnection,
+        window.freehandWorkbench?.render("models", modelSettings, {connectionId: modelConnection, nativeOffline,
           selected: (id) => { modelConnection = id; }, saved: async () => {
           if (!alive()) return;
           data = await api(settingsUrl);
@@ -6863,6 +6866,7 @@ async function openSettings(tab = null, adding = null) {
           + "start of every conversation.", copyPath));
       },
       about() {
+        if (nativeOffline) { pane.append(card(`Freehand Rust preview ${data.version}`, "TEST · Native offline projects and conversation metadata. No model calls, credentials, or changes to the stable app.")); return; }
         const hero = el("div", "about-hero");
         const mark = el("img");
         mark.src = "favicon.svg";
@@ -6913,13 +6917,14 @@ async function openSettings(tab = null, adding = null) {
       // a page of the workbench's with this one's own part: the person's skills above the rest, the service's
       // health below what this is
       const extra = { skills: "skills", about: "health" }[tab];
-      if (extra && window.freehandWorkbench) {
+      if (extra && !nativeOffline && window.freehandWorkbench) {
         const more = el("div", "settings-more");
         if (tab === "skills") pane.prepend(more); else pane.append(more);
         window.freehandWorkbench.render(extra, more);
       }
     };
     for (const [id, label] of TABS) {
+      if (nativeOffline && !nativeTabs.has(id)) continue;
       if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
       const button = el("button", "", label);
       button.type = "button";
@@ -6942,6 +6947,12 @@ async function openSettings(tab = null, adding = null) {
         const next = await api(settingsUrl);
         if (!alive()) return;
         data = next;
+        if (next.native_offline && !nativeOffline) {
+          nativeOffline = true;
+          nav.querySelectorAll("button[data-tab]").forEach(b => {if (!nativeTabs.has(b.dataset.tab)) b.remove();});
+          Array.from(select.options).forEach(o => {if (!nativeTabs.has(o.value)) o.remove();});
+          if (!nativeTabs.has(tab)) tab = "defaults";
+        }
         draw();
       } catch (error) {
         if (!alive()) return;

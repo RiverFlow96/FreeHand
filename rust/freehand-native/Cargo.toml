@@ -24,6 +24,8 @@ cap-fs-ext = "4"
 tempfile = "3"
 
 session-history-rs = { path = "../session-history-rs" }
+session-config-rs = { path = "../session-config-rs" }
+modelmetadata-rs = { path = "../modelmetadata-rs" }
 journal-text-rs = { path = "../journal-text-rs" }
 provider-wire-rs = { path = "../provider-wire-rs" }
 tool-pairs-rs = { path = "../tool-pairs-rs" }

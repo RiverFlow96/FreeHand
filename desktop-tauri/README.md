@@ -145,3 +145,14 @@ the marked lab at the original FreeHand data or any project directory.
 No real provider, inference, project edits or permanent deletion. The
 actual native entry point was tested from Tauri; graphical Wayland
 interaction still requires a local test.
+
+With the same persistent `--projects` command, open Settings → Models to add
+synthetic accounts and connection profiles, select a default model and
+reasoning effort, and switch models in the conversation composer. The model
+list comes from the bundled offline catalog, not a provider discovery call.
+Profiles can reference test accounts and you may save model IDs without
+connecting a real subscription. General and Appearance preferences also
+persist. Existing conversations retain their snapshots across restart and
+profile editing/removal. There are no password/API-key or sign-in forms in the
+native offline Models page. Real model calls, actual account login and quota
+are not enabled in this mode.

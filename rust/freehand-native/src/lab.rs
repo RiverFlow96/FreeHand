@@ -115,7 +115,15 @@ fn read(d: &Dir, name: &str) -> io::Result<Vec<u8>> {
 fn fetch(d: &Dir, name: &str) -> io::Result<Value> {
     serde_json::from_slice(&read(d, name)?).map_err(io::Error::other)
 }
-fn lock(d: &Dir, name: &str) -> io::Result<File> {
+// Explicit unlock on drop prevents a just-forked unrelated child from
+// momentarily keeping an inherited open-file-description lock until exec.
+struct OwnedLock(File);
+impl Drop for OwnedLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+fn lock(d: &Dir, name: &str) -> io::Result<OwnedLock> {
     let mut opts = private_options();
     opts.read(true).write(true).create(true);
     let file = d.open_with(name, &opts)?.into_std();
@@ -123,7 +131,7 @@ fn lock(d: &Dir, name: &str) -> io::Result<File> {
         return Err(invalid("not a regular lock file"));
     }
     match file.try_lock() {
-        Ok(()) => Ok(file),
+        Ok(()) => Ok(OwnedLock(file)),
         Err(std::fs::TryLockError::WouldBlock) => Err(io::Error::new(
             io::ErrorKind::WouldBlock,
             "Another process is using this lab/session",
@@ -131,7 +139,7 @@ fn lock(d: &Dir, name: &str) -> io::Result<File> {
         Err(std::fs::TryLockError::Error(e)) => Err(e),
     }
 }
-fn session_lock(d: &Dir) -> io::Result<File> {
+fn session_lock(d: &Dir) -> io::Result<OwnedLock> {
     let s = d.open_dir_nofollow(".state")?;
     lock(&s, "session.lock")
 }
@@ -644,7 +652,7 @@ impl Events {
     }
 }
 struct ActiveAgent {
-    _guard: File,
+    _guard: OwnedLock,
     cancel: watch::Sender<bool>,
     base: String,
     message: String,
@@ -654,7 +662,7 @@ struct ActiveAgent {
 pub struct Lab {
     root: Dir,
     sessions: Dir,
-    _owner: File,
+    _owner: OwnedLock,
     streams: HashMap<String, Events>,
     active: HashMap<String, ActiveAgent>,
     problems: HashMap<String, String>,
@@ -816,6 +824,7 @@ impl Lab {
         self.projects = Some(approved);
         // Validate the existing store, never overwrite an invalid file.
         self.project_settings()?;
+        self.native_settings()?;
         Ok(())
     }
     pub fn project_mode(&self) -> bool {
@@ -1211,6 +1220,178 @@ impl Lab {
         }
         Ok(())
     }
+    fn native_settings(&self) -> io::Result<Value> {
+        self.approved_projects()?;
+        let value = match fetch(&self.root, "native-settings.json") {
+            Ok(v) => v,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => crate::settings::new_store(),
+            Err(e) => return Err(e),
+        };
+        crate::settings::validate_store(&value)?;
+        Ok(value)
+    }
+    pub fn settings_view(&self) -> io::Result<Value> {
+        crate::settings::public_settings(&self.native_settings()?)
+    }
+    pub fn settings_set(&self, data: &Value) -> io::Result<Value> {
+        if data.as_object().is_none_or(|o| {
+            o.keys()
+                .any(|k| !["key", "value", "cwd", "project"].contains(&k.as_str()))
+        }) || data.get("value").is_none()
+        {
+            return Err(invalid("Invalid settings request"));
+        }
+        let key = data["key"]
+            .as_str()
+            .ok_or_else(|| invalid("Setting key required"))?;
+        let mut s = self.native_settings()?;
+        crate::settings::set_general(&mut s, key, &data["value"])?;
+        write_json(&self.root, "native-settings.json", &s)?;
+        crate::settings::public_settings(&s)
+    }
+    pub fn connections_view(&self) -> io::Result<Value> {
+        Ok(crate::settings::connections(&self.native_settings()?))
+    }
+    pub fn connections_set(&self, data: &Value) -> io::Result<Value> {
+        let mut s = self.native_settings()?;
+        let result = crate::settings::mutate(&mut s, data)?;
+        write_json(&self.root, "native-settings.json", &s)?;
+        Ok(result)
+    }
+    pub fn test_accounts_set(&self, data: &Value) -> io::Result<Value> {
+        let mut s = self.native_settings()?;
+        let result = crate::settings::mutate_account(&mut s, data)?;
+        write_json(&self.root, "native-settings.json", &s)?;
+        Ok(result)
+    }
+    pub fn offered_models(&self, connection: Option<&str>, sid: Option<&str>) -> io::Result<Value> {
+        let p = if let Some(sid) = sid {
+            if !valid_id(sid) || connection.is_some() {
+                return Err(invalid("Invalid session model scope"));
+            }
+            self.selection(sid)?.0
+        } else {
+            crate::settings::profile(&self.native_settings()?, connection)?
+        };
+        crate::settings::models(&p)
+    }
+    fn selection(&self, id: &str) -> io::Result<(Value, Value)> {
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let cfg = fetch(&d, "config.json")?;
+        // Older stage-27 sessions were explicitly offline; use the fixed initial
+        // profile, not a later global default, until the person changes them.
+        let p = cfg
+            .get("native_selection")
+            .cloned()
+            .unwrap_or_else(crate::settings::default_profile);
+        crate::settings::validate_profile(&p)?;
+        let prefs = cfg
+            .get("native_preferences")
+            .cloned()
+            .unwrap_or(json!({"progress_updates":true,"next_question":false}));
+        if prefs.as_object().is_none_or(|o| {
+            o.len() != 2
+                || !["progress_updates", "next_question"]
+                    .iter()
+                    .all(|k| o.get(*k).is_some_and(Value::is_boolean))
+        }) {
+            return Err(invalid("Invalid session preferences"));
+        }
+        Ok((p, prefs))
+    }
+    fn decorate_selection(&self, id: &str, state: &mut Value) -> io::Result<()> {
+        if self.projects.is_some() {
+            let (profile, prefs) = self.selection(id)?;
+            crate::settings::decorate(state, &profile, &prefs)?;
+        }
+        Ok(())
+    }
+    pub fn session_config(&mut self, id: &str, data: &Value) -> io::Result<Value> {
+        self.approved_projects()?;
+        if !valid_id(id)
+            || data.as_object().is_none_or(|o| {
+                o.keys()
+                    .any(|k| !["key", "value", "connection"].contains(&k.as_str()))
+            })
+        {
+            return Err(invalid("Invalid session config"));
+        }
+        if self.active.contains_key(id) {
+            return Err(io::Error::new(io::ErrorKind::WouldBlock, "Session is busy"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let _guard = session_lock(&d)?;
+        recover(&d)?;
+        recover_agent_turn(&d)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("Session ID mismatch"));
+        }
+        let key = data["key"]
+            .as_str()
+            .ok_or_else(|| invalid("Setting key required"))?;
+        let (mut profile, mut prefs) = self.selection(id)?;
+        if let Some(connection) = data.get("connection") {
+            if key != "model" {
+                return Err(invalid("Switch connection by selecting a model"));
+            }
+            profile = crate::settings::profile(
+                &self.native_settings()?,
+                Some(
+                    connection
+                        .as_str()
+                        .ok_or_else(|| invalid("Invalid connection ID"))?,
+                ),
+            )?;
+        }
+        match key {
+            "model" | "reasoning_effort" => {
+                crate::settings::set_selection(&mut profile, key, &data["value"])?
+            }
+            "progress_updates" | "next_question" => {
+                if !data["value"].is_boolean() {
+                    return Err(invalid("Session preference must be boolean"));
+                }
+                prefs[key] = data["value"].clone();
+            }
+            _ => {
+                return Err(invalid(
+                    "Setting is not enabled in the offline native preview",
+                ));
+            }
+        }
+        let mut cfg = fetch(&d, "config.json")?;
+        cfg["native_selection"] = profile;
+        cfg["native_preferences"] = prefs;
+        // The underlying engine stays fixed offline-fixture. Store only preview metadata.
+        let previous = self.seq(id)?;
+        let state_dir = d.open_dir_nofollow(".state")?;
+        let mut meta = fetch(&state_dir, "meta.json")?;
+        meta["native_event_seq"] = json!(
+            previous
+                .checked_add(1)
+                .ok_or_else(|| invalid("Event sequence overflow"))?
+        );
+        if let Err(e) = write_json(&state_dir, "meta.json", &meta) {
+            self.streams.remove(id);
+            return Err(e);
+        }
+        if let Err(e) = write_json(&d, "config.json", &cfg) {
+            self.streams.remove(id);
+            return Err(e);
+        }
+        let state = match self.history(id, "recent", "") {
+            Ok(page) => page["state"].clone(),
+            Err(e) => {
+                self.streams.remove(id);
+                return Err(e);
+            }
+        };
+        self.streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(previous))
+            .emit(json!({"type":"flags","state":state}));
+        Ok(json!({"state":state}))
+    }
     fn offline_service(&self) -> &str {
         if self.projects.is_some() {
             "Native projects · offline (no AI provider)"
@@ -1286,6 +1467,11 @@ impl Lab {
             let mut cfg = json!({"provider":"offline-fixture","model":"offline-fixture","project_instructions":false});
             if let Some(a) = &account {
                 cfg["chatgpt_account"] = json!(a);
+            }
+            if self.projects.is_some() {
+                let settings = self.native_settings()?;
+                cfg["native_selection"] = crate::settings::profile(&settings, None)?;
+                cfg["native_preferences"] = crate::settings::session_preferences(&settings);
             }
             write_json(&d, "config.json", &cfg)?;
             atomic(
@@ -2167,6 +2353,7 @@ impl Lab {
                     .and_then(|q| q.default_subject())
             }));
         }
+        self.decorate_selection(id, &mut public_state)?;
         let previous = self.seq(id)?;
         let state = d.open_dir_nofollow(".state")?;
         write_json(&state, PENDING, &pending)?; // durable redo before touching any turn data
@@ -2221,6 +2408,7 @@ impl Lab {
                 let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
                 decorate_ws_state(&mut state, &meta, self.active.contains_key(id))?;
             }
+            self.decorate_selection(id, &mut state)?;
             page["state"] = state;
             page["seq"] = json!(self.seq(id)?);
             page["said"] = json!("");
@@ -2265,6 +2453,29 @@ impl Lab {
         } else {
             json!(["steer"])
         };
+        if self.projects.is_some() {
+            let settings = self.native_settings()?;
+            let p = crate::settings::profile(&settings, None)?;
+            crate::settings::decorate(
+                &mut v,
+                &p,
+                &crate::settings::session_preferences(&settings),
+            )?;
+            v["theme"] = json!(settings["values"]["web_theme"].as_str().unwrap_or("dark"));
+            v["show_thinking"] = json!(
+                settings["values"]["show_thinking"]
+                    .as_str()
+                    .unwrap_or("full")
+            );
+            v["connection_names"] = json!(
+                settings["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|p| (p["id"].as_str().unwrap(), p["name"].clone()))
+                    .collect::<std::collections::BTreeMap<_, _>>()
+            );
+        }
         mark_active(&mut v, &self.active);
         Ok(v)
     }
