@@ -75,6 +75,9 @@ impl<'a> ResponsesConnection<'a> {
             ws_off: false,
         })
     }
+    pub fn use_http_only(&mut self) {
+        self.ws_off = true;
+    }
     async fn upgrade(
         &self,
         body: &Value,
@@ -325,7 +328,7 @@ impl<'a> ResponsesConnection<'a> {
                 }
             }
         }
-        let response = self
+        let mut result = self
             .transport
             .call(
                 self.credential,
@@ -338,7 +341,8 @@ impl<'a> ResponsesConnection<'a> {
                 cancel,
             )
             .await?;
-        let mut result = json!({"response":response,"transport":"http","fallback":fallback});
+        result["transport"] = json!("http");
+        result["fallback"] = json!(fallback);
         if let Some(c) = &mut control {
             c.inbox.finish(false, c.persist)?;
             result["steering"] = c.inbox.snapshot();

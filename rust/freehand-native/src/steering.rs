@@ -51,7 +51,8 @@ struct Entry {
 pub struct SteeringInbox {
     entries: Vec<Entry>,
 }
-pub type Persist<'a> = &'a mut (dyn FnMut(&Value) -> Result<()> + Send);
+pub type PersistFn<'a> = dyn FnMut(&Value) -> Result<()> + Send + 'a;
+pub type Persist<'a> = &'a mut PersistFn<'a>;
 
 fn bad() -> Failure {
     Failure::new("Protocol", "invalid steering inbox")

@@ -194,6 +194,10 @@ fn apply(d: &Dir, pending: &Value) -> io::Result<()> {
     write_json(d, "messages.json", &pending["messages"])?;
     atomic(d, "transcript.json", &transcript)?;
     atomic(&state, "transcript.last_good.json", &transcript)?;
+    if let Some(steering) = pending.get("steering") {
+        crate::steering::SteeringInbox::restore(steering).map_err(io::Error::other)?;
+        write_json(&state, "native-steering.json", steering)?;
+    }
     write_json(&state, "meta.json", &pending["meta"])?;
     Ok(())
 }
@@ -644,6 +648,8 @@ struct ActiveAgent {
     cancel: watch::Sender<bool>,
     base: String,
     message: String,
+    ws_sender: Option<tokio::sync::mpsc::Sender<crate::steering::SteerInput>>,
+    take_id: Option<String>,
 }
 pub struct Lab {
     root: Dir,
@@ -653,6 +659,38 @@ pub struct Lab {
     active: HashMap<String, ActiveAgent>,
     problems: HashMap<String, String>,
     quota_fixture: Option<Arc<crate::quota::QuotaService>>,
+    ws_enabled: bool,
+}
+fn ingress(meta: &Value) -> io::Result<Vec<Value>> {
+    match meta.get("native_ws_ingress") {
+        None => Ok(Vec::new()),
+        Some(v) => v
+            .as_array()
+            .cloned()
+            .ok_or_else(|| invalid("invalid steering ingress")),
+    }
+}
+fn decorate_ws_state(state: &mut Value, meta: &Value, active: bool) -> io::Result<()> {
+    let entries = ingress(meta)?;
+    state["steer"] = json!(active && meta["native_ws_off"] != true);
+    state["queued"] = json!(
+        entries
+            .iter()
+            .map(|e| e["text"].clone())
+            .collect::<Vec<_>>()
+    );
+    state["queued_messages"] = json!(entries);
+    state["service"] = json!("TEST · Native TLS agent fixture");
+    Ok(())
+}
+pub type WsStart = (
+    Value,
+    watch::Receiver<bool>,
+    tokio::sync::mpsc::Receiver<crate::steering::SteerInput>,
+);
+pub enum WsSubmit {
+    Started(WsStart),
+    Queued(String),
 }
 impl Lab {
     pub fn open(path: &Path) -> io::Result<Self> {
@@ -716,6 +754,7 @@ impl Lab {
             active: HashMap::new(),
             problems: HashMap::new(),
             quota_fixture: None,
+            ws_enabled: false,
         })
     }
     pub fn snapshot(&self) -> io::Result<Sessions> {
@@ -724,8 +763,13 @@ impl Lab {
     pub fn enable_quota_fixture(&mut self, service: Arc<crate::quota::QuotaService>) {
         self.quota_fixture = Some(service);
     }
+    pub fn enable_ws_fixture(&mut self) {
+        self.ws_enabled = true;
+    }
     fn offline_service(&self) -> &str {
-        if self.quota_fixture.is_some() {
+        if self.ws_enabled {
+            "TEST · Native TLS agent fixture"
+        } else if self.quota_fixture.is_some() {
             crate::quota::SERVICE
         } else {
             "Deterministic local lab (no AI provider)"
@@ -812,6 +856,18 @@ impl Lab {
         }
         let _guard = session_lock(&d)?;
         recover(&d)?;
+        let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
+        if !ingress(&meta)?.is_empty()
+            || !self
+                .steering_snapshot(id)?
+                .as_array()
+                .is_some_and(Vec::is_empty)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "steering inbox requires reconciliation",
+            ));
+        }
         let transcript = fetch(&d, "transcript.json")?;
         let mut items = Vec::new();
         for mut item in transcript["items"]
@@ -881,6 +937,19 @@ impl Lab {
             return Err(invalid("session changed during steering"));
         }
         crate::steering::SteeringInbox::restore(snapshot).map_err(io::Error::other)?;
+        if self.ws_enabled {
+            let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
+            let pending = ingress(&meta)?;
+            if snapshot.as_array().is_none_or(|entries| {
+                entries.iter().any(|e| {
+                    !pending.iter().any(|v| {
+                        v["id"] == e["id"] && v["text"] == e["text"] && v["mode"] == "steer"
+                    })
+                })
+            }) {
+                return Err(invalid("steering entry was not durably accepted"));
+            }
+        }
         let old = self.steering_snapshot(id)?;
         let prior = old
             .as_array()
@@ -917,11 +986,205 @@ impl Lab {
         write_json(&state, "native-steering.json", snapshot)
     }
 
+    pub fn submit_ws(&mut self, id: &str, message: &str, mode: &str) -> io::Result<WsSubmit> {
+        if !self.ws_enabled
+            || !valid_id(id)
+            || message.trim().is_empty()
+            || message.len() > 64 * 1024
+            || !matches!(mode, "steer" | "queue")
+        {
+            return Err(invalid("invalid TLS fixture message"));
+        }
+        let message = message.trim();
+        if !self.active.contains_key(id) {
+            return self.begin_ws(id, message, None).map(WsSubmit::Started);
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let active = self
+            .active
+            .get(id)
+            .ok_or_else(|| invalid("no active session"))?;
+        if agent_revision(&d)? != active.base {
+            return Err(invalid("session changed during enqueue"));
+        }
+        let sender = active
+            .ws_sender
+            .clone()
+            .ok_or_else(|| invalid("not a TLS fixture turn"))?;
+        let (mut meta, items, messages) = read_agent_state(&d)?;
+        let mut entries = ingress(&meta)?;
+        if entries.len() >= 64
+            || entries
+                .iter()
+                .filter_map(|v| v["text"].as_str())
+                .map(str::len)
+                .sum::<usize>()
+                + message.len()
+                > 256 * 1024
+        {
+            return Err(invalid("steering ingress limit exceeded"));
+        }
+        let idempotence = crate::token()?;
+        entries.push(json!({"id":idempotence,"text":message,"mode":mode,"images":[]}));
+        meta["native_ws_ingress"] = json!(entries);
+        let previous = self.seq(id)?;
+        let pending = stage_transaction(
+            &d,
+            meta,
+            &items,
+            messages,
+            &[json!({"kind":"fixture_queue","queue_id":idempotence})],
+            1,
+        )?;
+        let mut public_state = self.history(id, "recent", "")?["state"].clone();
+        decorate_ws_state(&mut public_state, &pending["meta"], true)?;
+        write_pending(&d, &pending)?;
+        // Once the enqueue is committed, never report failure just because its
+        // event projection or revision read failed; a duplicate resend would
+        // be worse. Reopen from committed state if necessary.
+        match agent_revision(&d) {
+            Ok(base) => self.active.get_mut(id).unwrap().base = base,
+            Err(_) => {
+                self.abandon_agent(id);
+                return Ok(WsSubmit::Queued(idempotence));
+            }
+        }
+        self.emit_queue_state(id, previous, public_state);
+        // HTTP acceptance is durable even if the actor finished or its receiver
+        // is closed before the wake. Queued/late items remain in ingress.
+        if mode == "steer" {
+            let _ = sender.try_send(crate::steering::SteerInput {
+                id: idempotence.clone(),
+                text: message.to_owned(),
+            });
+        }
+        Ok(WsSubmit::Queued(idempotence))
+    }
+    fn emit_queue(&mut self, id: &str, previous: u64) -> io::Result<()> {
+        let state = self.history(id, "recent", "")?["state"].clone();
+        self.emit_queue_state(id, previous, state);
+        Ok(())
+    }
+    fn emit_queue_state(&mut self, id: &str, previous: u64, state: Value) {
+        self.streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(previous))
+            .emit(json!({"type":"queue_changed","state":state}));
+    }
+    fn begin_ws(&mut self, id: &str, message: &str, take: Option<String>) -> io::Result<WsStart> {
+        let (sender, receiver) = tokio::sync::mpsc::channel(64);
+        let (seed, cancel) = self.begin_agent_inner(id, message, Some(sender), take)?;
+        Ok((seed, cancel, receiver))
+    }
+    pub fn next_ws_turn(&mut self, id: &str) -> io::Result<Option<WsStart>> {
+        if !self.ws_enabled || self.active.contains_key(id) || !valid_id(id) {
+            return Ok(None);
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
+        if meta["status"] != "replied"
+            || !self
+                .steering_snapshot(id)?
+                .as_array()
+                .is_some_and(Vec::is_empty)
+        {
+            return Ok(None);
+        }
+        let entries = ingress(&meta)?;
+        let Some(entry) = entries.first() else {
+            return Ok(None);
+        };
+        let text = entry["text"]
+            .as_str()
+            .ok_or_else(|| invalid("invalid queued text"))?;
+        let queue_id = entry["id"]
+            .as_str()
+            .ok_or_else(|| invalid("invalid queued ID"))?
+            .to_owned();
+        self.begin_ws(id, text, Some(queue_id)).map(Some)
+    }
+    pub fn unqueue_ws(&mut self, id: &str, queue_id: &str) -> io::Result<Value> {
+        if !self.ws_enabled || !valid_id(id) {
+            return Err(invalid("invalid session"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let active = self.active.get(id);
+        let _idle_guard = if active.is_none() {
+            Some(session_lock(&d)?)
+        } else {
+            None
+        };
+        if active.is_none() {
+            recover(&d)?;
+            recover_agent_turn(&d)?;
+        }
+        if let Some(a) = active
+            && agent_revision(&d)? != a.base
+        {
+            return Err(invalid("session changed"));
+        }
+        let (mut meta, items, messages) = read_agent_state(&d)?;
+        let mut entries = ingress(&meta)?;
+        let index = entries
+            .iter()
+            .position(|v| v["id"] == queue_id)
+            .ok_or_else(|| invalid("queued message missing"))?;
+        let ledger = self.steering_snapshot(id)?;
+        // A live steer could already be in the transport mailbox. Never return
+        // it to the composer as if unsent until its status is known.
+        if (active.is_some() && entries[index]["mode"] == "steer")
+            || ledger
+                .as_array()
+                .is_none_or(|a| a.iter().any(|v| v["id"] == queue_id))
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "steering delivery is active or unresolved",
+            ));
+        }
+        entries.remove(index);
+        meta["native_ws_ingress"] = json!(entries);
+        let previous = self.seq(id)?;
+        let pending = stage_transaction(
+            &d,
+            meta,
+            &items,
+            messages,
+            &[json!({"kind":"fixture_unqueue","queue_id":queue_id})],
+            1,
+        )?;
+        let mut public_state = self.history(id, "recent", "")?["state"].clone();
+        decorate_ws_state(&mut public_state, &pending["meta"], active.is_some())?;
+        write_pending(&d, &pending)?;
+        if self.active.contains_key(id) {
+            match agent_revision(&d) {
+                Ok(base) => self.active.get_mut(id).unwrap().base = base,
+                Err(_) => {
+                    self.abandon_agent(id);
+                    public_state["busy"] = json!(false);
+                    public_state["steer"] = json!(false);
+                    return Ok(public_state);
+                }
+            }
+        }
+        self.emit_queue_state(id, previous, public_state.clone());
+        Ok(public_state)
+    }
+
     /// Reserve the session lock for the duration of the checkpointed agent turn.
     pub fn begin_agent(
         &mut self,
         id: &str,
         message: &str,
+    ) -> io::Result<(Value, watch::Receiver<bool>)> {
+        self.begin_agent_inner(id, message, None, None)
+    }
+    fn begin_agent_inner(
+        &mut self,
+        id: &str,
+        message: &str,
+        ws_sender: Option<tokio::sync::mpsc::Sender<crate::steering::SteerInput>>,
+        take_id: Option<String>,
     ) -> io::Result<(Value, watch::Receiver<bool>)> {
         if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_AGENT_TEXT {
             return Err(invalid("invalid session or message"));
@@ -951,6 +1214,12 @@ impl Lab {
         let state = d.open_dir_nofollow(".state")?;
         let raw = read(&d, "transcript.json")?;
         let meta = fetch(&state, "meta.json")?;
+        if ws_sender.is_none() && !ingress(&meta)?.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "queued WebSocket messages require the TLS fixture mode",
+            ));
+        }
         if meta["transcript_sha"].as_str() != Some(&sha(&raw)) {
             return Err(invalid("external transcript edit; refusing agent turn"));
         }
@@ -959,7 +1228,8 @@ impl Lab {
             .as_array()
             .ok_or_else(|| invalid("invalid transcript"))?;
         let base = agent_revision(&d)?;
-        let seed = json!({"text":message.trim(),"items":items});
+        let seed =
+            json!({"text":message.trim(),"items":items,"ws_off":meta["native_ws_off"]==true});
         let (mut first, _) = crate::agent_fixture::repair(
             crate::provider::Protocol::Responses,
             items.clone(),
@@ -979,6 +1249,8 @@ impl Lab {
                 cancel,
                 base,
                 message: message.trim().to_owned(),
+                ws_sender,
+                take_id,
             },
         );
         if let Err(e) = self.checkpoint_agent(
@@ -1018,6 +1290,9 @@ impl Lab {
             ));
         }
         let previous = self.seq(id)?;
+        if matches!(cp.phase, "ws_round" | "ws_followup") {
+            return self.checkpoint_ws_round(id, &d, previous, cp);
+        }
         if cp.phase == "begin" {
             let (meta, items, _) = read_agent_state(&d)?;
             if meta["native_active_turn"] == true {
@@ -1029,6 +1304,15 @@ impl Lab {
         }
         let (pending, events) = if cp.phase == "begin" {
             let (mut pending, _, index, at) = prepare_turn(&d, &active.message, None)?;
+            if let Some(take) = &active.take_id {
+                let mut entries = ingress(&pending["meta"])?;
+                let i = entries
+                    .iter()
+                    .position(|v| v["id"] == take.as_str() && v["text"] == active.message)
+                    .ok_or_else(|| invalid("queued turn changed"))?;
+                entries.remove(i);
+                pending["meta"]["native_ws_ingress"] = json!(entries);
+            }
             pending["transcript"] = json!({"items":cp.items});
             pending["meta"]["transcript_sha"] = json!(sha(&json_bytes(&pending["transcript"])?));
             pending["meta"]["status"] = json!("running");
@@ -1044,11 +1328,13 @@ impl Lab {
             pending["meta"]["fixture_tool_calls"] = json!(0);
             pending["suffix"] = json!(format!(
                 "{}\n",
-                json!({"kind":"user","turn":pending["meta"]["turn"],"ts":at,"text":active.message,"images":0})
+                json!({"kind":"user","turn":pending["meta"]["turn"],"ts":at,"text":active.message,"images":0,"queue_id":active.take_id})
             ));
             (
                 pending,
-                vec![json!({"type":"user","text":active.message,"n":index,"images":0,"at":at})],
+                vec![
+                    json!({"type":"user","text":active.message,"n":index,"images":0,"at":at,"queue_id":active.take_id}),
+                ],
             )
         } else {
             let (mut meta, prior, messages) = read_agent_state(&d)?;
@@ -1149,6 +1435,151 @@ impl Lab {
         );
         Ok(())
     }
+    fn checkpoint_ws_round(
+        &mut self,
+        id: &str,
+        d: &Dir,
+        previous: u64,
+        cp: crate::agent_fixture::Checkpoint<'_>,
+    ) -> io::Result<()> {
+        if !self.ws_enabled {
+            return Err(invalid("not a TLS fixture"));
+        }
+        let (mut meta, prior, mut messages) = read_agent_state(d)?;
+        if meta["native_active_turn"] != true
+            || !meta["native_pending_call"].is_null()
+            || !cp.items.starts_with(&prior)
+            || prior.iter().any(|i| {
+                i["type"] == "function_call"
+                    && !prior.iter().any(|r| {
+                        r["type"] == "function_call_output" && r["call_id"] == i["call_id"]
+                    })
+            })
+        {
+            return Err(invalid(
+                "steering checkpoint altered history or unresolved tool",
+            ));
+        }
+        let mut entries = ingress(&meta)?;
+        let record = cp
+            .record
+            .ok_or_else(|| invalid("missing steering record"))?;
+        let ledger = self.steering_snapshot(id)?;
+        let applied = if cp.phase == "ws_round" {
+            if record["steering"] != ledger {
+                return Err(invalid("steering snapshot mismatch"));
+            }
+            let a = ledger
+                .as_array()
+                .ok_or_else(|| invalid("invalid steering ledger"))?;
+            if a.iter()
+                .any(|v| !matches!(v["state"].as_str(), Some("incorporated" | "deferred")))
+            {
+                return Err(invalid("unresolved steering state"));
+            }
+            a.iter()
+                .filter(|v| v["state"] == "incorporated")
+                .cloned()
+                .collect::<Vec<_>>()
+        } else {
+            if !ledger.as_array().is_some_and(Vec::is_empty) {
+                return Err(invalid("followup before steering settlement"));
+            }
+            record["entries"]
+                .as_array()
+                .ok_or_else(|| invalid("invalid followup entries"))?
+                .clone()
+        };
+        let mut confirmed = applied.iter();
+        let mut records = Vec::new();
+        let mut events = Vec::new();
+        for (offset, item) in cp.items[prior.len()..].iter().enumerate() {
+            if item["role"] == "user" {
+                let entry = confirmed
+                    .next()
+                    .ok_or_else(|| invalid("unacknowledged user response item"))?;
+                let text = entry["text"]
+                    .as_str()
+                    .ok_or_else(|| invalid("invalid steering text"))?;
+                if *item != crate::agent_fixture::user(crate::provider::Protocol::Responses, text) {
+                    return Err(invalid("steering text mismatch"));
+                }
+                let i = entries
+                    .iter()
+                    .position(|e| {
+                        e["id"] == entry["id"] && e["text"] == entry["text"] && e["mode"] == "steer"
+                    })
+                    .ok_or_else(|| invalid("steering message missing from durable ingress"))?;
+                if cp.phase == "ws_followup" && entries[i]["deferred"] != true {
+                    return Err(invalid("unconfirmed deferred steer"));
+                }
+                entries.remove(i);
+                let msg = messages
+                    .as_array_mut()
+                    .ok_or_else(|| invalid("invalid message list"))?;
+                let n = msg.len();
+                msg.push(json!({"text":text.chars().take(4000).collect::<String>(),"items":prior.len()+offset,"time":now(),"commit":null}));
+                records.push(json!({"kind":"user","text":text,"queued":true,"queue_id":entry["id"],"images":0}));
+                events.push(json!({"type":"user","text":text,"queued":true,"queue_id":entry["id"],"n":n,"images":0}));
+            } else if item["type"] == "message" && item["role"] == "assistant" {
+                if cp.phase == "ws_followup" {
+                    return Err(invalid("unexpected followup item"));
+                }
+                let digest = crate::provider::digest(&json!({"output":[item]}), true)
+                    .map_err(io::Error::other)?;
+                if let Some(text) = digest["text"].as_str().filter(|s| !s.is_empty()) {
+                    records.push(json!({"kind":"assistant","text":text}));
+                    events.push(json!({"type":"assistant","text":text}));
+                }
+            } else if cp.phase == "ws_followup" {
+                return Err(invalid("unexpected followup item"));
+            }
+        }
+        if confirmed.next().is_some() {
+            return Err(invalid("confirmed steering omitted from transcript"));
+        }
+        if cp.phase == "ws_round" {
+            if record["transport"] == "http" {
+                meta["native_ws_off"] = json!(true);
+            }
+            for deferred in ledger
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|v| v["state"] == "deferred")
+            {
+                let e = entries
+                    .iter_mut()
+                    .find(|e| e["id"] == deferred["id"] && e["text"] == deferred["text"])
+                    .ok_or_else(|| invalid("deferred steer missing from ingress"))?;
+                e["deferred"] = json!(true);
+            }
+        }
+        meta["native_ws_ingress"] = json!(entries);
+        meta["fixture_usage"] = json!(cp.usage);
+        meta["fixture_rounds"] = json!(cp.rounds);
+        meta["fixture_tool_calls"] = json!(cp.tools);
+        if records.is_empty() {
+            records.push(json!({"kind":"fixture_checkpoint"}));
+        }
+        let mut pending =
+            stage_transaction(d, meta, cp.items, messages, &records, events.len() + 1)?;
+        // Transcript, journal, ingress and cleared transport ledger share the redo transaction.
+        pending["steering"] = json!([]);
+        write_pending(d, &pending)?;
+        self.active.get_mut(id).unwrap().base = agent_revision(d)?;
+        let stream = self
+            .streams
+            .entry(id.to_owned())
+            .or_insert_with(|| Events::new(previous));
+        for event in events {
+            stream.emit(event);
+        }
+        let after = self.seq(id)?.saturating_sub(1);
+        self.emit_queue(id, after)?;
+        Ok(())
+    }
+
     pub fn finish_agent(&mut self, id: &str, outcome: &Value) -> io::Result<()> {
         let active = self
             .active
@@ -1172,6 +1603,9 @@ impl Lab {
         state["service"] = json!("Native offline agent lab");
         state["busy"] = json!(false);
         state["stopping"] = json!(false);
+        if self.ws_enabled {
+            decorate_ws_state(&mut state, &pending["meta"], false)?;
+        }
         write_pending(&d, &pending)?;
         let stream = self
             .streams
@@ -1234,6 +1668,18 @@ impl Lab {
         let _guard = session_lock(&d)?;
         recover(&d)?;
         recover_agent_turn(&d)?;
+        let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
+        if !ingress(&meta)?.is_empty()
+            || !self
+                .steering_snapshot(id)?
+                .as_array()
+                .is_some_and(Vec::is_empty)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "steering inbox requires reconciliation",
+            ));
+        }
         let (pending, answer, index, at) = prepare_turn(&d, message, reply)?;
         // Build event projection before committing; no fallible snapshot read after durable success.
         let mut public_state = self.snapshot()?.state(id)?;
@@ -1301,6 +1747,11 @@ impl Lab {
             }
             state["busy"] = json!(self.active.contains_key(id));
             state["stopping"] = json!(self.active.get(id).is_some_and(|a| *a.cancel.borrow()));
+            if self.ws_enabled {
+                let d = self.sessions.open_dir_nofollow(id)?;
+                let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
+                decorate_ws_state(&mut state, &meta, self.active.contains_key(id))?;
+            }
             page["state"] = state;
             page["seq"] = json!(self.seq(id)?);
             page["said"] = json!("");
@@ -1316,7 +1767,11 @@ impl Lab {
         if let Some(quota) = &self.quota_fixture {
             v["chatgpt_account"] = json!(quota.default_subject());
         }
-        v["message_modes"] = json!(["steer"]);
+        v["message_modes"] = if self.ws_enabled {
+            json!(["steer", "queue"])
+        } else {
+            json!(["steer"])
+        };
         mark_active(&mut v, &self.active);
         Ok(v)
     }

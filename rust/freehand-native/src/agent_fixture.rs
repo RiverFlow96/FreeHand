@@ -254,9 +254,94 @@ pub async fn run_with_process(
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
     process: Option<&crate::process_fixture::Workspace>,
+    persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
+) -> Result<Value> {
+    run_agent(
+        p,
+        AgentTransport::Http(port),
+        input,
+        max_rounds,
+        bounds,
+        cancel,
+        process,
+        persist,
+    )
+    .await
+}
+pub struct WsAgent<'a> {
+    pub connection: crate::websocket::ResponsesConnection<'a>,
+    pub receiver: tokio::sync::mpsc::Receiver<crate::steering::SteerInput>,
+    pub persist: Box<crate::steering::PersistFn<'a>>,
+}
+enum AgentTransport<'a> {
+    Http(u16),
+    Ws(WsAgent<'a>),
+}
+impl AgentTransport<'_> {
+    async fn call(
+        &mut self,
+        p: Protocol,
+        request: Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<Value> {
+        match self {
+            Self::Http(port) => {
+                provider::call_protocol_fixture(p, *port, request, bounds, cancel).await
+            }
+            Self::Ws(ws) => {
+                let mut inbox = crate::steering::SteeringInbox::default();
+                let mut response = ws
+                    .connection
+                    .call_steered(
+                        request,
+                        bounds,
+                        cancel,
+                        crate::websocket::SteerControl {
+                            inbox: &mut inbox,
+                            receiver: &mut ws.receiver,
+                            persist: &mut *ws.persist,
+                        },
+                    )
+                    .await?;
+                response["digest"] = provider::digest(&response["response"], true)?;
+                Ok(response)
+            }
+        }
+    }
+}
+pub async fn run_with_ws(
+    ws: WsAgent<'_>,
+    input: Value,
+    max_rounds: u64,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+    persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
+) -> Result<Value> {
+    run_agent(
+        Protocol::Responses,
+        AgentTransport::Ws(ws),
+        input,
+        max_rounds,
+        bounds,
+        cancel,
+        None,
+        persist,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
+async fn run_agent(
+    p: Protocol,
+    mut transport: AgentTransport<'_>,
+    input: Value,
+    max_rounds: u64,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+    process: Option<&crate::process_fixture::Workspace>,
     mut persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
-    if port == 0 || !(1..=MAX_ROUNDS).contains(&max_rounds) {
+    if matches!(transport, AgentTransport::Http(0)) || !(1..=MAX_ROUNDS).contains(&max_rounds) {
         return Err(Failure::new(
             "Configuration",
             "invalid fixture rounds or port",
@@ -313,21 +398,27 @@ pub async fn run_with_process(
                 break "error";
             }
         };
-        let res =
-            match provider::call_protocol_fixture(p, port, request, bounds, cancel.clone()).await {
-                Ok(v) => v,
-                Err(e) => {
-                    let kind = e.kind;
-                    failure = Some(e.value());
-                    break if kind == "Cancelled" {
-                        "interrupted"
-                    } else {
-                        "error"
-                    };
-                }
-            };
+        let res = match transport.call(p, request, bounds, cancel.clone()).await {
+            Ok(v) => v,
+            Err(e) => {
+                let kind = e.kind;
+                failure = Some(e.value());
+                break if kind == "Cancelled" {
+                    "interrupted"
+                } else {
+                    "error"
+                };
+            }
+        };
         let resp = &res["response"];
+        if let Some(previous) = res["previous_usage"].as_array() {
+            usage.extend(previous.iter().cloned());
+        }
         usage.push(resp["usage"].clone());
+        let ws_round = matches!(transport, AgentTransport::Ws(_));
+        let steering_record =
+            json!({"kind":"ws_round","steering":res["steering"],"transport":res["transport"]});
+
         if refused(resp) {
             break "stopped_refusal";
         }
@@ -347,18 +438,25 @@ pub async fn run_with_process(
         let incomplete = resp["status"] == "incomplete";
         if calls.is_empty() && answer.trim().is_empty() && !incomplete {
             empty += 1;
-            if empty >= 3 {
+            if empty >= 3 && !ws_round {
                 break "error_empty";
             }
-            items.extend(kept.iter().filter(|it| it["role"] == "user").cloned());
+            items.extend(
+                kept.iter()
+                    .filter(|it| ws_round || it["role"] == "user")
+                    .cloned(),
+            );
             persist(Checkpoint {
-                phase: "round",
+                phase: if ws_round { "ws_round" } else { "round" },
                 items: &items,
                 usage: &usage,
                 rounds,
                 tools: tools.len(),
-                record: None,
+                record: ws_round.then_some(&steering_record),
             })?;
+            if empty >= 3 {
+                break "error_empty";
+            }
             continue;
         }
         empty = 0;
@@ -382,12 +480,16 @@ pub async fn run_with_process(
         }
         items.extend(kept.iter().cloned());
         persist(Checkpoint {
-            phase: "round",
+            phase: if ws_round { "ws_round" } else { "round" },
             items: &items,
             usage: &usage,
             rounds,
             tools: tools.len(),
-            record: assistant.as_ref(),
+            record: if ws_round {
+                Some(&steering_record)
+            } else {
+                assistant.as_ref()
+            },
         })?;
         for c in calls {
             if *cancel.borrow() {
@@ -472,6 +574,34 @@ pub async fn run_with_process(
                 record: Some(&end),
             })?;
             trace.push(end);
+        }
+        if ws_round && !calls.is_empty() && !incomplete && !*cancel.borrow() {
+            let deferred = res["steering"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter(|e| e["state"] == "deferred")
+                        .cloned()
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            if !deferred.is_empty() {
+                for entry in &deferred {
+                    let text = entry["text"]
+                        .as_str()
+                        .ok_or_else(|| Failure::new("Protocol", "invalid deferred text"))?;
+                    items.push(user(p, text));
+                }
+                let record = json!({"kind":"ws_followup","entries":deferred});
+                persist(Checkpoint {
+                    phase: "ws_followup",
+                    items: &items,
+                    usage: &usage,
+                    rounds,
+                    tools: tools.len(),
+                    record: Some(&record),
+                })?;
+            }
         }
         seen.extend(batch);
         if !answer.is_empty() {

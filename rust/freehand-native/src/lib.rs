@@ -135,6 +135,11 @@ fn same_secret(a: &str, b: &str) -> bool {
     bool::from(a.as_bytes().ct_eq(b.as_bytes()))
 }
 
+struct WsFixture {
+    transport: transport::HttpsTransport,
+    credential: transport::Credential,
+}
+
 struct Fixture {
     addr: SocketAddr,
     token: String,
@@ -147,6 +152,7 @@ struct Fixture {
     process_workspace: Option<process_fixture::Workspace>,
     provider_gate: tokio::sync::Mutex<()>,
     quota: Option<Arc<quota::QuotaService>>,
+    ws: Option<Arc<WsFixture>>,
     closing: watch::Receiver<bool>,
 }
 
@@ -558,14 +564,14 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
-    start(None, None, None, false, None, None).await
+    start(None, None, None, false, None, None, None).await
 }
 /// Serve an explicitly selected snapshot directory, never the user's default store.
 pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(Some(Arc::new(store)), None, None, false, None, None).await
+    start(Some(Arc::new(store)), None, None, false, None, None, None).await
 }
 pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
@@ -576,6 +582,7 @@ pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
         Some(Arc::new(std::sync::Mutex::new(lab))),
         None,
         false,
+        None,
         None,
         None,
     )
@@ -598,6 +605,7 @@ pub async fn start_lab_provider(path: std::path::PathBuf, port: u16) -> io::Resu
         false,
         None,
         None,
+        None,
     )
     .await
 }
@@ -616,6 +624,7 @@ pub async fn start_lab_agent(path: std::path::PathBuf, port: u16) -> io::Result<
         Some(Arc::new(std::sync::Mutex::new(lab))),
         Some(port),
         true,
+        None,
         None,
         None,
     )
@@ -645,6 +654,7 @@ pub async fn start_lab_process(path: std::path::PathBuf, port: u16) -> io::Resul
         true,
         Some(workspace),
         None,
+        None,
     )
     .await
 }
@@ -673,6 +683,55 @@ pub async fn start_lab_quota(
         false,
         None,
         Some(service),
+        None,
+    )
+    .await
+}
+/// Explicit TLS fixture Workbench. Only a numeric loopback peer with a dedicated
+/// CA, no credential and the fixed offline model may be used.
+pub async fn start_lab_ws(path: std::path::PathBuf, spec: Value) -> io::Result<NativeServer> {
+    let base = spec["base"]
+        .as_str()
+        .ok_or_else(|| io::Error::other("missing TLS fixture base"))?;
+    let origin = spec["approved_origin"]
+        .as_str()
+        .ok_or_else(|| io::Error::other("missing TLS fixture origin"))?;
+    let ca = spec["ca_pem"]
+        .as_str()
+        .ok_or_else(|| io::Error::other("missing TLS fixture CA"))?;
+    if spec.as_object().is_none_or(|o| {
+        o.keys()
+            .any(|k| !matches!(k.as_str(), "base" | "approved_origin" | "ca_pem"))
+    }) {
+        return Err(io::Error::other(
+            "only synthetic TLS fixture config is allowed",
+        ));
+    }
+    let endpoint =
+        transport::ApprovedHttpsEndpoint::new(base, origin, provider::Protocol::Responses)
+            .map_err(io::Error::other)?;
+    let transport =
+        transport::HttpsTransport::local_test(endpoint, ca.as_bytes(), Duration::from_secs(3))
+            .map_err(io::Error::other)?;
+    let ws = Arc::new(WsFixture {
+        transport,
+        credential: transport::Credential::None,
+    });
+    let lab = tokio::task::spawn_blocking(move || {
+        let mut lab = lab::Lab::open(&path)?;
+        lab.enable_ws_fixture();
+        Ok::<_, io::Error>(lab)
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start(
+        None,
+        Some(Arc::new(std::sync::Mutex::new(lab))),
+        None,
+        false,
+        None,
+        None,
+        Some(ws),
     )
     .await
 }
@@ -683,6 +742,7 @@ async fn start(
     agent_mode: bool,
     process_workspace: Option<process_fixture::Workspace>,
     quota: Option<Arc<quota::QuotaService>>,
+    ws: Option<Arc<WsFixture>>,
 ) -> io::Result<NativeServer> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
@@ -704,6 +764,7 @@ async fn start(
         process_workspace,
         provider_gate: Default::default(),
         quota,
+        ws,
         closing,
     });
     let app = Router::new().fallback(handle).with_state(fixture);
@@ -741,6 +802,7 @@ mod tests {
             process_workspace: None,
             provider_gate: Default::default(),
             quota: None,
+            ws: None,
             closing,
         };
         let session = fixture.issue("/api/sessions/native-fixture/").unwrap();

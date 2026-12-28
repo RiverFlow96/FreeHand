@@ -36,6 +36,72 @@ macro_rules! result {
         }
     };
 }
+async fn ws_actor(
+    lab: Shared,
+    id: String,
+    ws: Arc<WsFixture>,
+    mut start: lab::WsStart,
+    mut closing: watch::Receiver<bool>,
+) {
+    loop {
+        let (seed, cancel, receiver) = start;
+        let mut connection =
+            match websocket::ResponsesConnection::new(&ws.transport, &ws.credential, None) {
+                Ok(c) => c,
+                Err(_) => {
+                    let _ = run(lab, move |l| {
+                        l.abandon_agent(&id);
+                        Ok(())
+                    })
+                    .await;
+                    return;
+                }
+            };
+        if seed["ws_off"] == true {
+            connection.use_http_only();
+        }
+        let cp_lab = lab.clone();
+        let cp_id = id.clone();
+        let steer_lab = lab.clone();
+        let steer_id = id.clone();
+        let outcome = tokio::select! {
+            v=agent_fixture::run_with_ws(agent_fixture::WsAgent{connection,receiver,persist:Box::new(move|snapshot|{
+                steer_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?
+                    .checkpoint_steering(&steer_id,snapshot).map_err(|e|provider::Failure::new("Storage",e.to_string()))
+            })},seed,12,provider::Bounds::default(),cancel,move|cp|{
+                cp_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?
+                    .checkpoint_agent(&cp_id,cp).map_err(|e|provider::Failure::new("Storage",e.to_string()))
+            })=>Some(v),
+            _=closing.wait_for(|v|*v)=>None,
+        };
+        let Some(result) = outcome else {
+            let _ = run(lab, move |l| {
+                l.abandon_agent(&id);
+                Ok(())
+            })
+            .await;
+            return;
+        };
+        let v = result.unwrap_or_else(|e| json!({"status":"error","failure":e.value()}));
+        let id2 = id.clone();
+        let next = run(lab.clone(), move |l| {
+            if let Err(e) = l.finish_agent(&id2, &v) {
+                l.abandon_agent(&id2);
+                return Err(e);
+            }
+            if v["status"] == "replied" {
+                l.next_ws_turn(&id2)
+            } else {
+                Ok(None)
+            }
+        })
+        .await;
+        match next {
+            Ok(Some(s)) => start = s,
+            _ => return,
+        }
+    }
+}
 fn attach_ticket(f: &Fixture, id: &str, mut page: Value) -> Response {
     match f.issue(&format!("/api/sessions/{id}/")) {
         Ok(ticket) => {
@@ -116,7 +182,7 @@ pub(super) async fn handle(
         if path == "/api/workbench/state" {
             return ok(result!(run(lab, move |l| l.save_ui(&data)).await));
         }
-        if f.agent_mode
+        if (f.agent_mode || f.ws.is_some())
             && let Some(id) = path
                 .strip_prefix("/api/sessions/")
                 .and_then(|p| p.strip_suffix("/interrupt"))
@@ -126,6 +192,18 @@ pub(super) async fn handle(
             return ok(
                 json!({"result":if result!(run(lab,move|l|Ok(l.interrupt_agent(&id))).await){"stopping"}else{"idle"}}),
             );
+        }
+        if f.ws.is_some()
+            && let Some(id) = path
+                .strip_prefix("/api/sessions/")
+                .and_then(|p| p.strip_suffix("/unqueue"))
+                .filter(|id| sessions::valid_id(id))
+        {
+            let id = id.to_owned();
+            let Some(queue_id) = data["queue_id"].as_str().map(str::to_owned) else {
+                return error(StatusCode::BAD_REQUEST, "queue_id required", "error");
+            };
+            return ok(json!({"state":result!(run(lab,move|l|l.unqueue_ws(&id,&queue_id)).await)}));
         }
         if let Some(id) = path
             .strip_prefix("/api/sessions/")
@@ -153,6 +231,19 @@ pub(super) async fn handle(
                 );
             }
             let id = id.to_owned();
+            if let Some(ws) = &f.ws {
+                let sid = id.clone();
+                let mode = data["mode"].as_str().unwrap_or("steer").to_owned();
+                match result!(run(lab.clone(), move |l| l.submit_ws(&sid, &text, &mode)).await) {
+                    lab::WsSubmit::Queued(queue_id) => {
+                        return ok(json!({"result":"queued","queue_id":queue_id}));
+                    }
+                    lab::WsSubmit::Started(start) => {
+                        tokio::spawn(ws_actor(lab, id, ws.clone(), start, f.closing.clone()));
+                        return ok(json!({"result":"started"}));
+                    }
+                }
+            }
             if f.agent_mode {
                 let port = f
                     .provider_port
