@@ -125,6 +125,98 @@ pub(super) async fn handle(
     body: Body,
 ) -> Response {
     let lab = f.lab.as_ref().unwrap().clone();
+    if let Some(git) = &f.git
+        && matches!(
+            path,
+            "/api/workbench/git"
+                | "/api/workbench/git-graph"
+                | "/api/workbench/git-commit"
+                | "/api/workbench/git-summary"
+                | "/api/workbench/scripts"
+        )
+    {
+        if !f.bearer(&headers) {
+            return error(
+                StatusCode::FORBIDDEN,
+                "Bearer required for workspace reads.",
+                "forbidden",
+            );
+        }
+        if method != Method::GET {
+            return error(
+                StatusCode::METHOD_NOT_ALLOWED,
+                "Read-only Git workspace.",
+                "forbidden",
+            );
+        }
+        let header_only = matches!(
+            path,
+            "/api/workbench/git-summary" | "/api/workbench/scripts"
+        );
+        if let Some(id) = query
+            .get("session")
+            .filter(|id| sessions::valid_id(id))
+            .cloned()
+        {
+            if query.contains_key("folder") {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "Choose exactly one workspace scope.",
+                    "workbench",
+                );
+            }
+            let binding = git.binding();
+            if !result!(run(lab.clone(), move |l| l.git_session_allowed(&id, &binding)).await) {
+                return error(
+                    StatusCode::FORBIDDEN,
+                    "Session does not own this repository capability.",
+                    "forbidden",
+                );
+            }
+        } else if !(header_only
+            && !query.contains_key("session")
+            && query
+                .get("folder")
+                .is_some_and(|folder| folder == &git.display_root()))
+        {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "Approved workspace or session required.",
+                "workbench",
+            );
+        }
+        let allowed = match path {
+            "/api/workbench/git" => &["session"][..],
+            "/api/workbench/git-graph" => &["session", "scope", "limit", "snapshot"][..],
+            "/api/workbench/git-summary" => &["session", "folder", "pr"][..],
+            "/api/workbench/scripts" => &["session", "folder"][..],
+            _ => &["session", "commit"][..],
+        };
+        if query.keys().any(|k| !allowed.contains(&k.as_str())) {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "Unexpected Git query.",
+                "workbench",
+            );
+        }
+        let out = match path {
+            "/api/workbench/git" | "/api/workbench/git-summary" => git.summary().await,
+            "/api/workbench/scripts" => Ok(serde_json::json!({"items":[],"read_only":true})),
+            "/api/workbench/git-graph" => git.graph(&query).await,
+            _ => {
+                git.commit(query.get("commit").map_or("", String::as_str))
+                    .await
+            }
+        };
+        return match out {
+            Ok(v) => ok(v),
+            Err(e) => error(
+                StatusCode::from_u16(e.status).unwrap_or(StatusCode::CONFLICT),
+                &e.message,
+                e.code,
+            ),
+        };
+    }
     if method == Method::POST {
         if !f.bearer(&headers)
             || headers
@@ -155,15 +247,29 @@ pub(super) async fn handle(
             _ => return error(StatusCode::BAD_REQUEST, "Invalid JSON object.", "error"),
         };
         if path == "/api/sessions" {
-            if data
-                .get("cwd")
-                .is_some_and(|v| !v.is_null() && v.as_str() != Some(""))
-                || data.get("worktree").is_some_and(|v| !v.is_null())
+            if data.get("cwd").is_some_and(|v| {
+                !v.is_null()
+                    && v.as_str() != Some("")
+                    && f.git
+                        .as_ref()
+                        .is_none_or(|g| v.as_str() != Some(&g.display_root()))
+            }) || data.get("worktree").is_some_and(|v| !v.is_null())
             {
                 return error(
                     StatusCode::NOT_IMPLEMENTED,
                     "The native lab cannot create real workspaces.",
                     "not_implemented",
+                );
+            }
+            if let Some(g) = &f.git
+                && data.get("project").is_some_and(|v| {
+                    !v.is_null() && v.as_str() != Some("") && v.as_str() != Some(&g.display_root())
+                })
+            {
+                return error(
+                    StatusCode::FORBIDDEN,
+                    "Project is not the approved Git workspace.",
+                    "forbidden",
                 );
             }
             let account = data["chatgpt_account"].as_str().map(str::to_owned);

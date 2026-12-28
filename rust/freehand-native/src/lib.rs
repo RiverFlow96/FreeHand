@@ -32,6 +32,7 @@ pub mod agent_fixture;
 mod anthropic;
 pub mod bash_adapter;
 mod chat;
+pub mod gitgraph;
 pub mod lab;
 mod lab_http;
 pub mod process_fixture;
@@ -153,6 +154,7 @@ struct Fixture {
     provider_gate: tokio::sync::Mutex<()>,
     quota: Option<Arc<quota::QuotaService>>,
     ws: Option<Arc<WsFixture>>,
+    git: Option<Arc<gitgraph::WorkspaceGit>>,
     closing: watch::Receiver<bool>,
 }
 
@@ -564,28 +566,27 @@ impl Drop for NativeServer {
 }
 
 pub async fn start_fixture() -> io::Result<NativeServer> {
-    start(None, None, None, false, None, None, None).await
+    start(StartOptions::default()).await
 }
 /// Serve an explicitly selected snapshot directory, never the user's default store.
 pub async fn start_sessions(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let store = tokio::task::spawn_blocking(move || sessions::Sessions::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(Some(Arc::new(store)), None, None, false, None, None, None).await
+    start(StartOptions {
+        store: Some(Arc::new(store)),
+        ..Default::default()
+    })
+    .await
 }
 pub async fn start_lab(path: std::path::PathBuf) -> io::Result<NativeServer> {
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(
-        None,
-        Some(Arc::new(std::sync::Mutex::new(lab))),
-        None,
-        false,
-        None,
-        None,
-        None,
-    )
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        ..Default::default()
+    })
     .await
 }
 pub async fn start_lab_provider(path: std::path::PathBuf, port: u16) -> io::Result<NativeServer> {
@@ -598,15 +599,11 @@ pub async fn start_lab_provider(path: std::path::PathBuf, port: u16) -> io::Resu
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(
-        None,
-        Some(Arc::new(std::sync::Mutex::new(lab))),
-        Some(port),
-        false,
-        None,
-        None,
-        None,
-    )
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        provider_port: Some(port),
+        ..Default::default()
+    })
     .await
 }
 pub async fn start_lab_agent(path: std::path::PathBuf, port: u16) -> io::Result<NativeServer> {
@@ -619,15 +616,12 @@ pub async fn start_lab_agent(path: std::path::PathBuf, port: u16) -> io::Result<
     let lab = tokio::task::spawn_blocking(move || lab::Lab::open(&path))
         .await
         .map_err(io::Error::other)??;
-    start(
-        None,
-        Some(Arc::new(std::sync::Mutex::new(lab))),
-        Some(port),
-        true,
-        None,
-        None,
-        None,
-    )
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        provider_port: Some(port),
+        agent_mode: true,
+        ..Default::default()
+    })
     .await
 }
 pub async fn start_lab_process(path: std::path::PathBuf, port: u16) -> io::Result<NativeServer> {
@@ -647,15 +641,13 @@ pub async fn start_lab_process(path: std::path::PathBuf, port: u16) -> io::Resul
     })
     .await
     .map_err(io::Error::other)??;
-    start(
-        None,
-        Some(Arc::new(std::sync::Mutex::new(lab))),
-        Some(port),
-        true,
-        Some(workspace),
-        None,
-        None,
-    )
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        provider_port: Some(port),
+        agent_mode: true,
+        process_workspace: Some(workspace),
+        ..Default::default()
+    })
     .await
 }
 pub async fn start_lab_quota(
@@ -676,15 +668,11 @@ pub async fn start_lab_quota(
     })
     .await
     .map_err(io::Error::other)??;
-    start(
-        None,
-        Some(Arc::new(std::sync::Mutex::new(lab))),
-        None,
-        false,
-        None,
-        Some(service),
-        None,
-    )
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        quota: Some(service),
+        ..Default::default()
+    })
     .await
 }
 /// Explicit TLS fixture Workbench. Only a numeric loopback peer with a dedicated
@@ -724,18 +712,54 @@ pub async fn start_lab_ws(path: std::path::PathBuf, spec: Value) -> io::Result<N
     })
     .await
     .map_err(io::Error::other)??;
-    start(
-        None,
-        Some(Arc::new(std::sync::Mutex::new(lab))),
-        None,
-        false,
-        None,
-        None,
-        Some(ws),
-    )
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        ws: Some(ws),
+        ..Default::default()
+    })
     .await
 }
-async fn start(
+/// Bind a single explicitly approved repository to a marked offline lab.
+pub async fn start_lab_git(
+    path: std::path::PathBuf,
+    root: std::path::PathBuf,
+) -> io::Result<NativeServer> {
+    let (lab, git) = tokio::task::spawn_blocking(move || {
+        let git = gitgraph::WorkspaceGit::open(&root).map_err(io::Error::other)?;
+        let target = if path.exists() {
+            path.canonicalize()?
+        } else {
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(std::path::Path::new("."))
+                .canonicalize()?;
+            parent.join(
+                path.file_name()
+                    .ok_or_else(|| io::Error::other("invalid lab path"))?,
+            )
+        };
+        if target.starts_with(git.root()) || git.root().starts_with(&target) {
+            return Err(io::Error::other(
+                "the writable lab must be separate from the approved repository",
+            ));
+        }
+        let mut lab = lab::Lab::open(&target)?;
+        lab.enable_git_workspace(git.display_root(), git.binding());
+        lab.ensure_git_session()?;
+        Ok::<_, io::Error>((lab, git))
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        git: Some(Arc::new(git)),
+        ..Default::default()
+    })
+    .await
+}
+#[derive(Default)]
+struct StartOptions {
     store: Option<Arc<sessions::Sessions>>,
     lab: Option<Arc<std::sync::Mutex<lab::Lab>>>,
     provider_port: Option<u16>,
@@ -743,7 +767,19 @@ async fn start(
     process_workspace: Option<process_fixture::Workspace>,
     quota: Option<Arc<quota::QuotaService>>,
     ws: Option<Arc<WsFixture>>,
-) -> io::Result<NativeServer> {
+    git: Option<Arc<gitgraph::WorkspaceGit>>,
+}
+async fn start(options: StartOptions) -> io::Result<NativeServer> {
+    let StartOptions {
+        store,
+        lab,
+        provider_port,
+        agent_mode,
+        process_workspace,
+        quota,
+        ws,
+        git,
+    } = options;
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let addr = listener.local_addr()?;
     let token = token()?;
@@ -765,6 +801,7 @@ async fn start(
         provider_gate: Default::default(),
         quota,
         ws,
+        git,
         closing,
     });
     let app = Router::new().fallback(handle).with_state(fixture);
@@ -803,6 +840,7 @@ mod tests {
             provider_gate: Default::default(),
             quota: None,
             ws: None,
+            git: None,
             closing,
         };
         let session = fixture.issue("/api/sessions/native-fixture/").unwrap();

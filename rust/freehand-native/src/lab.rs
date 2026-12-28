@@ -660,6 +660,7 @@ pub struct Lab {
     problems: HashMap<String, String>,
     quota_fixture: Option<Arc<crate::quota::QuotaService>>,
     ws_enabled: bool,
+    git_workspace: Option<(String, String)>,
 }
 fn ingress(meta: &Value) -> io::Result<Vec<Value>> {
     match meta.get("native_ws_ingress") {
@@ -755,6 +756,7 @@ impl Lab {
             problems: HashMap::new(),
             quota_fixture: None,
             ws_enabled: false,
+            git_workspace: None,
         })
     }
     pub fn snapshot(&self) -> io::Result<Sessions> {
@@ -766,8 +768,47 @@ impl Lab {
     pub fn enable_ws_fixture(&mut self) {
         self.ws_enabled = true;
     }
+    pub fn enable_git_workspace(&mut self, root: String, binding: String) {
+        self.git_workspace = Some((root, binding));
+    }
+    pub fn ensure_git_session(&mut self) -> io::Result<()> {
+        let binding = self
+            .git_workspace
+            .as_ref()
+            .ok_or_else(|| invalid("no approved Git workspace"))?
+            .1
+            .clone();
+        for entry in self.sessions.entries()? {
+            let entry = entry?;
+            if !entry.file_type()?.is_dir() {
+                continue;
+            }
+            if let Some(id) = entry.file_name().to_str()
+                && valid_id(id)
+                && self.git_session_allowed(id, &binding).unwrap_or(false)
+            {
+                return Ok(());
+            }
+        }
+        self.create().map(|_| ())
+    }
+    pub fn git_session_allowed(&self, id: &str, binding: &str) -> io::Result<bool> {
+        if !valid_id(id)
+            || self
+                .git_workspace
+                .as_ref()
+                .is_none_or(|(_, b)| b != binding)
+        {
+            return Ok(false);
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let meta = fetch(&d, "session.json")?;
+        Ok(meta["id"] == id && meta["native_git_binding"] == binding)
+    }
     fn offline_service(&self) -> &str {
-        if self.ws_enabled {
+        if self.git_workspace.is_some() {
+            "Read-only Git workspace · offline native lab"
+        } else if self.ws_enabled {
             "TEST · Native TLS agent fixture"
         } else if self.quota_fixture.is_some() {
             crate::quota::SERVICE
@@ -810,11 +851,15 @@ impl Lab {
                     "[year]-[month]-[day]T[hour]:[minute]:[second]+0000"
                 ))
                 .map_err(io::Error::other)?;
-            write_json(
-                &d,
-                "session.json",
-                &json!({"id":id,"cwd":null,"project":null,"created":created,"interactive":true}),
-            )?;
+            let mut session =
+                json!({"id":id,"cwd":null,"project":null,"created":created,"interactive":true});
+            if let Some((root, binding)) = &self.git_workspace {
+                session["cwd"] = json!(root);
+                session["project"] = json!(root);
+                session["native_git_binding"] = json!(binding);
+                session["title"] = json!("Git History (read-only)");
+            }
+            write_json(&d, "session.json", &session)?;
             let mut cfg = json!({"provider":"offline-fixture","model":"offline-fixture","project_instructions":false});
             if let Some(a) = &account {
                 cfg["chatgpt_account"] = json!(a);
@@ -1760,10 +1805,26 @@ impl Lab {
         Ok(page)
     }
     pub fn overview(&self, query: &HashMap<String, String>) -> io::Result<Value> {
-        let mut v = self.snapshot()?.overview(query);
+        let mut effective = query.clone();
+        if let Some((root, _)) = &self.git_workspace {
+            effective.insert("cwd".into(), root.clone());
+        }
+        let mut v = self.snapshot()?.overview(&effective);
         v["ready"] = json!(true);
         v["model"] = json!("offline-fixture");
         v["service"] = json!(self.offline_service());
+        if let Some((root, _)) = &self.git_workspace {
+            v["git"] = json!(true);
+            v["cwd"] = json!(root);
+            v["project"] = json!(root);
+            if let Some(projects) = v["projects"].as_array_mut() {
+                for project in projects {
+                    if project["path"] == root.as_str() {
+                        project["missing"] = json!(false);
+                    }
+                }
+            }
+        }
         if let Some(quota) = &self.quota_fixture {
             v["chatgpt_account"] = json!(quota.default_subject());
         }

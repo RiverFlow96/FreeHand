@@ -207,7 +207,8 @@ impl Sessions {
             let has_messages = last.is_some();
             let asked = last.filter(|v| *v != 0.0).unwrap_or(updated);
             let calls = meta.get("turn").cloned().unwrap_or(json!(0));
-            let listed = truth(&calls) || has_messages;
+            let listed =
+                truth(&calls) || has_messages || data["native_git_binding"].as_str().is_some();
             let title = if truth(&data["title"]) {
                 data["title"].clone()
             } else {
