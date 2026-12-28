@@ -497,6 +497,7 @@
   }
   const panels = {
     async files(body, sid) {
+      const nativeReadOnly = view.overview?.native_projects === true;
       // where the list was, per conversation: back from a file, or the tab opened again, it is there still
       let { folder, root, order, mode } = filesAt.get(sid) || { folder: ".", root: "work", order: "name", mode: "all" };
       const tree = el("div", "file-tree"), bread = el("div", "wb-breadcrumb");
@@ -517,9 +518,9 @@
         select1(item);
         if (f.directory) {
           popMenu(anchor, [f.name, ["Open", () => { folder = f.path; guard(load)(); }],
-            ["Open in editor", () => editor(f.path, 1, sid)], "-", ["Copy path", () => copy(f.path, "path copied")]]);
+            ...(nativeReadOnly ? [] : [["Open in editor", () => editor(f.path, 1, sid)]]), "-", ["Copy path", () => copy(f.path, "path copied")]]);
         } else {
-          const extra = [["Save as…", () => saveAs(f.path, sid)], ["Feedback", () => feedback(f.path)]];
+          const extra = nativeReadOnly ? [] : [["Save as…", () => saveAs(f.path, sid)], ["Feedback", () => feedback(f.path)]];
           void fileMenu(anchor, sid, f.path, extra);
         }
       };
@@ -567,7 +568,7 @@
         const steps = [];
         const relative = pathKey(folder).startsWith(pathKey(data.root)) ? pathKey(folder).slice(data.root.length) : "";
         const inside = relative.split("/").filter(Boolean);
-        const top = root === "session" ? tr("Conversation data", "会话数据") : baseName(data.root) || data.root;
+        const top = root === "session" ? (nativeReadOnly ? "Conversation attachments" : tr("Conversation data", "会话数据")) : baseName(data.root) || data.root;
         [top, ...inside].forEach((name, i) => {
           const target = joinPath(data.root, inside.slice(0, i).join("/"));
           if (i) steps.push(el("span", "crumb-sep", "/"));
@@ -609,7 +610,7 @@
           root = "work"; mode = "all"; folder = "."; guard(load)(); }],
         [tick(root === "work" && mode === "changed", tr("Changed files", "改动的文件")), () => {
           root = "work"; mode = "changed"; folder = "."; guard(load)(); }],
-        [tick(root === "session", tr("Conversation data", "会话数据")), () => {
+        [tick(root === "session", nativeReadOnly ? "Conversation attachments" : tr("Conversation data", "会话数据")), () => {
           root = "session"; mode = "all"; folder = "."; guard(load)(); }],
         "-",
         tr("Sort by", "排序"),
@@ -617,10 +618,10 @@
           mode }); render(); }],
         [tick(order === "modified", tr("Recently modified", "最近修改")), () => { order = "modified";
           filesAt.set(sid, { folder, root, order, mode }); render(); }],
-        "-",
+        ...(nativeReadOnly ? [] : ["-",
         [tr("Open working folder", "打开工作文件夹"), () => post("open-folder", {}, sid)],
         [tr("Open in editor", "在编辑器中打开"), () => editor(".", 1, sid)],
-        [tr("Move to project…", "迁移到项目…"), guard(promote)],
+        [tr("Move to project…", "迁移到项目…"), guard(promote)]]),
       ]));
       const bar = row(bread, tools);
       bar.classList.add("files-bar");
