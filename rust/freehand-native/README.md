@@ -188,3 +188,23 @@ offline-fixture model and synthetic bearer only. Run
 `python rust/freehand-native/tests/websocket_contract.py` after building.
 This is not the live provider/Workbench path: native steering, proxy CONNECT,
 session-level retries and durable session integration are still pending.
+
+## Mid-turn steering (checkpoint 24)
+
+The native Responses connection now accepts a bounded steering receiver and
+a persist-before-send inbox callback. The caller retains each message's stable ID
+and text; only an acknowledged, subsequently started continuation incorporates
+it into the result's transcript. The result includes earlier response usage
+separately from the terminal response. Terminal tool calls defer any unconsumed
+messages, and ambiguous sends never retry or disappear automatically.
+
+The synthetic CLI accepts `steers: [{"id":"a","text":"change","delay_ms":0}]`,
+optional `restore`, and an explicitly marked/empty `journal_root` with optional
+`journal_session`. This exercises real TLS frames with an independent peer and
+the existing laboratory's private, atomic session storage. The actual fixture
+journal is durable before send; a nonempty unresolved journal prevents automatic
+restart. No actual provider, user workspace or real quota is used.
+
+This is not yet connected to the Workbench composer or agent round loop; the
+caller must durably accept input, atomically settle confirmed items with the
+transcript, and handle deferred messages at the next safe boundary.
