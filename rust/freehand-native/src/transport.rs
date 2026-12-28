@@ -19,7 +19,7 @@ fn config(message: &'static str) -> Failure {
 /// Paths may include a gateway prefix, but only the fixed protocol suffix is appended.
 pub struct ApprovedHttpsEndpoint {
     url: Url,
-    protocol: Protocol,
+    pub(crate) protocol: Protocol,
 }
 pub(crate) fn approved_base(base: &str, approved_origin: &str) -> Result<Url> {
     let parse = |raw: &str| -> Result<Url> {
@@ -99,7 +99,7 @@ impl Drop for Credential {
     }
 }
 impl Credential {
-    fn token(&self) -> Option<&str> {
+    pub(crate) fn token(&self) -> Option<&str> {
         match self {
             Self::None => None,
             Self::Bearer(s) | Self::AnthropicKey(s) => Some(s),
@@ -147,7 +147,7 @@ fn uuid_header(raw: &str) -> Result<String> {
         &hex[20..]
     ))
 }
-fn make_headers(
+pub(crate) fn make_headers(
     endpoint: &ApprovedHttpsEndpoint,
     credential: &Credential,
     session_id: Option<&str>,
@@ -214,7 +214,7 @@ fn make_headers(
     }
     Ok(headers)
 }
-fn contains_secret(v: &Value, secret: &str) -> bool {
+pub(crate) fn contains_secret(v: &Value, secret: &str) -> bool {
     match v {
         Value::String(s) => s.contains(secret),
         Value::Array(a) => a.iter().any(|x| contains_secret(x, secret)),
@@ -226,8 +226,8 @@ fn contains_secret(v: &Value, secret: &str) -> bool {
 }
 
 pub struct HttpsTransport {
-    endpoint: ApprovedHttpsEndpoint,
-    client: Client,
+    pub(crate) endpoint: ApprovedHttpsEndpoint,
+    pub(crate) client: Client,
 }
 impl HttpsTransport {
     pub(crate) fn builder(connect: Duration) -> reqwest::ClientBuilder {

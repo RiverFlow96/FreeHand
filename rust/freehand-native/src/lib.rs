@@ -39,6 +39,7 @@ pub mod provider;
 pub mod quota;
 pub mod sessions;
 pub mod transport;
+pub mod websocket;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SESSION: &str = "native-fixture";
 const TICKET_TTL: Duration = Duration::from_secs(1800);

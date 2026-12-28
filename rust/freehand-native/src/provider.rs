@@ -98,7 +98,7 @@ pub(crate) fn failure(code: Option<&str>, message: String, err: &Value) -> Failu
         retry_after,
     }
 }
-fn retry_after(v: Option<&reqwest::header::HeaderValue>) -> Option<f64> {
+pub(crate) fn retry_after(v: Option<&reqwest::header::HeaderValue>) -> Option<f64> {
     let s = v?.to_str().ok()?;
     s.parse::<f64>()
         .ok()
@@ -401,7 +401,7 @@ impl Default for Bounds {
         }
     }
 }
-async fn bounded<F: std::future::Future>(
+pub(crate) async fn bounded<F: std::future::Future>(
     future: F,
     limit: Duration,
     cancel: &mut watch::Receiver<bool>,
