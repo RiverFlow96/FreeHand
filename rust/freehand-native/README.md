@@ -208,3 +208,18 @@ restart. No actual provider, user workspace or real quota is used.
 This is not yet connected to the Workbench composer or agent round loop; the
 caller must durably accept input, atomically settle confirmed items with the
 transcript, and handle deferred messages at the next safe boundary.
+
+## Workbench TLS agent fixture (checkpoint 25)
+
+`web-lab-ws <marked-or-empty-lab-dir>` accepts a bounded JSON spec on stdin:
+`{"base":"https://127.0.0.1:PORT/v1","approved_origin":"https://127.0.0.1:PORT","ca_pem":"..."}`.
+No account credential is accepted. The Workbench now calls the existing native
+agent loop and ResponsesConnection directly. Durable ingress, queue withdrawal,
+cancel, SSE queue receipts, session-scoped sticky fallback and atomic transcript
++ steering settlement are covered by `tests/lab_ws_contract.py`. Ambiguous
+steering requires explicit reconciliation; never automatically send it again.
+
+Run the disposable developer preview from desktop-tauri/preview-ws.py (Python
+is only the synthetic peer harness, not a runtime dependency). Actual token
+streaming before a round completes, production workspaces, general agent tools,
+and real provider/account wiring remain open.
