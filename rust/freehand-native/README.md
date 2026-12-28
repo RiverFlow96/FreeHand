@@ -303,3 +303,24 @@ Run the independent end-to-end test (after `uv sync --locked --extra dev`):
 cargo build --locked --manifest-path rust/freehand-native/Cargo.toml
 RUST_ANYTHING_MODE=old .venv/bin/python rust/freehand-native/tests/lab_workspace_contract.py
 ```
+
+## Incremental native Workbench streaming (checkpoint 31)
+
+The actual HTTP agent fixture, TLS WebSocket agent and its HTTPS fallback
+now emit assistant text *during* the upstream response, not only after
+completion. The observer consumes normalized public output-text deltas,
+never reasoning or tool-call arguments. It is enabled solely for the
+unauthenticated numeric-loopback offline fixture, not credential-bearing
+provider requests. The fixed subprocess fixture also streams bounded
+decoded stdout/stderr while running, including split UTF-8 characters.
+
+`native_preview` and `native_tool_preview` are transient SSE events tied to
+the current durable sequence without advancing it. A subscription gets
+durable replay (or journal snapshot) first, then the current bounded
+preview; reconnect resets and replaces the transient prefix. The client
+treats it as inert text until the committed assistant/tool result arrives,
+avoiding duplicate history entries. On cancellation, protocol failure or
+restart the incomplete assistant preview is discarded; durable tool intent
+and completed results remain. These previews are not persisted as model
+context. Assistant preview is capped at 128 KiB and the recent tool preview
+at 6000 bytes. The installed stable Electron/Python app is unchanged.
