@@ -52,3 +52,16 @@ See DECISIONS.md and HANDOFF.md. Active original feature branch unchanged.
 | Standalone app replay, obligations, and lift | Open | No app-wide replay or cutover |
 
 The generated PORT_MAP measures analyzer-recognized units, not complete app coverage. Its progress is NOT the percentage of the entire migration. 41 callable functions use Rust under temporary PyO3 bridges. Python/Electron still run the app and will be removed only at final cutover. Tests cover desktop-independent logic; Windows platform branch was simulated, not run on Windows.
+
+### Checkpoint 29: native Files and user image attachments
+
+`freehand-native/src/files.rs` binds bounded read-only file operations to
+explicitly approved project directory capabilities or to the current
+session's images directory. `pictures.rs` validates bounded raster payloads
+and numbered attachment names; `lab.rs` persists images and history via
+the existing redo transaction; `lab_http.rs` exposes authenticated
+Workbench listing, search, file preview and download endpoints and a
+session-scoped image ticket. Original frontend preview rendering is reused
+with mutating/open/reveal controls suppressed. Arbitrary filesystem
+access, edits, execution, real provider calls and complete OS sandboxing
+remain open. See native README for limits and denied path classes.

@@ -1413,7 +1413,7 @@ async function fileMenu(anchor, sid, path, extra = []) {
       ...(info.can_edit ? [["Open in editor", () => fileAction(sid, path, "editor")]] : []),
       ...(info.can_open ? [["Open with default app", () => fileAction(sid, path, "open")]] : []),
       ...(info.can_preview ? [["Open in Preview", () => fileAction(sid, path, "preview")]] : []),
-      [info.reveal_label, () => fileAction(sid, path, "reveal")],
+      ...(info.read_only ? [] : [[info.reveal_label, () => fileAction(sid, path, "reveal")]]),
       ...extra,
       "-",
       ["Download", () => { void downloadFile(sid, path, info.name); }],

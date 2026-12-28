@@ -32,9 +32,11 @@ pub mod agent_fixture;
 mod anthropic;
 pub mod bash_adapter;
 mod chat;
+mod files;
 pub mod gitgraph;
 pub mod lab;
 mod lab_http;
+mod pictures;
 pub mod process_fixture;
 mod projects;
 pub mod provider;
@@ -194,6 +196,7 @@ impl Fixture {
                     || scope.starts_with("/api/sessions/")
                         && path.strip_prefix(scope).is_some_and(|rest| {
                             rest == "events"
+                                || (rest == "file" && self.lab.is_some())
                                 || rest
                                     .strip_prefix("images/")
                                     .is_some_and(|name| !name.contains('/'))

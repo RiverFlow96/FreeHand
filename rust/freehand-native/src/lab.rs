@@ -154,7 +154,7 @@ fn recover(d: &Dir) -> io::Result<()> {
     state.remove_file(PENDING)?;
     dir_sync(&state)
 }
-fn append_redo(log: &Dir, pending: &Value) -> io::Result<()> {
+fn validated_redo<'a>(log: &Dir, pending: &'a Value) -> io::Result<(&'a [u8], usize)> {
     let base = pending["base_len"]
         .as_u64()
         .ok_or_else(|| invalid("invalid redo length"))? as usize;
@@ -176,6 +176,10 @@ fn append_redo(log: &Dir, pending: &Value) -> io::Result<()> {
             "journal changed outside native transaction; refusing recovery",
         ));
     }
+    Ok((suffix, raw.len() - base))
+}
+fn append_redo(log: &Dir, pending: &Value) -> io::Result<()> {
+    let (suffix, already) = validated_redo(log, pending)?;
     let mut opts = private_options();
     opts.read(true).write(true);
     let mut f = log.open_with(JOURNAL, &opts)?;
@@ -183,7 +187,7 @@ fn append_redo(log: &Dir, pending: &Value) -> io::Result<()> {
         return Err(invalid("invalid journal"));
     }
     f.seek(SeekFrom::End(0))?;
-    f.write_all(&suffix[raw.len() - base..])?;
+    f.write_all(&suffix[already..])?;
     f.sync_all()
 }
 fn apply(d: &Dir, pending: &Value) -> io::Result<()> {
@@ -197,6 +201,46 @@ fn apply(d: &Dir, pending: &Value) -> io::Result<()> {
     let transcript = json_bytes(&pending["transcript"])?;
     if pending["meta"]["transcript_sha"].as_str() != Some(&sha(&transcript)) {
         return Err(invalid("redo transcript hash mismatch"));
+    }
+    if let Some(pictures) = pending.get("pictures") {
+        validated_redo(&log, pending)?;
+        let pics = pictures
+            .as_array()
+            .filter(|a| a.len() <= 4)
+            .ok_or_else(|| invalid("Invalid pending pictures"))?;
+        let images = d.open_dir_nofollow("images")?;
+        let mut size = 0;
+        let mut checked = Vec::new();
+        for p in pics {
+            let (name, bytes) = crate::pictures::redo_item(p)?;
+            size += bytes.len();
+            if size > crate::pictures::MAX_TOTAL || checked.iter().any(|(n, _)| n == &name) {
+                return Err(invalid("Invalid pending picture batch"));
+            }
+            checked.push((name, bytes));
+        }
+        let mut new_files = Vec::new();
+        for (name, bytes) in checked {
+            match images.symlink_metadata(&name) {
+                Ok(m) => {
+                    #[cfg(unix)]
+                    {
+                        use cap_std::fs::MetadataExt;
+                        if m.nlink() != 1 {
+                            return Err(invalid("Unsafe existing attachment"));
+                        }
+                    }
+                    if !m.is_file() || read(&images, &name)? != bytes {
+                        return Err(invalid("Existing image differs from durable attachment"));
+                    }
+                }
+                Err(e) if e.kind() == io::ErrorKind::NotFound => new_files.push((name, bytes)),
+                Err(e) => return Err(e),
+            }
+        }
+        for (name, bytes) in new_files {
+            atomic(&images, &name, &bytes)?;
+        }
     }
     append_redo(&log, pending)?;
     write_json(d, "messages.json", &pending["messages"])?;
@@ -213,6 +257,14 @@ fn prepare_turn(
     d: &Dir,
     message: &str,
     reply: Option<&Value>,
+) -> io::Result<(Value, String, usize, f64)> {
+    prepare_turn_pictures(d, message, reply, &[])
+}
+fn prepare_turn_pictures(
+    d: &Dir,
+    message: &str,
+    reply: Option<&Value>,
+    pictures: &[crate::pictures::Picture],
 ) -> io::Result<(Value, String, usize, f64)> {
     let state = d.open_dir_nofollow(".state")?;
     let log = d.open_dir_nofollow("log")?;
@@ -262,7 +314,15 @@ fn prepare_turn(
         },
     )?;
     messages_array.push(json!({"text":message.chars().take(4000).collect::<String>(),"items":items.len(),"time":at,"commit":null}));
-    items.push(json!({"role":"user","content":message}));
+    if pictures.is_empty() {
+        items.push(json!({"role":"user","content":message}));
+    } else {
+        let mut content = vec![json!({"type":"input_text","text":message})];
+        for pic in pictures {
+            content.push(json!({"type":"input_image","image_url":format!("data:{};base64,{}",pic.mime,pic.base64()),"detail":"auto"}));
+        }
+        items.push(json!({"role":"user","content":content}));
+    }
     if let Some(r) = reply {
         let kept = r["digest"]["kept"]
             .as_array()
@@ -294,13 +354,39 @@ fn prepare_turn(
             "uncommitted trailing journal record; recovery refused",
         ));
     }
+    let numbered = if pictures.is_empty() {
+        Vec::new()
+    } else {
+        let mut count = 0usize;
+        for line in bytes.split(|&b| b == b'\n').filter(|l| !l.is_empty()) {
+            let ev: Value = serde_json::from_slice(line).map_err(io::Error::other)?;
+            if ev["kind"] == "user" {
+                count = count
+                    .checked_add(ev["images"].as_u64().unwrap_or(0) as usize)
+                    .ok_or_else(|| invalid("Image count overflow"))?;
+            }
+        }
+        crate::pictures::numbered(d, count, pictures)?
+    };
+    let names = numbered
+        .iter()
+        .map(|p| p["name"].clone())
+        .collect::<Vec<_>>();
+    let mut user =
+        json!({"ts":at,"turn":turn,"kind":"user","text":message,"images":pictures.len()});
+    if !pictures.is_empty() {
+        user["pictures"] = json!(names);
+    }
     let events = [
-        json!({"ts":at,"turn":turn,"kind":"user","text":message,"images":0}),
+        user,
         json!({"ts":at,"turn":turn,"kind":"assistant","text":answer}),
         json!({"ts":at,"turn":turn,"kind":"turn_end","status":"replied","summary":""}),
     ];
     let suffix = events.iter().map(|e| format!("{e}\n")).collect::<String>();
-    let redo = json!({"base_len":bytes.len(),"base_sha":sha(&bytes),"suffix":suffix,"messages":messages,"transcript":transcript,"meta":meta});
+    let mut redo = json!({"base_len":bytes.len(),"base_sha":sha(&bytes),"suffix":suffix,"messages":messages,"transcript":transcript,"meta":meta});
+    if !numbered.is_empty() {
+        redo["pictures"] = json!(numbered);
+    }
     Ok((redo, answer, index, at))
 }
 
@@ -661,6 +747,7 @@ struct ActiveAgent {
 }
 pub struct Lab {
     root: Dir,
+    lab_path: std::path::PathBuf,
     sessions: Dir,
     _owner: OwnedLock,
     streams: HashMap<String, Events>,
@@ -759,6 +846,7 @@ impl Lab {
         }
         Ok(Self {
             root,
+            lab_path: path.canonicalize()?,
             sessions,
             _owner: owner,
             streams: HashMap::new(),
@@ -1304,6 +1392,9 @@ impl Lab {
             let (profile, prefs) = self.selection(id)?;
             crate::settings::decorate(state, &profile, &prefs)?;
         }
+        if self.projects.is_some() {
+            state["image_max_bytes"] = json!(crate::pictures::MAX_TOTAL);
+        }
         Ok(())
     }
     pub fn session_config(&mut self, id: &str, data: &Value) -> io::Result<Value> {
@@ -1391,6 +1482,107 @@ impl Lab {
             .or_insert_with(|| Events::new(previous))
             .emit(json!({"type":"flags","state":state}));
         Ok(json!({"state":state}))
+    }
+    fn project_files(
+        &self,
+        id: Option<&str>,
+        cwd: Option<&str>,
+        session_images: bool,
+    ) -> io::Result<crate::files::FileRoot> {
+        let approved = self.approved_projects()?;
+        match (id, cwd) {
+            (Some(id), None) if valid_id(id) => {
+                let d = self.sessions.open_dir_nofollow(id)?;
+                let meta = fetch(&d, "session.json")?;
+                if meta["id"] != id {
+                    return Err(invalid("Session ID mismatch"));
+                }
+                // Attached pictures are private to this session and reopenable even
+                // if its project has subsequently moved or been revoked.
+                if session_images || meta["project"].is_null() {
+                    return crate::files::FileRoot::session_images(
+                        d.open_dir_nofollow("images")?,
+                        self.lab_path.join("sessions").join(id).join("images"),
+                    );
+                }
+                self.recheck_session_project(&meta)?;
+                let path = meta["project"]
+                    .as_str()
+                    .ok_or_else(|| invalid("Missing project"))?;
+                let (root, binding) = approved.resolve(path)?;
+                crate::files::FileRoot::project(Path::new(&root), &binding)
+            }
+            (None, Some(path)) if !session_images => {
+                let (root, binding) = approved.resolve(path)?;
+                crate::files::FileRoot::project(Path::new(&root), &binding)
+            }
+            _ => Err(invalid("Choose exactly one approved project or session")),
+        }
+    }
+    fn linked_files(&self, id: &str, raw: &str) -> io::Result<crate::files::FileRoot> {
+        let pictures = self.project_files(Some(id), None, true)?;
+        if pictures.contains_absolute(raw) {
+            return Ok(pictures);
+        }
+        self.project_files(Some(id), None, false)
+    }
+    pub fn file_list(&self, query: &HashMap<String, String>) -> io::Result<Value> {
+        if query
+            .keys()
+            .any(|k| !["session", "cwd", "folder", "root", "path"].contains(&k.as_str()))
+            || query.contains_key("cwd") && query.contains_key("folder")
+        {
+            return Err(invalid("Invalid file list query"));
+        }
+        let root = query.get("root").map_or("work", String::as_str);
+        if !matches!(root, "work" | "session") {
+            return Err(invalid("Invalid file list root"));
+        }
+        self.project_files(
+            query.get("session").map(String::as_str),
+            query
+                .get("cwd")
+                .or_else(|| query.get("folder"))
+                .map(String::as_str),
+            root == "session",
+        )?
+        .list(query.get("path").map_or(".", String::as_str))
+    }
+    pub fn file_search(&self, query: &HashMap<String, String>) -> io::Result<Value> {
+        if query
+            .keys()
+            .any(|k| !["session", "cwd", "q"].contains(&k.as_str()))
+        {
+            return Err(invalid("Invalid file search query"));
+        }
+        self.project_files(
+            query.get("session").map(String::as_str),
+            query.get("cwd").map(String::as_str),
+            false,
+        )?
+        .search(query.get("q").map_or("", String::as_str))
+    }
+    pub fn file_info(&self, id: &str, path: &str) -> io::Result<Value> {
+        self.linked_files(id, path)?.info(path)
+    }
+    pub fn file_preview(&self, id: &str, path: &str) -> io::Result<Value> {
+        self.linked_files(id, path)?.preview(path)
+    }
+    pub fn file_raster(&self, id: &str, path: &str) -> io::Result<(Vec<u8>, &'static str)> {
+        self.linked_files(id, path)?.raster(path)
+    }
+    pub fn file_download(&self, id: &str, path: &str) -> io::Result<(Vec<u8>, String)> {
+        self.linked_files(id, path)?.download(path)
+    }
+    pub fn attached_picture(&self, id: &str, name: &str) -> io::Result<(Vec<u8>, &'static str)> {
+        if name.rsplit_once('.').is_none_or(|(n, e)| {
+            n.len() != 4
+                || !n.bytes().all(|b| b.is_ascii_digit())
+                || !matches!(e, "png" | "jpg" | "gif" | "webp")
+        }) {
+            return Err(invalid("Invalid attachment name"));
+        }
+        self.project_files(Some(id), None, true)?.raster(name)
     }
     fn offline_service(&self) -> &str {
         if self.projects.is_some() {
@@ -2310,6 +2502,32 @@ impl Lab {
         self.submit_with(id, message, Some(response))
     }
     fn submit_with(&mut self, id: &str, message: &str, reply: Option<&Value>) -> io::Result<()> {
+        self.submit_with_pictures(id, message, reply, &[])
+    }
+    pub fn submit_project_pictures(
+        &mut self,
+        id: &str,
+        message: &str,
+        data: &Value,
+    ) -> io::Result<()> {
+        self.approved_projects()?;
+        let pics = crate::pictures::input(data, |name| {
+            self.attached_picture(id, name).map(|(bytes, _)| bytes)
+        })?;
+        let message = if message.trim().is_empty() && !pics.is_empty() {
+            "(see the image)"
+        } else {
+            message
+        };
+        self.submit_with_pictures(id, message, None, &pics)
+    }
+    fn submit_with_pictures(
+        &mut self,
+        id: &str,
+        message: &str,
+        reply: Option<&Value>,
+        pictures: &[crate::pictures::Picture],
+    ) -> io::Result<()> {
         if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_TEXT {
             return Err(invalid("invalid session or message"));
         }
@@ -2335,7 +2553,11 @@ impl Lab {
                 "steering inbox requires reconciliation",
             ));
         }
-        let (pending, answer, index, at) = prepare_turn(&d, message, reply)?;
+        let (pending, answer, index, at) = if pictures.is_empty() {
+            prepare_turn(&d, message, reply)?
+        } else {
+            prepare_turn_pictures(&d, message, reply, pictures)?
+        };
         // Build event projection before committing; no fallible snapshot read after durable success.
         let mut public_state = self.snapshot()?.state(id)?;
         let inspected = crate::inspect_history(pending["transcript"].clone())
@@ -2363,7 +2585,15 @@ impl Lab {
             .streams
             .entry(id.to_owned())
             .or_insert_with(|| Events::new(previous));
-        stream.emit(json!({"type":"user","text":message,"images":0,"n":index,"at":at}));
+        let names = pending["pictures"]
+            .as_array()
+            .map_or_else(Vec::new, |a| a.iter().map(|v| v["name"].clone()).collect());
+        let mut event =
+            json!({"type":"user","text":message,"images":pictures.len(),"n":index,"at":at});
+        if !names.is_empty() {
+            event["pictures"] = json!(names);
+        }
+        stream.emit(event);
         stream.emit(json!({"type":"text","delta":answer}));
         stream.emit(json!({"type":"turn_end","status":"replied","summary":"","state":state,"elapsed_s":0.0}));
         stream.emit(json!({"type":"idle","state":state}));
@@ -2461,6 +2691,8 @@ impl Lab {
                 &p,
                 &crate::settings::session_preferences(&settings),
             )?;
+            v["image_input_max"] = json!(crate::pictures::MAX_TOTAL);
+            v["image_max_bytes"] = json!(crate::pictures::MAX_TOTAL);
             v["theme"] = json!(settings["values"]["web_theme"].as_str().unwrap_or("dark"));
             v["show_thinking"] = json!(
                 settings["values"]["show_thinking"]
@@ -2703,6 +2935,52 @@ mod tests {
                 .len(),
             3
         );
+    }
+
+    #[test]
+    fn partial_picture_redo_recovers_exactly_once() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("lab");
+        let mut lab = Lab::open(&root).unwrap();
+        let id = lab.create().unwrap();
+        let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+        let state = d.open_dir_nofollow(".state").unwrap();
+        let images = d.open_dir_nofollow("images").unwrap();
+        let data = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwAB/YP9WAAAAABJRU5ErkJggg==";
+        let pics = crate::pictures::input(&json!({"images":[{"data":data},{"data":data}]}), |_| {
+            Err(invalid("not expected"))
+        })
+        .unwrap();
+        let (pending, _, _, _) = prepare_turn_pictures(&d, "attached", None, &pics).unwrap();
+        write_json(&state, PENDING, &pending).unwrap();
+        atomic(&images, "0001.png", &pics[0].bytes).unwrap();
+        drop(images);
+        drop(state);
+        drop(d);
+        drop(lab);
+        for _ in 0..2 {
+            let lab = Lab::open(&root).unwrap();
+            let d = lab.sessions.open_dir_nofollow(&id).unwrap();
+            let state = d.open_dir_nofollow(".state").unwrap();
+            let images = d.open_dir_nofollow("images").unwrap();
+            assert!(!state.exists(PENDING));
+            assert_eq!(fetch(&state, "meta.json").unwrap()["native_event_seq"], 4);
+            for (i, pic) in pics.iter().enumerate() {
+                assert_eq!(
+                    read(&images, &format!("{:04}.png", i + 1)).unwrap(),
+                    pic.bytes
+                );
+            }
+            let page = lab.history(&id, "recent", "").unwrap();
+            let users: Vec<_> = page["history"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|e| e["type"] == "user")
+                .collect();
+            assert_eq!(users.len(), 1);
+            assert_eq!(users[0]["pictures"], json!(["0001.png", "0002.png"]));
+        }
     }
 
     #[test]
