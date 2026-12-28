@@ -182,7 +182,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             match result{Ok(v)=>println!("{v}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
         }
         [arg,idle,total,cancel] if arg=="provider-ws-fixture" => {
-            use freehand_native::{provider::{Bounds,Protocol,Failure},transport::{ApprovedHttpsEndpoint,Credential,HttpsTransport},websocket::ResponsesConnection};
+            use freehand_native::{provider::{Bounds,Protocol,Failure},transport::{ApprovedHttpsEndpoint,Credential,HttpsTransport},websocket::{ResponsesConnection,SteerControl},steering::{SteerInput,SteeringInbox}};
             let idle=idle.parse::<u64>()?;let total=total.parse::<u64>()?;let cancel=cancel.parse::<u64>()?;
             if idle==0||total==0||idle>60_000||total>120_000{return Err("Invalid fixture deadlines".into());}
             let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
@@ -191,6 +191,8 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let bounds=Bounds{idle:std::time::Duration::from_millis(idle),total:std::time::Duration::from_millis(total)};
             let (tx,rx)=tokio::sync::watch::channel(false);
             if cancel!=0{let tx=tx.clone();tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=tx.send(true);});}
+            let mut checkpoints=Vec::new();
+            let mut journal_id:Option<String>=None;
             let outcome=async {
                 let conf=|message:&str|Failure{kind:"Configuration",message:message.to_owned(),status:None,code:None,retry_after:None};
                 if spec["body"]["model"]!="offline-fixture"{return Err(conf("only the offline fixture model is allowed"));}
@@ -207,13 +209,62 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
                 let repeat=spec["repeat"].as_u64().unwrap_or(1);
                 if !(1..=3).contains(&repeat){return Err(conf("invalid fixture repeat"));}
                 let mut results=Vec::new();
+                if let Some(steers)=spec.get("steers") {
+                    if repeat!=1{return Err(conf("steering fixture runs one chain"));}
+                    let steers=steers.as_array().filter(|a|a.len()<=64).ok_or_else(||conf("invalid steering fixture"))?;
+                    let mut inbox=if let Some(snapshot)=spec.get("restore") {
+                        SteeringInbox::restore(snapshot)?
+                    } else {SteeringInbox::default()};
+                    if !secret.is_empty()&&inbox.contains_secret(secret){return Err(conf("fixture secret in restored inbox"));}
+                    let mut journal=if let Some(path)=spec["journal_root"].as_str(){
+                        let mut lab=freehand_native::lab::Lab::open(std::path::Path::new(path))
+                            .map_err(|_|conf("invalid marked steering lab"))?;
+                        let id=if let Some(id)=spec["journal_session"].as_str(){id.to_owned()}else{lab.create().map_err(|_|conf("could not create steering lab session"))?};
+                        journal_id=Some(id.clone());
+                        lab.begin_agent(&id,"Steering fixture test").map_err(|_|Failure{kind:"Ambiguous",message:"session steering journal needs reconciliation".into(),status:None,code:None,retry_after:None})?;
+                        Some((lab,id))
+                    }else{None};
+                    let mut persist=|snapshot:&serde_json::Value| {
+                        if !secret.is_empty()&&snapshot.to_string().contains(secret) {
+                            return Err(conf("fixture secret in checkpoint"));
+                        }
+                        if spec["fail_persist_at"].as_u64()==Some(checkpoints.len() as u64){
+                            return Err(Failure{kind:"Storage",message:"synthetic checkpoint failure".into(),status:None,code:None,retry_after:None});
+                        }
+                        if let Some((lab,id))=&mut journal{
+                            lab.checkpoint_steering(id,snapshot).map_err(|_|Failure{kind:"Storage",message:"could not commit steering journal".into(),status:None,code:None,retry_after:None})?;
+                        }
+                        checkpoints.push(snapshot.clone());Ok(())
+                    };
+                    let (sender,mut receiver)=tokio::sync::mpsc::channel(64);
+                    let mut later=Vec::new();
+                    for item in steers {
+                        let input=SteerInput{id:item["id"].as_str().ok_or_else(||conf("invalid steer ID"))?.into(),
+                            text:item["text"].as_str().ok_or_else(||conf("invalid steer text"))?.into()};
+                        if !secret.is_empty()&&(input.id.contains(secret)||input.text.contains(secret)){return Err(conf("fixture secret in steering input"));}
+                        let delay=item["delay_ms"].as_u64().unwrap_or(0);
+                        if delay>60_000{return Err(conf("invalid steer delay"));}
+                        if delay==0 {inbox.enqueue(input,&mut persist)?;} else {later.push((delay,input));}
+                    }
+                    later.sort_by_key(|(delay,_)|*delay);
+                    tokio::spawn(async move{
+                        let start=tokio::time::Instant::now();
+                        for (delay,input) in later {
+                            tokio::time::sleep_until(start+std::time::Duration::from_millis(delay)).await;
+                            if sender.send(input).await.is_err(){break;}
+                        }
+                    });
+                    let result=session.call_steered(spec["body"].clone(),bounds,rx.clone(),SteerControl{inbox:&mut inbox,receiver:&mut receiver,persist:&mut persist}).await?;
+                    results.push(result);
+                    return Ok(serde_json::json!({"results":results,"checkpoints":checkpoints,"journal_session":journal_id}));
+                }
                 for _ in 0..repeat {
                     results.push(session.call(spec["body"].clone(),bounds,rx.clone()).await?);
                 }
                 Ok(serde_json::json!(results))
             }.await;
             drop(tx);
-            match outcome{Ok(result)=>println!("{result}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
+            match outcome{Ok(result)=>println!("{result}"),Err(err)=>{let mut error=err.value();if spec.get("steers").is_some(){error["checkpoints"]=serde_json::json!(checkpoints);error["journal_session"]=serde_json::json!(journal_id);}println!("{error}");return Err(err.into());}}
         }
         [arg,protocol,idle,total,cancel] if arg=="provider-tls-fixture" => {
             use freehand_native::{provider::{Bounds,Protocol,Failure},transport::{ApprovedHttpsEndpoint,Credential,HttpsTransport}};

@@ -38,6 +38,7 @@ pub mod process_fixture;
 pub mod provider;
 pub mod quota;
 pub mod sessions;
+pub mod steering;
 pub mod transport;
 pub mod websocket;
 const VERSION: &str = env!("CARGO_PKG_VERSION");

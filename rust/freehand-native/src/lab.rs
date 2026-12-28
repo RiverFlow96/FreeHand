@@ -850,6 +850,73 @@ impl Lab {
             json!({"model":"offline-fixture","instructions":"Native offline fixture. No provider or tool calls.","input":items,"tools":[],"parallel_tool_calls":false,"reasoning":{"effort":"medium"},"store":false,"include":["reasoning.encrypted_content"],"stream":true}),
         )
     }
+    /// Durable steering state is stored in the same marked session and under
+    /// its exclusive turn lease. A failed/ambiguous send cannot be reset by
+    /// beginning a new turn; a future transcript reconciliation must settle it.
+    pub fn steering_snapshot(&self, id: &str) -> io::Result<Value> {
+        if !valid_id(id) {
+            return Err(invalid("invalid session ID"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("session ID mismatch"));
+        }
+        let state = d.open_dir_nofollow(".state")?;
+        match fetch(&state, "native-steering.json") {
+            Ok(v) => {
+                crate::steering::SteeringInbox::restore(&v).map_err(io::Error::other)?;
+                Ok(v)
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(json!([])),
+            Err(e) => Err(e),
+        }
+    }
+    pub fn checkpoint_steering(&mut self, id: &str, snapshot: &Value) -> io::Result<()> {
+        let active = self
+            .active
+            .get(id)
+            .ok_or_else(|| invalid("no active agent"))?;
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if agent_revision(&d)? != active.base {
+            return Err(invalid("session changed during steering"));
+        }
+        crate::steering::SteeringInbox::restore(snapshot).map_err(io::Error::other)?;
+        let old = self.steering_snapshot(id)?;
+        let prior = old
+            .as_array()
+            .ok_or_else(|| invalid("invalid old steering state"))?;
+        let next = snapshot
+            .as_array()
+            .ok_or_else(|| invalid("invalid steering state"))?;
+        if next.len() < prior.len() || next.len() > prior.len() + 1 {
+            return Err(invalid(
+                "steering checkpoint cannot discard or batch messages",
+            ));
+        }
+        for (a, b) in prior.iter().zip(next) {
+            if a["id"] != b["id"] || a["text"] != b["text"] {
+                return Err(invalid("steering checkpoint cannot overwrite messages"));
+            }
+            let from = a["state"].as_str().unwrap_or("");
+            let to = b["state"].as_str().unwrap_or("");
+            if from != to
+                && !matches!(
+                    (from, to),
+                    ("queued", "sending" | "deferred")
+                        | ("sending", "accepted" | "deferred")
+                        | ("accepted", "incorporated" | "deferred")
+                )
+            {
+                return Err(invalid("invalid steering checkpoint transition"));
+            }
+        }
+        if next.len() > prior.len() && next.last().is_none_or(|v| v["state"] != "queued") {
+            return Err(invalid("new steering entry must be queued"));
+        }
+        let state = d.open_dir_nofollow(".state")?;
+        write_json(&state, "native-steering.json", snapshot)
+    }
+
     /// Reserve the session lock for the duration of the checkpointed agent turn.
     pub fn begin_agent(
         &mut self,
@@ -872,6 +939,15 @@ impl Lab {
         let guard = session_lock(&d)?;
         recover(&d)?;
         recover_agent_turn(&d)?;
+        let steering = self.steering_snapshot(id)?;
+        // Existing unresolved steering entries are never silently replayed or
+        // dropped on restart. Explicit reconciliation is required.
+        if !steering.as_array().is_some_and(Vec::is_empty) {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "steering inbox requires reconciliation",
+            ));
+        }
         let state = d.open_dir_nofollow(".state")?;
         let raw = read(&d, "transcript.json")?;
         let meta = fetch(&state, "meta.json")?;
@@ -1526,6 +1602,60 @@ mod tests {
         assert_eq!(lab.seq(&id).unwrap(), 10);
         lab.submit(&id, "third").unwrap();
         assert_eq!(lab.seq(&id).unwrap(), 14);
+    }
+
+    #[test]
+    fn steering_checkpoint_survives_restart_without_replay() {
+        use crate::steering::{SteerInput, SteeringInbox};
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("lab");
+        let mut lab = Lab::open(&root).unwrap();
+        let id = lab.create().unwrap();
+        let (_seed, _rx) = lab.begin_agent(&id, "test").unwrap();
+        let mut inbox = SteeringInbox::default();
+        {
+            let mut persist = |v: &Value| {
+                lab.checkpoint_steering(&id, v)
+                    .map_err(|e| crate::provider::Failure::new("Storage", e.to_string()))
+            };
+            inbox
+                .enqueue(
+                    SteerInput {
+                        id: "s1".into(),
+                        text: "message".into(),
+                    },
+                    &mut persist,
+                )
+                .unwrap();
+            inbox.next_send(&mut persist).unwrap().unwrap();
+        }
+        let checkpoint = lab.steering_snapshot(&id).unwrap();
+        assert_eq!(checkpoint[0]["state"], "sending");
+        assert!(lab.checkpoint_steering(&id, &json!([])).is_err());
+        // Drop process-equivalent ownership with an uncompleted turn.
+        drop(lab);
+        let mut reopened = Lab::open(&root).unwrap();
+        assert_eq!(reopened.steering_snapshot(&id).unwrap(), checkpoint);
+        assert!(!SteeringInbox::restore(&checkpoint).unwrap().can_start());
+        assert_eq!(
+            reopened
+                .begin_agent(&id, "do not replay")
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::WouldBlock
+        );
+        let path = root
+            .join("sessions")
+            .join(&id)
+            .join(".state/native-steering.json");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
     }
 
     #[test]
