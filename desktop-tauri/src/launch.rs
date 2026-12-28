@@ -6,6 +6,7 @@ Usage:
   freehand-tauri-fixture --lab DIR        persistent marked offline lab
   freehand-tauri-fixture --snapshot DIR   explicitly selected read-only session snapshot
   freehand-tauri-fixture --read-only      read-only sample
+  freehand-tauri-fixture --git-workspace REPO  read-only Git History for one approved repository
   freehand-tauri-fixture --demo-quota     temporary offline lab with clearly synthetic 5h/7d indicators
   freehand-tauri-fixture --agent-fixture DIR PORT  local synthetic agent peer
   freehand-tauri-fixture --ws-fixture DIR SPEC_JSON  local TLS WebSocket agent peer
@@ -21,6 +22,7 @@ pub enum Mode {
     Lab(PathBuf),
     Snapshot(PathBuf),
     ReadOnly,
+    GitWorkspace(PathBuf),
     DemoQuota,
     Agent(PathBuf, u16),
     Ws(PathBuf, PathBuf),
@@ -75,6 +77,7 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
         [flag] if flag == "--demo-quota" => Mode::DemoQuota,
         [flag, path] if flag == "--lab" => Mode::Lab(p(path)?),
         [flag, path] if flag == "--snapshot" => Mode::Snapshot(p(path)?),
+        [flag, path] if flag == "--git-workspace" => Mode::GitWorkspace(p(path)?),
         [flag, path, port] if flag == "--agent-fixture" => Mode::Agent(
             p(path)?,
             port.parse::<u16>()

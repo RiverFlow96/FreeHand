@@ -114,6 +114,11 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
         }
         Mode::Snapshot(dir) => Ok((freehand_native::start_sessions(dir).await?, None)),
         Mode::ReadOnly => Ok((freehand_native::start_fixture().await?, None)),
+        Mode::GitWorkspace(root) => {
+            let lab = private_temp("freehand-tauri-git-lab-")?;
+            let server = freehand_native::start_lab_git(lab.path().to_path_buf(), root).await?;
+            Ok((server, Some(lab)))
+        }
         Mode::Agent(dir, port) => {
             ensure_private_lab(&dir)?;
             Ok((freehand_native::start_lab_agent(dir, port).await?, None))
