@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 try:                                   # imported as freehand.runtime.providers
-    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request, other_requests, cache_points as cache_helpers, auth_policy
+    from . import auth as _auth, imagefiles, osutil as _osutil, provider_wire, tool_pairs, responses_request, other_requests, cache_points as cache_helpers, auth_policy, websocket_policy
     from .calltrace import mark_cache_points
 except ImportError:                    # run as a script (container mode)
     import auth as _auth  # noqa: E402
@@ -50,6 +50,7 @@ except ImportError:                    # run as a script (container mode)
     import other_requests  # noqa: E402
     import cache_points as cache_helpers  # noqa: E402
     import auth_policy  # noqa: E402
+    import websocket_policy  # noqa: E402
     import osutil as _osutil  # noqa: E402
     from calltrace import mark_cache_points  # noqa: E402
 
@@ -387,7 +388,7 @@ class Responses:
             try:
                 return self.send_ws(agent, url, headers, body)
             except ws.HandshakeError as exc:
-                if exc.status in (401, 429) or exc.status >= 500:
+                if websocket_policy.upgrade_action(exc.status) == "http_error":
                     raise HTTPStatusError(exc.status, exc.body, _retry_after(exc.headers)) from None
                 agent.fallback_http(f"WebSocket mode refused (HTTP {exc.status}).")
             except (ws.Closed, OSError, TimeoutError) as exc:
