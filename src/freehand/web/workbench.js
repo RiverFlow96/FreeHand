@@ -636,6 +636,27 @@
           "此会话的文件夹不在 Git 仓库内，因此没有可显示的改动或历史。")));
         return;
       }
+      if (data.read_only === true) {
+        const content = el("div", "git-content");
+        const heading = row(icon("gitbranch"), el("b", "", data.branch || tr("Detached HEAD", "游离 HEAD")),
+          el("span", "git-sync", tr("Read-only history", "只读历史")));
+        heading.classList.add("git-heading");
+        heading.title = data.root;
+        body.replaceChildren(heading, content);
+        const key = sid + "\0" + data.root;
+        const state = graphStates.get(key) || {};
+        graphStates.set(key, state);
+        if (typeof window.FreehandGitGraph?.mount !== "function") {
+          content.append(text("Commit graph unavailable. Update or restart the native preview."));
+          return;
+        }
+        window.FreehandGitGraph.mount(content, {
+          request: (name, query) => request(name, query, sid),
+          active: () => active(body) && view.session === sid,
+          state, stashes: data.stashes || [], copy,
+        });
+        return;
+      }
       const content = el("div", "git-content"), tabs = el("div", "wb-tabs git-tabs");
       const refresh = () => open("git");
       const op = async (action, extra = {}) => {

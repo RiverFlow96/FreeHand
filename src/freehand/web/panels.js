@@ -81,6 +81,10 @@
   // Everything is in this one list, short as it is; the web preview is a tab of the side panel.
   workspaceButton.addEventListener("click", () => {
     const project = view.session ? view.state?.project : view.cwd;
+    if (summary?.read_only === true) {
+      popMenu(workspaceButton, [overviewRow(tr("Git history", "Git 历史"), () => openPanel("git"), "gitbranch")], "workspace-overview");
+      return;
+    }
     const quick = summary?.quick;
     popMenu(workspaceButton, [
       overviewRow(tr("Files", "文件"), () => openPanel("files"), "file"),
@@ -291,9 +295,9 @@
     if (branchChip.hidden) return;
     const label = next ? `${tr("New worktree", "新工作树")} · ${next.branch}`
       : `${s.branch || tr("detached", "游离 HEAD")}${s.worktree ? ` · ${tr("worktree", "工作树")}` : ""}`;
-    branchChip.replaceChildren(icon("gitbranch"), el("span", "", label), icon("down"));
+    branchChip.replaceChildren(icon("gitbranch"), el("span", "", label), ...(s.read_only ? [] : [icon("down")]));
     branchChip.classList.toggle("worktree", Boolean(next || s.worktree));
-    branchChip.title = next ? tr(`The conversation starts in a new folder on branch ${next.branch}, from `
+    branchChip.title = s.read_only ? tr("Read-only Git history", "只读 Git 历史") : next ? tr(`The conversation starts in a new folder on branch ${next.branch}, from `
       + `${next.base || s.branch}`, `会话将在新目录中开始，分支 ${next.branch}，基于 ${next.base || s.branch}`)
       : s.worktree ? tr(`A worktree of ${short(s.main)}`, `${short(s.main)} 的工作树`)
         : tr("The branch the work is on", "当前工作所在分支");
@@ -397,6 +401,7 @@
   branchChip.addEventListener("click", () => {
     const s = summary;
     if (!s?.repo) return;
+    if (s.read_only === true) { openPanel("git"); return; }
     const others = (s.branches || []).filter((b) => b !== s.branch);
     if (!view.session) {
       branchMenu([
