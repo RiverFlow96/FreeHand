@@ -416,6 +416,44 @@ mod tests {
         assert_eq!(std::fs::read_dir(b.path()).unwrap().count(), 0);
     }
     #[test]
+    fn project_preview_settings_and_model_choices_use_no_provider() {
+        let lab = private_temp("freehand-tauri-settings-").unwrap();
+        let root = private_temp("freehand-tauri-project-").unwrap();
+        let (server, _) = tauri::async_runtime::block_on(start(Mode::Projects(
+            lab.path().into(),
+            vec![root.path().into()],
+        )))
+        .unwrap();
+        request(
+            &server,
+            "/api/settings",
+            Some(serde_json::json!({"key":"web_theme","value":"light"})),
+        );
+        assert_eq!(request(&server, "/api/state", None)["theme"], "light");
+        let id = request(
+            &server,
+            "/api/sessions",
+            Some(serde_json::json!({"cwd":root.path()})),
+        )["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let result = request(
+            &server,
+            &format!("/api/sessions/{id}/config"),
+            Some(serde_json::json!({"key":"model","value":"gpt-5-pro"})),
+        );
+        assert_eq!(result["state"]["model"], "gpt-5-pro");
+        assert_eq!(result["state"]["reasoning_effort"], "high");
+        assert_eq!(result["state"]["model_calls"], 0);
+        assert!(
+            result["state"]["service"]
+                .as_str()
+                .unwrap()
+                .starts_with("TEST")
+        );
+    }
+    #[test]
     fn persistent_desktop_mode_reopens_conversation() {
         let root = private_temp("freehand-tauri-test-").unwrap();
         let (server, tmp) =
