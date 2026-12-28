@@ -169,3 +169,22 @@ API request or subscription usage. Production Chat Completions,
 Anthropic/Copilot, ChatGPT account routes, WebSocket, TLS/real provider
 auth, cumulative metering, tool execution and live cancellation UI still
 need migration.
+
+## Responses WebSocket transport (checkpoint 23)
+
+`ResponsesConnection` borrows an approved Responses HTTPS transport, credential,
+and session UUID. It upgrades a verified TLS connection using the existing client,
+then uses RFC6455 frames. A handshake timeout/refusal may fall back to HTTPS, once
+per session; 401/429/5xx and redirects remain status errors. After attempting
+`response.create`, failures never trigger an automatic replay, even before the
+first event. Frames, total response, inactivity, cancellation and HTTP fallback
+share bounded budgets; pings do not count as model progress. The returned object
+contains the normalized result, transport and fallback message if applicable.
+
+`provider-ws-fixture <idle-ms> <total-ms> <cancel-ms>` accepts a bounded JSON
+spec like the existing TLS fixture, with optional `repeat: 1..3` to exercise
+session affinity and sticky fallback. Numeric loopback, a dedicated test CA,
+offline-fixture model and synthetic bearer only. Run
+`python rust/freehand-native/tests/websocket_contract.py` after building.
+This is not the live provider/Workbench path: native steering, proxy CONNECT,
+session-level retries and durable session integration are still pending.
