@@ -454,6 +454,52 @@ mod tests {
         );
     }
     #[test]
+    fn project_files_and_picture_attachments_work_through_desktop_server() {
+        let lab = private_temp("freehand-tauri-files-").unwrap();
+        let root = private_temp("freehand-tauri-project-").unwrap();
+        std::fs::write(root.path().join("README.md"), "offline file").unwrap();
+        let (server, _) = tauri::async_runtime::block_on(start(Mode::Projects(
+            lab.path().into(),
+            vec![root.path().into()],
+        )))
+        .unwrap();
+        let id = request(
+            &server,
+            "/api/sessions",
+            Some(serde_json::json!({"cwd":root.path()})),
+        )["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let files = request(
+            &server,
+            &format!("/api/workbench/files?session={id}&root=work&path=."),
+            None,
+        );
+        assert_eq!(files["items"][0]["name"], "README.md");
+        assert_eq!(files["read_only"], true);
+        let preview = request(
+            &server,
+            &format!("/api/sessions/{id}/file-preview?path=README.md"),
+            None,
+        );
+        assert_eq!(preview["text"], "offline file");
+        request(
+            &server,
+            &format!("/api/sessions/{id}/message"),
+            Some(
+                serde_json::json!({"text":"attached","images":[{"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwAB/YP9WAAAAABJRU5ErkJggg=="}]}),
+            ),
+        );
+        let page = request(&server, &format!("/api/sessions/{id}?history=recent"), None);
+        assert!(page["history"].to_string().contains("0001.png"));
+        assert_eq!(page["state"]["model_calls"], 0);
+        assert_eq!(
+            std::fs::read(root.path().join("README.md")).unwrap(),
+            b"offline file"
+        );
+    }
+    #[test]
     fn persistent_desktop_mode_reopens_conversation() {
         let root = private_temp("freehand-tauri-test-").unwrap();
         let (server, tmp) =
