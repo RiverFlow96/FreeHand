@@ -244,3 +244,13 @@ search, trash/restore and read-only Git work in one Workbench. The private
 marked lab is separate from each project. Re-run with the approved roots after
 restart. No permanent purge, real provider, project file editing or arbitrary
 shell. The project capability is not a general sandbox.
+
+## Native preview settings (checkpoint 28)
+
+In `web-lab-projects`, General and Appearance preferences, model selection,
+reasoning effort, synthetic account/connection metadata and saved model lists
+persist in the private lab. The catalog is bundled and uses the gated Rust
+effort/list helpers. Existing sessions keep snapshots of their selected model,
+profile, test account and conversation preferences. Every connection is TEST;
+no real provider discovery, API keys, sign-in, quota polling or account
+credentials. The engine remains `offline-fixture` and performs no inference.
