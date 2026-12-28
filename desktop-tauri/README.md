@@ -105,3 +105,21 @@ round completes; production token-by-token streaming is still pending.
 For a display-free actual native HTTP self-test, build the native binary and run
 `python3 desktop-tauri/preview-ws.py --self-test`. An already running synthetic
 TLS peer can instead be supplied via explicit `--ws-fixture DIR SPEC_JSON`.
+
+### Open a real repository's Git history (read-only preview)
+
+From the migration checkout:
+
+```sh
+cargo build --locked --manifest-path desktop-tauri/Cargo.toml
+GDK_BACKEND=wayland ./desktop-tauri/target/debug/freehand-tauri-fixture --git-workspace "$PWD"
+```
+
+The argument explicitly approves one ordinary Git repository directory. The
+preview creates a separate disposable session lab and opens a Git History
+conversation. Use the Git tab in the side panel or the branch chip to open
+the graph. Commit details and pagination are local reads only, with no model
+or network calls. Linked worktrees, external object alternates, metadata
+symlinks and config redirects are deliberately unsupported in this mode.
+No repository edits or production authentication. No graphical run was
+verified in the cloud.
