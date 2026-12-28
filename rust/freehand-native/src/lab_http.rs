@@ -25,6 +25,21 @@ async fn run<T: Send + 'static>(
             "Project is not approved or its identity changed.",
             "project_forbidden",
         )),
+        Ok(Err(e)) if e.kind() == io::ErrorKind::FileTooLarge => Err(error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "File exceeds the preview size limit.",
+            "file_too_large",
+        )),
+        Ok(Err(e))
+            if e.kind() == io::ErrorKind::Unsupported
+                && e.to_string() == crate::files::PREVIEW_UNAVAILABLE =>
+        {
+            Err(error(
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                crate::files::PREVIEW_UNAVAILABLE,
+                "preview_unavailable",
+            ))
+        }
         Ok(Err(e)) => Err(snapshot_error(e)),
         Err(_) => Err(error(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -268,7 +283,12 @@ pub(super) async fn handle(
                 "forbidden",
             );
         }
-        let bytes = match to_bytes(body, MAX_BODY).await {
+        let project_message = path
+            .strip_prefix("/api/sessions/")
+            .and_then(|p| p.strip_suffix("/message"))
+            .is_some_and(sessions::valid_id)
+            && result!(run(lab.clone(), |l| Ok(l.project_mode())).await);
+        let bytes = match to_bytes(body, if project_message { 6_000_000 } else { MAX_BODY }).await {
             Ok(v) => v,
             Err(_) => {
                 return error(
@@ -435,6 +455,18 @@ pub(super) async fn handle(
                     "error",
                 );
             };
+            if project_message
+                && !data
+                    .get("files")
+                    .is_some_and(|v| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty()))
+                && data
+                    .get("mode")
+                    .is_none_or(|v| matches!(v.as_str(), Some("steer" | "queue")))
+            {
+                let id = id.to_owned();
+                result!(run(lab, move |l| l.submit_project_pictures(&id, &text, &data)).await);
+                return ok(json!({"result":"started"}));
+            }
             if ["images", "pictures", "files"].iter().any(|k| {
                 data.get(k)
                     .is_some_and(|v| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty()))
@@ -620,6 +652,20 @@ pub(super) async fn handle(
                 _ => ok(result!(run(lab, move |l| l.archived(&query)).await)),
             }
         }
+        "/api/workbench/files" | "/api/files" => {
+            if !f.bearer(&headers) {
+                return error(
+                    StatusCode::FORBIDDEN,
+                    "Bearer required for file listing.",
+                    "forbidden",
+                );
+            }
+            if path == "/api/workbench/files" {
+                ok(result!(run(lab, move |l| l.file_list(&query)).await))
+            } else {
+                ok(result!(run(lab, move |l| l.file_search(&query)).await))
+            }
+        }
         "/api/settings" | "/api/workbench/connections" => {
             if !f.bearer(&headers) {
                 return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
@@ -744,6 +790,79 @@ pub(super) async fn handle(
                                     .text("fixture"),
                             )
                             .into_response();
+                    }
+                    [
+                        _,
+                        action @ ("file-info" | "file-preview" | "file" | "download"),
+                    ] => {
+                        // Text metadata and downloads require the bearer. Image
+                        // elements use the existing session-scoped asset ticket.
+                        if *action != "file" && !f.bearer(&headers) {
+                            return error(StatusCode::FORBIDDEN, "Bearer required.", "forbidden");
+                        }
+                        if query
+                            .keys()
+                            .any(|k| !["path", "ticket"].contains(&k.as_str()))
+                        {
+                            return error(
+                                StatusCode::BAD_REQUEST,
+                                "Unexpected file query.",
+                                "error",
+                            );
+                        }
+                        let Some(p) = query.get("path").cloned() else {
+                            return error(StatusCode::BAD_REQUEST, "Path required.", "error");
+                        };
+                        return match *action {
+                            "file-info" => {
+                                ok(result!(run(lab, move |l| l.file_info(&id, &p)).await))
+                            }
+                            "file-preview" => {
+                                ok(result!(run(lab, move |l| l.file_preview(&id, &p)).await))
+                            }
+                            "file" => {
+                                let (bytes, kind) =
+                                    result!(run(lab, move |l| l.file_raster(&id, &p)).await);
+                                response(StatusCode::OK, kind, bytes)
+                            }
+                            _ => {
+                                let (bytes, name) =
+                                    result!(run(lab, move |l| l.file_download(&id, &p)).await);
+                                let mut out =
+                                    response(StatusCode::OK, "application/octet-stream", bytes);
+                                let encoded = name
+                                    .as_bytes()
+                                    .iter()
+                                    .map(|b| {
+                                        if b.is_ascii_alphanumeric() || b"-._".contains(b) {
+                                            (*b as char).to_string()
+                                        } else {
+                                            format!("%{b:02X}")
+                                        }
+                                    })
+                                    .collect::<String>();
+                                out.headers_mut().insert(
+                                    header::CONTENT_DISPOSITION,
+                                    format!("attachment; filename*=UTF-8''{encoded}")
+                                        .parse()
+                                        .unwrap(),
+                                );
+                                out
+                            }
+                        };
+                    }
+                    [_, "images", name] => {
+                        if query.keys().any(|k| k != "ticket") {
+                            return error(
+                                StatusCode::BAD_REQUEST,
+                                "Unexpected attachment query.",
+                                "error",
+                            );
+                        }
+                        let name = (*name).to_owned();
+                        let (bytes, kind) =
+                            result!(run(lab, move |l| l.attached_picture(&id, &name)).await);
+                        return response(StatusCode::OK, kind, bytes);
                     }
                     [_, "models"] => {
                         return ok(result!(
