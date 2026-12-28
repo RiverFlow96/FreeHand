@@ -82,3 +82,26 @@ visual screenshot or physical mouse/keyboard interaction was verified** here.
 Use the smoke command locally and confirm the UI visually. The headless smoke
 does not require or simulate a graphical display. No claim of production
 cutover or feature-complete replacement.
+
+### Test the native Workbench composer over a local TLS peer
+
+From this migration checkout, build the preview and run its disposable developer
+test harness:
+
+```sh
+cargo build --locked --manifest-path desktop-tauri/Cargo.toml
+GDK_BACKEND=wayland python3 desktop-tauri/preview-ws.py
+```
+
+Requires Python 3 and OpenSSL only for the **synthetic peer**. The desktop,
+Workbench server and agent loop themselves are Rust. The harness starts a
+numeric-loopback TLS endpoint with an ephemeral CA, creates a temporary marked
+session lab, and opens the distinct Tauri preview; no real provider, subscription,
+project or credential is touched. Send a message; during the simulated reply
+send another with Enter (steer) or Ctrl+Enter (queue). Type "herramienta" to
+exercise the deterministic echo tool. The final output becomes visible when the
+round completes; production token-by-token streaming is still pending.
+
+For a display-free actual native HTTP self-test, build the native binary and run
+`python3 desktop-tauri/preview-ws.py --self-test`. An already running synthetic
+TLS peer can instead be supplied via explicit `--ws-fixture DIR SPEC_JSON`.
