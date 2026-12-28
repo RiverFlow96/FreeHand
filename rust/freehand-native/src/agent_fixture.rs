@@ -249,7 +249,7 @@ pub async fn run_checkpointed(
     persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     run_with_process(
-        p, port, input, max_rounds, bounds, cancel, None, None, persist,
+        p, port, input, max_rounds, bounds, cancel, None, None, None, None, persist,
     )
     .await
 }
@@ -263,6 +263,8 @@ pub(crate) async fn run_with_process(
     cancel: watch::Receiver<bool>,
     process: Option<&crate::process_fixture::Workspace>,
     workspace: Option<&crate::workspace_fixture::Workspace>,
+    observer: Option<&mut provider::LiveObserver<'_>>,
+    tool_observer: Option<&mut crate::process_fixture::OutputObserver<'_>>,
     persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     run_agent(
@@ -274,6 +276,8 @@ pub(crate) async fn run_with_process(
         cancel,
         process,
         workspace,
+        observer,
+        tool_observer,
         persist,
     )
     .await
@@ -294,16 +298,20 @@ impl AgentTransport<'_> {
         request: Value,
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
         match self {
             Self::Http(port) => {
-                provider::call_protocol_fixture(p, *port, request, bounds, cancel).await
+                provider::call_protocol_fixture_observed(
+                    p, *port, request, bounds, cancel, observer,
+                )
+                .await
             }
             Self::Ws(ws) => {
                 let mut inbox = crate::steering::SteeringInbox::default();
                 let mut response = ws
                     .connection
-                    .call_steered(
+                    .call_steered_observed(
                         request,
                         bounds,
                         cancel,
@@ -312,6 +320,7 @@ impl AgentTransport<'_> {
                             receiver: &mut ws.receiver,
                             persist: &mut *ws.persist,
                         },
+                        observer,
                     )
                     .await?;
                 response["digest"] = provider::digest(&response["response"], true)?;
@@ -320,12 +329,13 @@ impl AgentTransport<'_> {
         }
     }
 }
-pub async fn run_with_ws(
+pub(crate) async fn run_with_ws(
     ws: WsAgent<'_>,
     input: Value,
     max_rounds: u64,
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
+    observer: Option<&mut provider::LiveObserver<'_>>,
     persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     run_agent(
@@ -336,6 +346,8 @@ pub async fn run_with_ws(
         bounds,
         cancel,
         None,
+        None,
+        observer,
         None,
         persist,
     )
@@ -351,6 +363,8 @@ async fn run_agent(
     cancel: watch::Receiver<bool>,
     process: Option<&crate::process_fixture::Workspace>,
     workspace: Option<&crate::workspace_fixture::Workspace>,
+    mut observer: Option<&mut provider::LiveObserver<'_>>,
+    mut tool_observer: Option<&mut crate::process_fixture::OutputObserver<'_>>,
     mut persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
     if matches!(transport, AgentTransport::Http(0)) || !(1..=MAX_ROUNDS).contains(&max_rounds) {
@@ -410,7 +424,10 @@ async fn run_agent(
                 break "error";
             }
         };
-        let res = match transport.call(p, request, bounds, cancel.clone()).await {
+        let res = match transport
+            .call(p, request, bounds, cancel.clone(), observer.as_deref_mut())
+            .await
+        {
             Ok(v) => v,
             Err(e) => {
                 let kind = e.kind;
@@ -561,7 +578,14 @@ async fn run_agent(
                 if let Err(e) = crate::process_fixture::validate(&args) {
                     (format!("fixture_process: {e}"), true, false)
                 } else {
-                    match crate::process_fixture::run(workspace, &args, cancel.clone()).await {
+                    match crate::process_fixture::run_observed(
+                        workspace,
+                        &args,
+                        cancel.clone(),
+                        tool_observer.as_deref_mut(),
+                    )
+                    .await
+                    {
                         Ok(result) => {
                             let err = result["status"] != "exited" || result["exit_code"] != 0;
                             let executed = !result["pid"].is_null();

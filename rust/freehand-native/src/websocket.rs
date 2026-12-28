@@ -224,7 +224,7 @@ impl<'a> ResponsesConnection<'a> {
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
     ) -> Result<Value> {
-        self.call_inner(body, bounds, cancel, None).await
+        self.call_inner(body, bounds, cancel, None, None).await
     }
     pub async fn call_steered(
         &mut self,
@@ -233,6 +233,23 @@ impl<'a> ResponsesConnection<'a> {
         cancel: watch::Receiver<bool>,
         control: SteerControl<'_>,
     ) -> Result<Value> {
+        self.call_steered_observed(body, bounds, cancel, control, None)
+            .await
+    }
+    pub(crate) async fn call_steered_observed(
+        &mut self,
+        body: Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+        control: SteerControl<'_>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
+    ) -> Result<Value> {
+        if observer.is_some() && !self.transport.can_observe_fixture(self.credential, &body) {
+            return Err(Failure::new(
+                "Configuration",
+                "live observer is limited to unauthenticated loopback fixtures",
+            ));
+        }
         // Unknown prior delivery has to be reconciled by a caller, never
         // automatically retried with a fresh response.create.
         if !control.inbox.can_start() {
@@ -251,7 +268,8 @@ impl<'a> ResponsesConnection<'a> {
                 "credential must not appear in steering inbox",
             ));
         }
-        self.call_inner(body, bounds, cancel, Some(control)).await
+        self.call_inner(body, bounds, cancel, Some(control), observer)
+            .await
     }
     async fn call_inner(
         &mut self,
@@ -259,6 +277,7 @@ impl<'a> ResponsesConnection<'a> {
         bounds: Bounds,
         mut cancel: watch::Receiver<bool>,
         mut control: Option<SteerControl<'_>>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
         if !body.is_object() || bounds.total.is_zero() || bounds.idle.is_zero() {
             return Err(Failure::new(
@@ -300,7 +319,7 @@ impl<'a> ResponsesConnection<'a> {
             {
                 Upgrade::Ready(mut ws) => {
                     let result = self
-                        .run_wire(&mut ws, wire, start, bounds, &mut cancel, control)
+                        .run_wire(&mut ws, wire, start, bounds, &mut cancel, control, observer)
                         .await;
                     // Never expose raw credential echoes in events/errors.
                     return match (result, self.credential.token()) {
@@ -330,7 +349,7 @@ impl<'a> ResponsesConnection<'a> {
         }
         let mut result = self
             .transport
-            .call(
+            .call_observed(
                 self.credential,
                 self.session,
                 body,
@@ -339,6 +358,7 @@ impl<'a> ResponsesConnection<'a> {
                     total: remaining(start, bounds)?,
                 },
                 cancel,
+                observer,
             )
             .await?;
         result["transport"] = json!("http");
@@ -350,6 +370,7 @@ impl<'a> ResponsesConnection<'a> {
         }
         Ok(result)
     }
+    #[allow(clippy::too_many_arguments)]
     async fn run_wire(
         &self,
         ws: &mut WebSocketStream<reqwest::Upgraded>,
@@ -358,6 +379,7 @@ impl<'a> ResponsesConnection<'a> {
         bounds: Bounds,
         cancel: &mut watch::Receiver<bool>,
         mut control: Option<SteerControl<'_>>,
+        mut observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
         bounded(
             ws.send(Message::Text(wire.into())),
@@ -521,7 +543,9 @@ impl<'a> ResponsesConnection<'a> {
                                 "unexpected event after terminal response",
                             ));
                         }
+                        let before = decoder.observed.len();
                         decoder.feed(format!("data: {}\n\n", v).as_bytes())?;
+                        provider::publish_deltas(&decoder.observed[before..], &mut observer)?;
                         if decoder.take_activity() {
                             activity = Instant::now();
                         }

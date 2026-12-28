@@ -139,6 +139,24 @@ pub fn validate(data: Value) -> Result<Value> {
     Ok(data)
 }
 
+/// Optional transient assistant-text sink; never receives reasoning or arguments.
+pub(crate) type LiveObserver<'a> = dyn FnMut(&str) -> Result<()> + Send + 'a;
+pub(crate) fn publish_deltas(
+    events: &[(String, Value)],
+    observer: &mut Option<&mut LiveObserver<'_>>,
+) -> Result<()> {
+    if let Some(sink) = observer.as_deref_mut() {
+        for (kind, event) in events {
+            if kind == "response.output_text.delta"
+                && let Some(delta) = event["delta"].as_str().filter(|s| !s.is_empty())
+            {
+                sink(delta)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Incremental SSE assembler. Individual lines and completion payload are
 /// processed by the same gated field/completion helpers as the Python adapter.
 #[derive(Default)]
@@ -432,6 +450,16 @@ pub async fn call_protocol_fixture(
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
 ) -> Result<Value> {
+    call_protocol_fixture_observed(protocol, port, body, bounds, cancel, None).await
+}
+pub(crate) async fn call_protocol_fixture_observed(
+    protocol: Protocol,
+    port: u16,
+    body: Value,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+    observer: Option<&mut LiveObserver<'_>>,
+) -> Result<Value> {
     if port == 0 || !body.is_object() || !matches!(body["model"].as_str(), Some("offline-fixture"))
     {
         return Err(Failure::new(
@@ -453,11 +481,15 @@ pub async fn call_protocol_fixture(
         reqwest::header::CONTENT_TYPE,
         reqwest::header::HeaderValue::from_static("application/json"),
     );
-    call_http(protocol, &client, url, headers, body, bounds, cancel).await
+    call_http(
+        protocol, &client, url, headers, body, bounds, cancel, observer,
+    )
+    .await
 }
 
 /// The parser and bounded request lifecycle are shared by the legacy fixture
 /// and the HTTPS capability. Transport callers must validate their own endpoint.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn call_http(
     protocol: Protocol,
     client: &reqwest::Client,
@@ -466,6 +498,7 @@ pub(crate) async fn call_http(
     body: Value,
     bounds: Bounds,
     mut cancel: watch::Receiver<bool>,
+    mut observer: Option<&mut LiveObserver<'_>>,
 ) -> Result<Value> {
     if !body.is_object() || bounds.idle.is_zero() || bounds.total.is_zero() {
         return Err(Failure::new(
@@ -537,12 +570,14 @@ pub(crate) async fn call_http(
         };
         let bytes = chunk.map_err(|e| Failure::new("Transport", e.without_url().to_string()))?;
         if streaming {
+            let before = parser.observed.len();
             if let Err(mut e) = parser.feed(&bytes) {
                 if e.retry_after.is_none() {
                     e.retry_after = retry;
                 }
                 return Err(e);
             }
+            publish_deltas(&parser.observed[before..], &mut observer)?;
             if parser.take_activity() {
                 last_reply = Instant::now();
             }
@@ -598,4 +633,39 @@ pub(crate) async fn call_http(
         Protocol::Anthropic => anthropic::digest(&response)?,
     };
     Ok(json!({"response":response,"events":events,"digest":summary}))
+}
+
+#[cfg(test)]
+mod live_tests {
+    use super::*;
+    #[test]
+    fn observer_only_receives_assistant_text_deltas() {
+        let mut seen = String::new();
+        let mut sink = |text: &str| {
+            seen.push_str(text);
+            Ok(())
+        };
+        let mut observer: Option<&mut LiveObserver<'_>> = Some(&mut sink);
+        publish_deltas(
+            &[
+                (
+                    "response.reasoning_summary_text.delta".into(),
+                    json!({"delta":"reasoning"}),
+                ),
+                (
+                    "response.function_call_arguments.delta".into(),
+                    json!({"delta":"arguments"}),
+                ),
+                (
+                    "response.output_text.delta".into(),
+                    json!({"delta":"public 🦀"}),
+                ),
+                ("response.output_text.delta".into(), json!({"delta":42})),
+                ("response.completed".into(), json!({"delta":"terminal"})),
+            ],
+            &mut observer,
+        )
+        .unwrap();
+        assert_eq!(seen, "public 🦀");
+    }
 }
