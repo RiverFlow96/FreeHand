@@ -254,3 +254,21 @@ effort/list helpers. Existing sessions keep snapshots of their selected model,
 profile, test account and conversation preferences. Every connection is TEST;
 no real provider discovery, API keys, sign-in, quota polling or account
 credentials. The engine remains `offline-fixture` and performs no inference.
+
+## Native file previews and picture attachments (checkpoint 29)
+
+In persistent projects mode, the Files Workbench and composer file search
+use explicitly approved project roots. List directories, preview bounded
+UTF-8 text, CSV/TSV, and raster images, or download individual allowed
+files. Session attachments have a separate capability and are persistent
+across restart; users may attach or reuse up to four raster images totaling
+4 MB per turn. Pictures are journaled with the transcript through an
+idempotent redo transaction, and shown in the original conversation UI.
+The offline response never sends them to a model.
+
+Reads reject symbolic links, hardlinked and special files, path traversal,
+mount-device changes, replaced/revoked project roots and known secret path
+patterns. This is not an OS sandbox or a classifier for arbitrary secrets
+inside ordinary files. HTML/SVG are inert source, PDF/office files are
+download-only, and local open/reveal/edit/move are unavailable in native
+preview. No project changes, real provider or live model inference.
