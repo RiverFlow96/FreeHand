@@ -106,6 +106,8 @@ class WebSocketContract(unittest.TestCase):
         f=self.fixture(peer)
         result,body=self.run_ws(f,repeat=2)
         self.assertEqual([r["transport"] for r in result],["http","http"])
+        self.assertEqual([r["response"]["status"] for r in result],["completed","completed"])
+        self.assertEqual([r["digest"]["text"] for r in result],["fallback","fallback"])
         self.assertIn("Falling back from WebSockets to HTTPS transport.",result[0]["fallback"])
         self.assertIsNone(result[1]["fallback"])
         self.assertEqual([r[2] for r in f.requests],[None,body,body])
