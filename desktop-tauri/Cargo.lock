@@ -1056,6 +1056,7 @@ dependencies = [
  "httpdate",
  "journal-text-rs",
  "limits-policy-rs",
+ "modelmetadata-rs",
  "oauth-policy-rs",
  "other-requests-rs",
  "provider-wire-rs",
@@ -1063,6 +1064,7 @@ dependencies = [
  "responses-request-rs",
  "rustix",
  "serde_json",
+ "session-config-rs",
  "session-history-rs",
  "sha2 0.10.9",
  "subtle",
@@ -2150,6 +2152,16 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "modelmetadata-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3392,6 +3404,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "session-config-rs"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "pyo3",
+ "serde",
+ "serde_json",
+ "unicode-general-category",
+]
+
+[[package]]
 name = "session-history-rs"
 version = "0.1.0"
 dependencies = [
@@ -4281,6 +4304,12 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "unicode-general-category"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2281c8c1d221438e373249e065ca4989c4c36952c211ff21a0ee91c44a3869e7"
 
 [[package]]
 name = "unicode-ident"
