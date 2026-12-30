@@ -257,3 +257,20 @@ sessions or modify connection profiles. Close the manager to launch a
 connected preview separately. No actual model or provider call is made at
 startup. The real Tauri executable's synthetic manager can be checked in
 headless mode; the explicit live manager deliberately refuses headless mode.
+
+### Native API-key preview
+
+Explicit API-key modes are separate from ChatGPT plan mode and may incur
+provider charges if a prompt is submitted. They use the same pinned actor as
+the native terminal, with no inference at startup.
+
+    freehand-tauri-fixture --api-key-text ABS_STATE ABS_AUTH APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-api-key
+    freehand-tauri-fixture --api-key-workspace ABS_STATE ABS_AUTH ABS_ROOT APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-api-key --operator-approved-workspace
+
+Choose a saved API-key connection and the exact approved HTTPS origin.
+ChatGPT plan modes refuse these connections. No ambient key or automatic
+account switching, arbitrary shell or client-provided filesystem scope.
+Production-like modes cannot use the fixture-only headless check. Native
+API-key workspace tests use the marked TLS fixture and actual Tauri binary;
+no real provider calls. Physical GUI/Wayland and installed-app cutover still
+require verification.
