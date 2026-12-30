@@ -635,7 +635,7 @@ multi-turn context, new/resume, streamed answer once, escaped control sequences,
 interrupt/continue and workspace tool visibility are covered by independent
 process contracts. No real account or quota is used by these tests.
 
-## Restricted native ACP v1 (checkpoint 40)
+## Restricted native ACP v1 (checkpoints 40, 42)
 
 An external ACP client can start the native agent as a stdio subprocess:
 
@@ -646,7 +646,7 @@ route. Supply the exact approved absolute root as `cwd` in `session/new`, with
 an empty `mcpServers` array. It never adopts a root or credential supplied by
 the external client, nor launches client MCP processes.
 
-This preview supports `initialize`, `session/new`, `session/prompt`,
+This preview supports `initialize`, `session/new`, `session/load`, `session/prompt`,
 `session/cancel`, and streaming `session/update`. UTF-8 text and resource
 links are supported; links are inert text references, not fetched. Session
 creation/handshake perform no inference. Up to 64 session IDs per process
@@ -661,7 +661,23 @@ A failed ambiguous session is quarantined from further prompts in that ACP
 process. Input is bounded to 1 MiB JSON lines, prompt 100,000 bytes, with
 bounded reader/writer queues. Broken output or EOF cancels outstanding work.
 
-Unsupported features are not advertised: load/replay, images, embedded
+Load an existing exact native session ID using `session/load` with the
+same approved `cwd` and an empty `mcpServers` array. A quiescent ACP
+connection validates the snapshot before replay, sends all saved user and
+assistant text and paired tool names/statuses in order, then returns an
+empty result. No provider requests, tools, or transcript updates are made
+by loading. Private raw arguments/results are omitted, as during live ACP
+turns. The bounded native history is checked against the durable provider
+transcript and message index (including pre-digest sessions), newer journal
+SHA-256, persisted route, affinity and workspace identity. Unknown or
+incomplete histories, altered configuration, unresolved ingress and oversized
+replays fail closed, not as partial success. Replays are capped at 16 MB and
+8,192 updates, with a bounded writer and a 20-second transport deadline.
+A second load on the same connection or load while any turn is active is
+rejected. The returned historical tool IDs are deterministic within the
+session and distinct from newly generated live IDs.
+
+Unsupported features are not advertised: session/list, images, embedded
 resources, audio, MCP registration, client filesystem/terminal delegation,
 model selection, gateways, authentication flows and custom system prompts.
 Use the original Python ACP for those capabilities until migrated. This is
@@ -715,5 +731,5 @@ Test-only bound commands use marked fake auth, local TLS and the existing
 fixture transport; no paid API or live quota was used in validation. Original
 store preflight was exercised with a fake key and a reserved invalid domain,
 without submitting a prompt. Advanced gateway controls, other provider
-families, switching a live session's provider, MCP, arbitrary Bash, full ACP
-replay and installed-app GUI validation remain pending.
+families, switching a live session's provider, MCP, arbitrary Bash, richer ACP
+capabilities and installed-app GUI validation remain pending.
