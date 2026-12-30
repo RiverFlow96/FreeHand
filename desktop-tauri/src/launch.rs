@@ -20,8 +20,12 @@ Usage:
   Append --operator-approved-quota ABS_CODEX ABS_CODEX_HOME to connected web modes to read plan limits.
   --headless-check (only temporary or marked synthetic modes; no window)
   --inspect-config ABSOLUTE_HOME APPROVED_ORIGIN [CONNECTION]  read-only startup preflight; no model or sign-in
+  --accounts-native ABS_AUTH  list account metadata only
+  --login-native ABS_AUTH --operator-approved-oauth --new-account | --account SUBJECT
+  --select-native ABS_AUTH --operator-approved-oauth SUBJECT
+  --logout-native ABS_AUTH --operator-approved-oauth SUBJECT
   --help | --version
-The existing Electron application and user account files remain untouched.";
+The existing Electron application is unchanged; account operations require explicit approval.";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -61,6 +65,10 @@ pub enum Command {
     Help,
     Version,
     InspectConfig(PathBuf, String, Option<String>),
+    Accounts(PathBuf),
+    Login(PathBuf, Option<String>),
+    Logout(PathBuf, String),
+    Select(PathBuf, String),
 }
 pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
     if args == ["--help"] || args == ["-h"] {
@@ -68,6 +76,42 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
     }
     if args == ["--version"] {
         return Ok(Command::Version);
+    }
+    match args.as_slice() {
+        [flag, path] if flag == "--accounts-native" && !path.starts_with("--") => {
+            return Ok(Command::Accounts(path.into()));
+        }
+        [flag, path, approved, selection, rest @ ..]
+            if flag == "--login-native"
+                && approved == "--operator-approved-oauth"
+                && !path.starts_with("--")
+                && ((selection == "--new-account" && rest.is_empty())
+                    || (selection == "--account"
+                        && rest.len() == 1
+                        && !rest[0].starts_with("--")
+                        && !rest[0].is_empty())) =>
+        {
+            return Ok(Command::Login(path.into(), rest.first().cloned()));
+        }
+        [flag, path, approved, subject]
+            if flag == "--select-native"
+                && approved == "--operator-approved-oauth"
+                && !path.starts_with("--")
+                && !subject.starts_with("--")
+                && !subject.is_empty() =>
+        {
+            return Ok(Command::Select(path.into(), subject.clone()));
+        }
+        [flag, path, approved, subject]
+            if flag == "--logout-native"
+                && approved == "--operator-approved-oauth"
+                && !path.starts_with("--")
+                && !subject.starts_with("--")
+                && !subject.is_empty() =>
+        {
+            return Ok(Command::Logout(path.into(), subject.clone()));
+        }
+        _ => (),
     }
     if let [flag, path, origin, rest @ ..] = args.as_slice()
         && flag == "--inspect-config"
@@ -246,6 +290,61 @@ mod tests {
     use super::*;
     fn cmd(s: &[&str]) -> Result<Command, String> {
         parse(s.iter().map(|x| x.to_string()).collect())
+    }
+    #[test]
+    fn native_account_commands_require_explicit_selection_and_approval() {
+        assert!(matches!(
+            cmd(&["--accounts-native", "/auth"]),
+            Ok(Command::Accounts(..))
+        ));
+        assert!(matches!(
+            cmd(&[
+                "--login-native",
+                "/auth",
+                "--operator-approved-oauth",
+                "--new-account"
+            ]),
+            Ok(Command::Login(_, None))
+        ));
+        assert!(matches!(
+            cmd(&[
+                "--login-native",
+                "/auth",
+                "--operator-approved-oauth",
+                "--account",
+                "alice"
+            ]),
+            Ok(Command::Login(_, Some(_)))
+        ));
+        assert!(matches!(
+            cmd(&[
+                "--logout-native",
+                "/auth",
+                "--operator-approved-oauth",
+                "alice"
+            ]),
+            Ok(Command::Logout(..))
+        ));
+        assert!(cmd(&["--login-native", "/auth", "--new-account"]).is_err());
+        assert!(
+            cmd(&[
+                "--login-native",
+                "/auth",
+                "--operator-approved-oauth",
+                "--account"
+            ])
+            .is_err()
+        );
+        assert!(
+            cmd(&[
+                "--login-native",
+                "/auth",
+                "--operator-approved-oauth",
+                "--new-account",
+                "--headless-check"
+            ])
+            .is_err()
+        );
     }
     #[test]
     fn quota_is_explicit_and_refuses_headless_or_unapproved_launch() {

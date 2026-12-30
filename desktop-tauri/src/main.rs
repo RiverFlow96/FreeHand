@@ -333,6 +333,37 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             println!("{result}");
             return Ok(());
         }
+        Command::Accounts(path) => {
+            let result =
+                freehand_native::accounts::oauth::account_list(&path).map_err(io::Error::other)?;
+            println!("{result}");
+            return Ok(());
+        }
+        Command::Login(path, subject) => {
+            eprintln!("Continue with ChatGPT in your system browser (Ctrl+C to cancel).");
+            let result = tauri::async_runtime::block_on(
+                freehand_native::accounts::oauth::login_interactive(&path, subject, true),
+            )
+            .map_err(io::Error::other)?;
+            println!("{result}");
+            return Ok(());
+        }
+        Command::Select(path, subject) => {
+            let result = tauri::async_runtime::block_on(
+                freehand_native::accounts::oauth::select_account(&path, &subject, true),
+            )
+            .map_err(io::Error::other)?;
+            println!("{result}");
+            return Ok(());
+        }
+        Command::Logout(path, subject) => {
+            let result = tauri::async_runtime::block_on(
+                freehand_native::accounts::oauth::logout_interactive(&path, &subject, true),
+            )
+            .map_err(io::Error::other)?;
+            println!("{result}");
+            return Ok(());
+        }
         Command::Run(l) => l,
     };
     if launch.headless {
