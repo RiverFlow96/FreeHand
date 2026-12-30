@@ -525,7 +525,7 @@ this RPC); the UI identifies the source as Codex CLI and limits as account-wide.
 Cached snapshots expire after 60 seconds, and no previous success is substituted
 after a failed verification. Codex controls its own local account state; FreeHand
 never reads its tokens or sends them to a provider. This path is tested with a
-synthetic local executable, not real account quota. Native account commands are described below; the graphical account manager remains pending.
+synthetic local executable, not real account quota. Native account commands are described below; the separate native graphical account manager is described below.
 
 ### Native account registration and selection (Linux preview)
 
@@ -565,7 +565,38 @@ revocation was not confirmed; check ChatGPT Settings if needed.
 
 The live authorization origin is fixed. Tests use an explicitly marked, isolated
 signed fixture with generated RSA keys and TLS, not actual provider credentials.
-No live sign-in has been attempted in the migration lab. The existing UI account
-manager has not yet been connected to this native flow. See
+No live sign-in has been attempted in the migration lab. A separate graphical account manager is described below; integration in the existing
+connected-session settings is still pending. See
 [official sign-in documentation](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
 and [account lifecycle](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
+
+### Graphical account manager
+
+Start the account manager before launching a connected session:
+
+```sh
+freehand-native web-account-manager /absolute/private/freehand --operator-approved-oauth
+```
+
+Open the local launch address it prints. The manager uses the Workbench
+palette and native OAuth flow, with a metadata-only account list, explicit
+Continue with ChatGPT/re-authentication, progress and cancellation, an account
+selection action and a confirmation dialog for revocation. It is a separate
+loopback-only server with an origin-bound per-launch ticket and no agent,
+project or model execution endpoints. Only one manager per selected directory
+and one account operation at a time are allowed. No startup provider requests,
+credential copying, OAuth URLs or provider tokens are sent to the renderer.
+
+Adding an account preserves the current selection when one exists. Use account
+changes the next launch's active account only. A previously pinned connection
+or open conversation cannot be silently changed. Close the manager and start
+the connected preview with the desired saved connection. Real OAuth consent
+must be completed by the operator in the system browser. If remote revocation
+could not be confirmed, the manager reports that local credentials were cleared
+and directs the operator to account status rather than claiming remote success.
+
+Tests use a separate marked signed TLS store and exercise the same endpoints
+and state machine. The synthetic callback URL is available only through the
+private test fixture handoff, never the renderer. Browser DOM interactions are
+tested with an independent Node test harness; physical Linux desktop rendering
+and real ChatGPT consent remain unverified in the migration environment.
