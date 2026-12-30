@@ -205,3 +205,21 @@ new dependencies or lockfile changes. No real authentication or inference. Tauri
 headless parser can be audited independently; full Tauri desktop build/GUI validation is still
 pending due to missing Linux development packages. Keep the pull request a draft until this gate
 and further production-mode tests are complete.
+
+Checkpoint 32A desktop validation (30 December): the audited tree
+`1ae0f48dddc39336b01beb3b602e07d8a95c63f0` was built from the exact published commit
+`baa39b3792609990843f9ac15e781ca85acae179` using Rust 1.97.0 on Debian 13.
+Official signed Debian snapshot development packages were downloaded and extracted
+into a private sysroot, with existing exact SONAME links and missing official runtime
+packages in a separate overlay. No system installation or repository dependency changes.
+PKG_CONFIG_SYSROOT_DIR/PKG_CONFIG_PATH pointed at the extracted metadata. Actual
+`cargo build --locked --manifest-path desktop-tauri/Cargo.toml` passed; ldd reported no missing
+libraries. The real executable passed `--headless-check` (offline session and composer)
+and `--demo-quota --headless-check` (synthetic 5h/7d indicators), using an empty temporary
+home. The desktop test binary passed all 13 tests, including persistent sessions, project
+selection, attachments and quota. All-target Clippy with -D warnings also passed. No actual accounts or provider requests.
+GUI rendering on physical Hyprland/Wayland remains unverified: the cloud executor has
+no graphical display and denies creation of Unix-domain sockets. This checkpoint
+validates the desktop preview build and headless behavior, not replacement of the
+production Electron application. Real provider/credential and production-mode
+integration remain the next milestone.
