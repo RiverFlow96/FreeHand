@@ -112,7 +112,7 @@ class NativeACPContract(unittest.TestCase):
         self.assertEqual(peer.response(peer.send("session/new", {"cwd":str(self.workspace), "mcpServers":[]}))["error"]["code"], -32600)
         hello = peer.init()
         self.assertEqual(hello["protocolVersion"], 1)
-        self.assertFalse(hello["agentCapabilities"]["loadSession"])
+        self.assertTrue(hello["agentCapabilities"]["loadSession"])
         self.assertFalse(hello["agentCapabilities"]["mcpCapabilities"]["http"])
         for params in (
             {"cwd":str(self.root),"mcpServers":[]},
@@ -124,7 +124,7 @@ class NativeACPContract(unittest.TestCase):
         for content in ([{"type":"image","data":"abc"}], [], [{"type":"text","text":"x"*100001}]):
             r = peer.response(peer.send("session/prompt",{"sessionId":sid,"prompt":content}))
             self.assertEqual(r["error"]["code"], -32602)
-        self.assertEqual(peer.response(peer.send("session/load",{"sessionId":sid}))["error"]["code"], -32601)
+        self.assertEqual(peer.response(peer.send("session/load",{"sessionId":sid}))["error"]["code"], -32602)
         peer.raw(b"{bad json\n")
         self.assertEqual(peer.response(None)["error"]["code"], -32700)
         self.assertFalse(self.peer.requests or self.refresh.requests)
@@ -150,6 +150,117 @@ class NativeACPContract(unittest.TestCase):
         self.assertEqual(peer.response(peer.prompt(sid,"follow up"))["result"]["stopReason"], "end_turn")
         self.assertIn("create a file",str(self.peer.requests[2][2]["input"]))
         self.assertEqual(len(self.peer.requests),3)
+
+    def test_load_replays_complete_history_without_requests_or_mutations(self):
+        self.script([[workspace.call(1, {"operation":"create","path":"once.txt","text":"private-output"})],
+                     [msg("saved")], [msg("second")], [msg("resumed")]])
+        peer = Peer(self)
+        peer.init()
+        sid = peer.new(self.workspace)
+        self.assertEqual(peer.response(peer.prompt(sid,"first step"))["result"]["stopReason"],"end_turn")
+        self.assertEqual(peer.response(peer.prompt(sid,"second step"))["result"]["stopReason"],"end_turn")
+        peer.close()
+        root = self.state / "sessions" / sid
+        file = self.workspace / "once.txt"
+        prior = file.stat().st_mtime_ns
+        snapshot = {str(f.relative_to(root)):f.read_bytes() for f in root.rglob("*") if f.is_file()}
+        resumed = Peer(self)
+        resumed.init()
+        params = {"sessionId":sid,"cwd":str(self.workspace),"mcpServers":[]}
+        self.assertEqual(resumed.request("session/load",params),{})
+        self.assertEqual(len(self.peer.requests),3)
+        self.assertEqual(file.stat().st_mtime_ns,prior)
+        self.assertEqual(snapshot,{str(f.relative_to(root)):f.read_bytes() for f in root.rglob("*") if f.is_file()})
+        self.assertEqual([u["content"]["text"] for u in updates(resumed,sid,"user_message_chunk")],["first step","second step"])
+        self.assertEqual([u["content"]["text"] for u in updates(resumed,sid,"agent_message_chunk")],["saved","second"])
+        starts = updates(resumed,sid,"tool_call")
+        ends = updates(resumed,sid,"tool_call_update")
+        self.assertEqual(len(starts),1)
+        self.assertEqual(starts[0]["toolCallId"],ends[0]["toolCallId"])
+        self.assertEqual(ends[0]["status"],"completed")
+        self.assertNotIn("private-output",json.dumps(resumed.messages))
+        self.assertIn("error",resumed.response(resumed.send("session/load",params)))
+        self.assertEqual(resumed.response(resumed.prompt(sid,"continue"))["result"]["stopReason"],"end_turn")
+        self.assertEqual(len(self.peer.requests),4)
+        self.assertIn("first step",str(self.peer.requests[-1][2]))
+        self.assertEqual(self.peer.requests[0][2]["prompt_cache_key"],self.peer.requests[-1][2]["prompt_cache_key"])
+
+    def test_load_rejects_corruption_and_invalid_scope_before_updates(self):
+        self.script([[msg("saved")]])
+        p = Peer(self)
+        p.init()
+        sid = p.new(self.workspace)
+        self.assertEqual(p.response(p.prompt(sid,"hello"))["result"]["stopReason"],"end_turn")
+        p.close()
+        root = self.state / "sessions" / sid
+        journal = root / "log" / "journal.jsonl"
+        original = journal.read_bytes()
+        journal.write_bytes(original.replace(b'"saved"',b'"altered"'))
+        p = Peer(self)
+        p.init()
+        valid = {"sessionId":sid,"cwd":str(self.workspace),"mcpServers":[]}
+        for params in (valid, dict(valid,cwd=str(self.root)),dict(valid,sessionId="../other"),
+                       dict(valid,mcpServers=[{"command":"no"}]),dict(valid,systemPrompt="change")):
+            self.assertIn("error",p.response(p.send("session/load",params)))
+        self.assertFalse(any(m.get("method")=="session/update" for m in p.messages))
+        self.assertEqual(len(self.peer.requests),1)
+        journal.write_bytes(original)
+        # Wrong metadata binding is likewise rejected even if the journal has
+        # not changed; avoid a silent routing change on the next prompt.
+        cfg=root/"config.json"
+        data=json.loads(cfg.read_text())
+        data["model"]="wrong-model"
+        cfg.write_text(json.dumps(data))
+        self.assertIn("error",p.response(p.send("session/load",valid)))
+        self.assertFalse(any(m.get("method")=="session/update" for m in p.messages))
+        self.assertEqual(len(self.peer.requests),1)
+
+    def test_load_cancelled_turn_omits_transient_preview(self):
+        self.handler = lambda h: self.gated(h,[self.delta("transient")],[self.delta(" reply")],"transient reply")
+        p=Peer(self);p.init();sid=p.new(self.workspace);rid=p.prompt(sid,"cancel me")
+        p.until(lambda m: m.get("params",{}).get("update",{}).get("content",{}).get("text")=="transient")
+        p.send("session/cancel",{"sessionId":sid},notify=True)
+        self.assertEqual(p.response(rid)["result"]["stopReason"],"cancelled")
+        self.release.set();p.close()
+        p=Peer(self);p.init()
+        self.assertEqual(p.request("session/load",{"sessionId":sid,"cwd":str(self.workspace),"mcpServers":[]}),{})
+        self.assertEqual([u["content"]["text"] for u in updates(p,sid,"user_message_chunk")],["cancel me"])
+        self.assertFalse(updates(p,sid,"agent_message_chunk"))
+        self.assertEqual(len(self.peer.requests),1)
+
+    def test_load_legacy_long_history_drains_bounded_writer(self):
+        # Create a genuine native session, then populate a pre-digest historical
+        # checkpoint without provider calls. The independently hashed transcript
+        # and complete journal match exactly; 300 messages exceed queue capacity.
+        import hashlib
+        p=Peer(self);p.init();sid=p.new(self.workspace);p.close()
+        root=self.state/"sessions"/sid
+        rows=[];items=[]
+        for n in range(1,151):
+            user=f"user {n}";assistant=f"assistant {n}"
+            rows.extend([{"kind":"user","turn":n,"ts":n,"images":0,"text":user},
+                         {"kind":"assistant","turn":n,"ts":n,"text":assistant},
+                         {"kind":"turn_end","turn":n,"ts":n,"status":"replied"}])
+            items.extend([{"type":"message","role":"user","content":[{"type":"input_text","text":user}]},
+                          {"type":"message","role":"assistant","content":[{"type":"output_text","text":assistant}]}])
+        (root/"messages.json").write_text(json.dumps([{"text":f"user {n}","items":2*(n-1),"time":n,"commit":None} for n in range(1,151)]))
+        tx=json.dumps({"items":items}).encode()
+        (root/"transcript.json").write_bytes(tx)
+        (root/".state"/"transcript.last_good.json").write_bytes(tx)
+        (root/"log"/"journal.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
+        meta=root/".state"/"meta.json";m=json.loads(meta.read_text())
+        cfg=json.loads((root/"config.json").read_text())
+        m.update(turn=150,status="replied",transcript_sha=hashlib.sha256(tx).hexdigest(),
+                 native_bound_mode=cfg["native_bound_mode"],native_bound_workspace=cfg["native_bound_workspace"])
+        m.pop("journal_sha",None)
+        meta.write_text(json.dumps(m))
+        p=Peer(self);p.init()
+        self.assertEqual(p.request("session/load",{"sessionId":sid,"cwd":str(self.workspace),"mcpServers":[]}),{})
+        self.assertEqual([u["content"]["text"] for u in updates(p,sid,"user_message_chunk")],
+                         [f"user {n}" for n in range(1,151)])
+        self.assertEqual([u["content"]["text"] for u in updates(p,sid,"agent_message_chunk")],
+                         [f"assistant {n}" for n in range(1,151)])
+        self.assertFalse(self.peer.requests or self.refresh.requests)
 
     def test_stream_once_and_independent_sessions(self):
         self.handler = lambda h: self.gated(h,[self.delta("live")],[self.delta(" reply")],"live reply")

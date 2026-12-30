@@ -330,6 +330,33 @@ class BoundApiKeyContract(unittest.TestCase):
         self.assertEqual("".join(u["content"]["text"] for u in acp.updates(peer,sid,"agent_message_chunk")),"ACP reply")
         self.check_wire(self.peer.requests)
 
+    def test_acp_load_api_key_all_three_protocols(self):
+        for provider in ("openai-responses", "openai-chat", "anthropic"):
+            with self.subTest(provider=provider):
+                self.configure(provider)
+                filename=provider+"-acp.txt"
+                before=len(self.peer.requests)
+                self.script_raw([answer(provider,call={"operation":"create","path":filename,"text":"once"}),
+                                 answer(provider,"saved"),answer(provider,"continued")])
+                peer=acp.Peer(self)
+                peer.init()
+                sid=peer.new(self.workspace)
+                self.assertEqual(peer.response(peer.prompt(sid,"create it"))["result"]["stopReason"],"end_turn")
+                peer.close()
+                resumed=acp.Peer(self)
+                resumed.init()
+                self.assertEqual(resumed.request("session/load",{"sessionId":sid,"cwd":str(self.workspace),"mcpServers":[]}),{})
+                self.assertEqual(len(self.peer.requests)-before,2)
+                self.assertEqual((self.workspace/filename).read_text(),"once")
+                self.assertEqual([u["content"]["text"] for u in acp.updates(resumed,sid,"user_message_chunk")],["create it"])
+                self.assertEqual([u["content"]["text"] for u in acp.updates(resumed,sid,"agent_message_chunk")],["saved"])
+                self.assertEqual(acp.updates(resumed,sid,"tool_call_update")[0]["status"],"completed")
+                self.assertEqual(resumed.response(resumed.prompt(sid,"continue"))["result"]["stopReason"],"end_turn")
+                self.check_wire(self.peer.requests[before:])
+                self.assertIn("create it",str(self.peer.requests[-1][2]))
+                self.assertEqual(len(self.peer.requests)-before,3)
+                resumed.close()
+
     @unittest.skipUnless(os.environ.get("FREEHAND_TAURI_BIN"),"desktop executable not supplied")
     def test_actual_desktop_api_key_workspace(self):
         self.configure("openai-chat")
