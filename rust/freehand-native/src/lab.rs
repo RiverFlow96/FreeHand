@@ -264,6 +264,19 @@ fn apply(d: &Dir, pending: &Value) -> io::Result<()> {
             atomic(&images, &name, &bytes)?;
         }
     }
+    if let Some(digest) = pending["meta"].get("journal_sha") {
+        let (suffix, _) = validated_redo(&log, pending)?;
+        let raw = read(&log, JOURNAL)?;
+        let base = pending["base_len"]
+            .as_u64()
+            .ok_or_else(|| invalid("invalid redo length"))? as usize;
+        let mut hash = Sha256::new();
+        hash.update(&raw[..base]);
+        hash.update(suffix);
+        if *digest != format!("{:x}", hash.finalize()) {
+            return Err(invalid("redo journal hash mismatch"));
+        }
+    }
     append_redo(&log, pending)?;
     write_json(d, "messages.json", &pending["messages"])?;
     atomic(d, "transcript.json", &transcript)?;
@@ -573,7 +586,22 @@ fn stage_transaction(
 }
 fn write_pending(d: &Dir, pending: &Value) -> io::Result<()> {
     let state = d.open_dir_nofollow(".state")?;
-    write_json(&state, PENDING, pending)?;
+    let mut pending = pending.clone();
+    if pending["meta"]["native_bound_mode"].is_string() {
+        let raw = read(&d.open_dir_nofollow("log")?, JOURNAL)?;
+        let old = fetch(&state, "meta.json")?;
+        if old.get("journal_sha").is_some() && old["journal_sha"] != sha(&raw) {
+            return Err(invalid("bound journal changed outside transaction"));
+        }
+        let suffix = pending["suffix"]
+            .as_str()
+            .ok_or_else(|| invalid("missing journal suffix"))?;
+        let mut hash = Sha256::new();
+        hash.update(&raw);
+        hash.update(suffix.as_bytes());
+        pending["meta"]["journal_sha"] = json!(format!("{:x}", hash.finalize()));
+    }
+    write_json(&state, PENDING, &pending)?;
     recover(d)
 }
 fn tool_event(r: &Value) -> io::Result<Value> {
@@ -2002,6 +2030,7 @@ impl Lab {
             let mut meta = json!({"turn":0,"model_calls":0,"bash_calls":0,"transcript_sha":sha(&initial),"transcript_edit_pending":false});
             if self.bound.is_some() {
                 meta["session_id"] = json!(bound_affinity()?);
+                meta["journal_sha"] = json!(sha(b""));
             }
             write_json(&state, "meta.json", &meta)?;
             atomic(&log, JOURNAL, b"")?;
@@ -3018,6 +3047,66 @@ impl Lab {
             .ok_or_else(|| invalid("invalid turn counter"))?;
         turn.checked_mul(4)
             .ok_or_else(|| invalid("event sequence overflow"))
+    }
+    pub(crate) fn acp_history(&self, id: &str) -> io::Result<Vec<Value>> {
+        let binding = self
+            .bound
+            .as_ref()
+            .filter(|b| b["workspace"].is_object())
+            .ok_or_else(|| invalid("ACP history requires approved workspace"))?;
+        if !valid_id(id) || self.active.contains_key(id) {
+            return Err(invalid("Session unavailable or busy"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        let _guard = session_lock(&d)?;
+        let cfg = fetch(&d, "config.json")?;
+        let p = bound_protocol(&binding["provider"])?;
+        if fetch(&d, "session.json")?["id"] != id
+            || cfg["native_bound_route"] != binding["route"]
+            || cfg["native_bound_mode"] != binding["mode"]
+            || cfg["native_bound_workspace"] != binding["workspace"]
+            || cfg["provider"] != p.name()
+            || cfg["model"] != binding["route"]["model"]
+            || cfg["chatgpt_account"] != binding["route"]["route"]["account"]
+        {
+            return Err(invalid("Session route mismatch"));
+        }
+        let state = d.open_dir_nofollow(".state")?;
+        match state.symlink_metadata(PENDING) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            _ => return Err(invalid("Unsettled session transaction")),
+        }
+        let (meta, items, messages) = read_agent_state(&d)?;
+        if meta["native_active_turn"] == true
+            || !meta["native_pending_call"].is_null()
+            || !ingress(&meta)?.is_empty()
+            || !self
+                .steering_snapshot(id)?
+                .as_array()
+                .is_some_and(Vec::is_empty)
+            || meta["transcript_edit_pending"] == true
+            || read(&d, "transcript.json")? != read(&state, "transcript.last_good.json")?
+        {
+            return Err(invalid("Unsettled session history"));
+        }
+        if meta["turn"] != 0
+            && (meta["native_bound_mode"] != binding["mode"]
+                || meta["native_bound_workspace"] != binding["workspace"]
+                || bound_protocol(&meta["native_bound_provider"])? != p)
+        {
+            return Err(invalid("Session metadata mismatch"));
+        }
+        crate::transport::uuid_header(
+            meta["session_id"]
+                .as_str()
+                .ok_or_else(|| invalid("Missing session affinity"))?,
+        )
+        .map_err(io::Error::other)?;
+        let raw = read(&d.open_dir_nofollow("log")?, JOURNAL)?;
+        if meta.get("journal_sha").is_some() && meta["journal_sha"] != sha(&raw) {
+            return Err(invalid("Session journal changed"));
+        }
+        crate::acp_history::project(p, &raw, &items, &meta, &messages)
     }
     pub fn history(&self, id: &str, mode: &str, before: &str) -> io::Result<Value> {
         let store = self.snapshot()?;

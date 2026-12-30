@@ -192,7 +192,7 @@ mod linux {
         pub(crate) fn binding(&self) -> Value {
             json!({"path":self.root,"device":self.id.0,"inode":self.id.1,"mode":"bounded-text-files","fixture":self.fixture})
         }
-        fn verify_root(&self) -> io::Result<()> {
+        pub(crate) fn verify_root(&self) -> io::Result<()> {
             let current = crate::legacy_store::root(&self.root).map_err(io::Error::other)?;
             let lock_meta = self.lock.metadata()?;
             if identity(&current.dir_metadata()?) != self.id
@@ -481,6 +481,9 @@ impl Workspace {
     }
     pub(crate) fn binding(&self) -> Value {
         Value::Null
+    }
+    pub(crate) fn verify_root(&self) -> io::Result<()> {
+        Err(io::Error::other("bound workspace unavailable"))
     }
     pub(crate) fn tool(&self, _: &Value) -> io::Result<Value> {
         Err(io::Error::other("bound workspace unavailable"))

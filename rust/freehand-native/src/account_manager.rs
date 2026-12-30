@@ -376,6 +376,7 @@ async fn serve(store: AuthLab, peer: OAuthClient) -> std::io::Result<NativeServe
     Ok(NativeServer {
         address: format!("http://{addr}/?token={token}"),
         stop: Some(stop),
+        acp_history: None,
     })
 }
 

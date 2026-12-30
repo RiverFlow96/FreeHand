@@ -21,13 +21,35 @@ type Rpc = Result<Value, (i64, &'static str)>;
 
 #[derive(Clone)]
 struct Wire {
-    send: std::sync::mpsc::SyncSender<Value>,
+    send: mpsc::Sender<Value>,
     broken: watch::Sender<bool>,
 }
 impl Wire {
     fn emit(&self, msg: Value) {
         if !*self.broken.borrow() && self.send.try_send(msg).is_err() {
             self.broken.send_replace(true);
+        }
+    }
+    async fn replay(&self, sid: &str, updates: Vec<Value>) -> io::Result<()> {
+        let transfer = async {
+            for update in updates {
+                self.send.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":sid,"update":update}}))
+                    .await.map_err(|_| io::Error::other("ACP writer closed"))?;
+            }
+            // Reserve a slot for the following response even for histories
+            // longer than the bounded writer queue.
+            self.send
+                .reserve()
+                .await
+                .map_err(|_| io::Error::other("ACP writer closed"))?;
+            Ok::<_, io::Error>(())
+        };
+        match tokio::time::timeout(Duration::from_secs(20), transfer).await {
+            Ok(Ok(())) => Ok(()),
+            _ => {
+                self.broken.send_replace(true);
+                Err(io::Error::other("ACP replay transport unavailable"))
+            }
         }
     }
     fn reply(&self, id: Value, result: Rpc) {
@@ -265,13 +287,13 @@ fn read_wire() -> mpsc::Receiver<io::Result<Vec<u8>>> {
 }
 
 fn write_wire() -> (Wire, watch::Receiver<bool>, std::sync::mpsc::Receiver<()>) {
-    let (send, receive) = std::sync::mpsc::sync_channel::<Value>(128);
+    let (send, mut receive) = mpsc::channel::<Value>(128);
     let (broken, rx) = watch::channel(false);
     let failure = broken.clone();
     let (done, ended) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut stdout = io::stdout().lock();
-        for msg in receive {
+        while let Some(msg) = receive.blocking_recv() {
             let result = serde_json::to_writer(&mut stdout, &msg)
                 .map_err(io::Error::other)
                 .and_then(|()| writeln!(stdout))
@@ -375,7 +397,7 @@ pub async fn run(server: NativeServer) -> io::Result<()> {
                 initialized = true;
                 Ok(
                     json!({"protocolVersion":1,"agentInfo":{"name":"freehand-native","version":freehand_native::version()},
-                    "agentCapabilities":{"loadSession":false,"promptCapabilities":{"image":false,"audio":false,"embeddedContext":false},
+                    "agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":false,"audio":false,"embeddedContext":false},
                         "mcpCapabilities":{"http":false,"sse":false}},"authMethods":[]}),
                 )
             }
@@ -397,6 +419,33 @@ pub async fn run(server: NativeServer) -> io::Result<()> {
                     }
                     Err(_) => Err(unavailable()),
                 }
+            }
+        } else if method == "session/load" {
+            if !only_keys(&params, &["sessionId", "cwd", "mcpServers", "_meta"])
+                || params["cwd"] != root
+                || !params["mcpServers"].as_array().is_some_and(Vec::is_empty)
+            {
+                Err(invalid_params())
+            } else if let Some(sid) = params["sessionId"].as_str().filter(|s| valid_id(s)) {
+                // A replay is a bounded ordered batch; do not interleave it
+                // with live turns or allow a second load on the same wire.
+                if sessions.contains(sid) || sessions.len() >= MAX_SESSIONS || !active.is_empty() {
+                    Err(unavailable())
+                } else {
+                    match server.acp_history(sid.to_owned()).await {
+                        Ok(updates) => {
+                            if wire.replay(sid, updates).await.is_err() {
+                                fatal = true;
+                                break;
+                            }
+                            sessions.insert(sid.to_owned());
+                            Ok(json!({}))
+                        }
+                        Err(_) => Err(unavailable()),
+                    }
+                }
+            } else {
+                Err(invalid_params())
             }
         } else if matches!(method, "session/prompt" | "session/cancel") {
             if let Some(sid) = params["sessionId"]

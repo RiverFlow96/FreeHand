@@ -28,6 +28,7 @@ use tokio::{
 include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 
 pub mod accounts;
+mod acp_history;
 pub mod agent_fixture;
 mod anthropic;
 pub mod bash_adapter;
@@ -585,6 +586,33 @@ fn event_stream(f: &Fixture, state: Value) -> Response {
 pub struct NativeServer {
     pub address: String,
     stop: Option<oneshot::Sender<()>>,
+    acp_history: Option<(Arc<std::sync::Mutex<lab::Lab>>, Arc<accounts::BoundAgent>)>,
+}
+impl NativeServer {
+    /// Only the local ACP adapter can request this complete, unclipped snapshot.
+    pub async fn acp_history(&self, sid: String) -> io::Result<Vec<Value>> {
+        let (lab, bound) = self
+            .acp_history
+            .clone()
+            .ok_or_else(|| io::Error::other("ACP history unavailable"))?;
+        tokio::task::spawn_blocking(move || {
+            let lab = lab
+                .lock()
+                .map_err(|_| io::Error::other("Session unavailable"))?;
+            let workspace = bound
+                .workspace()
+                .ok_or_else(|| io::Error::other("ACP workspace unavailable"))?;
+            workspace.verify_root()?;
+            let rows = lab.acp_history(&sid)?;
+            workspace.verify_root()?;
+            bound
+                .check_selected_value(&json!(rows))
+                .map_err(io::Error::other)?;
+            Ok(rows)
+        })
+        .await
+        .map_err(io::Error::other)?
+    }
 }
 impl Drop for NativeServer {
     fn drop(&mut self) {
@@ -1113,6 +1141,10 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         {"role":"assistant","content":"This conversation is a local sample. No AI provider has been called."}
     ]})).map_err(io::Error::other)?;
     let (shutdown, closing) = watch::channel(false);
+    let acp_history = lab
+        .clone()
+        .zip(bound.clone())
+        .filter(|(_, agent)| agent.workspace().is_some());
     let fixture = Arc::new(Fixture {
         addr,
         token: token.clone(),
@@ -1144,6 +1176,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
     Ok(NativeServer {
         address: format!("http://{addr}/?token={token}"),
         stop: Some(stop),
+        acp_history,
     })
 }
 
