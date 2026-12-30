@@ -225,7 +225,7 @@ Workbench rings consume verified same-email personal-plan windows from Codex's
 account-only RPCs (no model call). Invalid/ambiguous account identity or missing
 limits remain unavailable. Without these arguments there is no live quota probe.
 Headless mode continues to reject all connected modes. See the native README for
-the status command and limitations. Native account commands are described below; graphical sign-in remains pending.
+the status command and limitations. Native account commands are described below; a separate native graphical account manager is described below.
 
 ### Native account commands
 
@@ -239,5 +239,21 @@ initializing the graphical Workbench. They are explicit operator actions, not
 automatic login on startup. On Linux the login command opens the default
 system browser; select the correct ChatGPT account and consent there.
 The signed local TLS tests use generated RSA keys; no real account has been
-accessed. The graphical account picker and in-app login/consent workflow still
-need their native runtime integration. See the native README for limits.
+accessed. A standalone graphical account manager is described below; in-session settings integration
+remains pending. See the native README for limits.
+
+### Graphical account manager
+
+```sh
+freehand-tauri-fixture --account-manager /absolute/private/freehand --operator-approved-oauth
+```
+
+This is a first-run/account-selection window, before starting a bound agent.
+The normal account controls use the native authentication implementation and
+the shared Workbench visual tokens. Add or sign in again through the system
+browser, select the account for the next launch, cancel pending sign-in or
+explicitly confirm sign-out. It does not silently switch existing connected
+sessions or modify connection profiles. Close the manager to launch a
+connected preview separately. No actual model or provider call is made at
+startup. The real Tauri executable's synthetic manager can be checked in
+headless mode; the explicit live manager deliberately refuses headless mode.
