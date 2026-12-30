@@ -369,3 +369,41 @@ including actual Tauri preflight, bound TLS headless, terminal SIGINT and
 resume; full standalone regression suite (241 cases: 239 passed and two
 desktop-only cases separately passed) and actual offline/demo-quota headless checks. The SIGINT case was added after full discovery began; it passed independently and in the 19-contract run.
 No lockfile changes. Direct commits on feat/rust-migration only.
+
+## Checkpoint 35 — bounded connected development tools (2026-12-30)
+
+Base 355186fb50fd2eaa4f7775eb3fa4e90570c58d78. New explicit workspace
+launch capability is separate from text-only mode. User selects one private
+absolute Linux root, disjoint from auth/session state. Retained root identity,
+directory-inode advisory lock (no project lock file), same-mount checks
+(statx), owner/device/link checks, capability-relative paths and atomic
+no-clobber create / revision-checked exchange replacement. Nested visible
+directories supported; no arbitrary deletion, mkdir, hidden paths, credentials
+or shell. Root changes fail closed. External editors may race: exchange checks
+prior data and preserves uncertain outcomes; no automatic mutation replay.
+The binding is persisted with the existing approved account/model marker.
+Synthetic counterpart requires a marked workspace and auth fixture, local TLS.
+Actual CLI/Tauri support explicit separate live/workspace flags, and synthetic
+headless mode; live headless is rejected. Provider receives only workspace_files,
+one call per round, up to eight responses/seven tool rounds, whole-turn guard
+and durable tool intent/result. Usage totals reflect observed completed
+responses without asserting quota. Account credential echoes are refused,
+including an allowed text file containing a literal selected token.
+
+Bubblewrap is installed on the cloud host but the only benign isolated-network
+probe failed: "loopback: Failed to create NETLINK_ROUTE socket: Operation not
+permitted". No shell implementation or unsandboxed fallback enabled. This is
+an environment blocker for actual isolated-shell tests, not proof about the
+user's EndeavourOS. Continue with native account login/quotas and interactive
+CLI/packaging while designing fail-closed shell capability; verify it on a
+permitted real Linux sandbox before enabling/declaring parity. Keep stable
+Electron/Python untouched. No real account/model, quota or user project used.
+
+27 Rust unit tests, 16 Tauri unit tests, locked builds and strict all-target
+Clippy for both, 251 full standalone contract cases (248 passed, three
+desktop-only passed separately). The final directory-lock variant was
+retested in the 28-case bound workspace/agent + Tauri preflight contract run,
+all passed; actual offline and demo-quota headless also passed. Full suite
+started before the directory-lock refinement, which affects only the bound
+workspace capability. No physical GUI or mount/namespace creation test was
+performed. No lockfile changes. Direct commits only on feat/rust-migration.
