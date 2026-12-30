@@ -496,3 +496,44 @@ all-target Clippy, 11 signed OAuth contracts, empty-HOME offline and demo-quota
 Tauri headless checks; no missing dynamic libraries. Lockfiles each add one
 direct dependency edge to existing ring; no resolved version changes.
 Direct commits only on feat/rust-migration.
+
+## Checkpoint 38 — graphical native account management
+
+Base 12ef31f51a5d542a0c915e62dbe443cd3b563648. New explicit
+`web-account-manager ABS_AUTH --operator-approved-oauth` and Tauri
+`--account-manager ABS_AUTH --operator-approved-oauth` launch the standalone
+pre-session account window. It reuses the Workbench's CSS/tokens/logo and plain
+HTML/CSS/JS. Separate loopback server with exact Host/origin, per-launch bearer
+ticket stripped from address, same-origin JSON mutation checks, body/field
+bounds, no agent/project/model endpoints. Retained selected directory, directory
+lifetime lock (no startup lockfile), one active operation, synchronized metadata
+and operation status, cancelled/expired OAuth cleanup and confirmation for
+logout. Sign-in opens the system browser only as an explicit action; no
+authorization URLs/provider secrets sent to renderer (signed fixture handoff
+only through a private marked-store file), no real sign-in or model call.
+Select changes the next launch's active account, not pinned sessions or
+connection profiles; new account keeps the current selection if it exists.
+A two-step pre-session window is implemented, not the existing connected
+Workbench Settings pane. No physical GUI/display validation in cloud; actual
+Tauri executable provides fixture-only headless check and manager HTML/HTTP
+and JS event-handler tests cover user actions. Native/desktop launch guide updated.
+
+Next: interactive native CLI/TUI over the same connected runtime, not another
+one-shot command. Refactor cli_text.rs one-turn stream into a reusable per-turn
+event sink while preserving current JSONL command compatibility, resume/session
+IDs, cursor/interrupt/terminal durability and no replay. Offer interactive
+continuous prompt, visible streaming/tool/usage status, session creation/list/
+resume, explicit exit and Ctrl+C. Keep escapes/control characters safe,
+no ambient auth/project; synthetic TLS test via actual terminal/PTY or pipe.
+Then ACP and broader provider modes; integrate in-session account navigation
+and packaging/Wayland checks. Bash remains fail-closed until isolated test
+environment is available. No claim of full parity yet.
+
+Verification: 279 final regression contracts with actual Tauri executable all
+passed (including 8 dedicated manager contracts with signed responder,
+authorization/cancellation/concurrency, actual desktop headless and independent
+renderer click/poll/confirm test). 27 native and 19 Tauri unit tests; locked
+builds and strict all-target Clippy both; actual isolated empty-HOME offline/
+demo quota headless checks. No missing dynamic libraries and no lockfile
+changes. No physical GUI or real account/provider interaction. Only direct
+commits in feat/rust-migration.
