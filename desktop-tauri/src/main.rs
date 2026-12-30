@@ -261,6 +261,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             println!("FreeHand Rust preview {}", freehand_native::version());
             return Ok(());
         }
+        Command::InspectConfig(path, origin, connection) => {
+            let selection = connection
+                .map(|s| serde_json::json!({"connection_id":s}))
+                .unwrap_or(serde_json::json!({}));
+            let result = freehand_native::legacy_store::inspect(&path, &selection, &origin)
+                .map_err(io::Error::other)?;
+            println!("{result}");
+            return Ok(());
+        }
         Command::Run(l) => l,
     };
     if launch.headless {

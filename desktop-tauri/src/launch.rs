@@ -14,6 +14,7 @@ Usage:
   freehand-tauri-fixture --quota-fixture DIR AUTH_DIR SPEC_JSON  synthetic quota peer
   Optional: --smoke-exit-ms 1000..60000 (automated startup check)
   --headless-check (only temporary lab or --demo-quota; no window)
+  --inspect-config ABSOLUTE_HOME APPROVED_ORIGIN [CONNECTION]  read-only startup preflight; no model or sign-in
   --help | --version
 The existing Electron application and user account files remain untouched.";
 
@@ -41,6 +42,7 @@ pub enum Command {
     Run(Launch),
     Help,
     Version,
+    InspectConfig(PathBuf, String, Option<String>),
 }
 pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
     if args == ["--help"] || args == ["-h"] {
@@ -48,6 +50,19 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
     }
     if args == ["--version"] {
         return Ok(Command::Version);
+    }
+    if let [flag, path, origin, rest @ ..] = args.as_slice()
+        && flag == "--inspect-config"
+        && rest.len() <= 1
+        && !path.starts_with("--")
+        && !origin.starts_with("--")
+        && rest.iter().all(|s| !s.starts_with("--"))
+    {
+        return Ok(Command::InspectConfig(
+            PathBuf::from(path),
+            origin.clone(),
+            rest.first().cloned(),
+        ));
     }
     let headless = if let Some(i) = args.iter().position(|a| a == "--headless-check") {
         args.remove(i);
@@ -194,6 +209,23 @@ mod tests {
         ));
         assert!(cmd(&["--smoke-exit-ms", "999"]).is_err());
         assert!(cmd(&["--smoke-exit-ms", "60001"]).is_err());
+    }
+    #[test]
+    fn config_preflight_is_explicit_and_not_a_window_mode() {
+        assert!(
+            matches!(cmd(&["--inspect-config", "/private", "https://api.openai.com", "bob"]),
+            Ok(Command::InspectConfig(_, _, Some(id))) if id == "bob")
+        );
+        assert!(
+            cmd(&[
+                "--inspect-config",
+                "/private",
+                "https://api.openai.com",
+                "--headless-check"
+            ])
+            .is_err()
+        );
+        assert!(cmd(&["--inspect-config", "/private"]).is_err());
     }
     #[test]
     fn headless_check_cannot_touch_persistent_or_snapshot_dirs() {
