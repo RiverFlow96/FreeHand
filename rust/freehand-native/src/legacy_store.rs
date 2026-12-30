@@ -62,7 +62,7 @@ impl Drop for PrivateJson {
 }
 
 #[cfg(unix)]
-fn root(path: &Path) -> Result<Dir> {
+pub(crate) fn root(path: &Path) -> Result<Dir> {
     use cap_std::fs::{MetadataExt, PermissionsExt};
     // Walk from an explicit absolute path; no symlink in any component.
     // The retained descriptor binds reads to that exact directory, even if renamed.
@@ -95,14 +95,14 @@ fn root(path: &Path) -> Result<Dir> {
     Ok(dir)
 }
 #[cfg(not(unix))]
-fn root(_: &Path) -> Result<Dir> {
+pub(crate) fn root(_: &Path) -> Result<Dir> {
     Err(denied(
         "native configuration preflight currently requires Unix private file checks",
     ))
 }
 
 #[cfg(unix)]
-fn document(dir: &Dir, name: &str, optional: bool) -> Result<PrivateJson> {
+pub(crate) fn document(dir: &Dir, name: &str, optional: bool) -> Result<PrivateJson> {
     use cap_std::fs::{Metadata, MetadataExt, OpenOptionsExt, PermissionsExt};
     let device = dir.dir_metadata().map_err(inaccessible)?.dev();
     // Legacy Python config.json uses the ordinary umask; the private directory
@@ -151,7 +151,7 @@ fn document(dir: &Dir, name: &str, optional: bool) -> Result<PrivateJson> {
     Ok(PrivateJson(data))
 }
 #[cfg(not(unix))]
-fn document(_: &Dir, _: &str, _: bool) -> Result<PrivateJson> {
+pub(crate) fn document(_: &Dir, _: &str, _: bool) -> Result<PrivateJson> {
     Err(denied(
         "native configuration preflight currently requires Unix private file checks",
     ))

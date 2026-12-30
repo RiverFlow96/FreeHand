@@ -1,4 +1,5 @@
-//! Bounded local agent turn engine. Never runs shell, files, user input, or external models.
+//! Shared bounded agent turn engine. Explicit bound text sessions use a
+//! preauthorized provider capability; preview tool fixtures stay separate.
 #![forbid(unsafe_code)]
 use crate::provider::{self, Bounds, Failure, Protocol, Result};
 use serde_json::{Value, json};
@@ -148,8 +149,16 @@ pub(crate) fn user(p: Protocol, text: &str) -> Value {
         Protocol::Anthropic => json!({"role":"user","content":[{"type":"text","text":text}]}),
     }
 }
-fn body(p: Protocol, items: &[Value], process: bool, workspace: bool) -> Result<Value> {
-    let instructions = if workspace {
+fn body(
+    p: Protocol,
+    items: &[Value],
+    process: bool,
+    workspace: bool,
+    bound: Option<&str>,
+) -> Result<Value> {
+    let instructions = if bound.is_some() {
+        "Answer the user's message. This native session is text-only; no tools, files, shell or workspace access are available."
+    } else if workspace {
         "Explicitly operator-approved offline fixture; fixture_workspace only accesses session-local synthetic files; fixture_process only runs fixed subprocess operations; no shell or external paths."
     } else if process {
         "Offline fixture; fixture_echo, fixture_add, and a bounded fixture_process are allowed. No arbitrary shell or paths."
@@ -168,8 +177,17 @@ fn body(p: Protocol, items: &[Value], process: bool, workspace: bool) -> Result<
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        crate::build_responses_request(json!({"model":"offline-fixture","prompt":instructions,"items":wire,"tools":tool_spec(p,process,workspace),"parallel_tool_calls":true,"stream":true,"cache_enabled":false}))
-            .map_err(|e| Failure::new("Configuration", e))
+        let mut request = crate::build_responses_request(json!({"model":bound.unwrap_or("offline-fixture"),"prompt":instructions,"items":wire,"tools":if bound.is_some(){vec![]}else{tool_spec(p,process,workspace)},"parallel_tool_calls":bound.is_none(),"stream":true,"cache_enabled":false,"plan":bound.is_some()}))
+            .map_err(|e| Failure::new("Configuration", e))?;
+        if bound.is_some() {
+            // The builder's default effort is not the selected account's effort.
+            // BoundSession supplies the immutable cost policy before dispatch.
+            request
+                .as_object_mut()
+                .ok_or_else(|| Failure::new("Configuration", "invalid built request"))?
+                .remove("reasoning");
+        }
+        Ok(request)
     } else {
         let mut result = crate::build_other_request(p,json!({"model":"offline-fixture","prompt":instructions,"items":wire,
             "tools":tool_spec(Protocol::Responses,process,workspace),"stream":true,"max_output_tokens":if matches!(p,Protocol::Anthropic){json!(4096)}else{Value::Null}}))
@@ -290,6 +308,7 @@ pub struct WsAgent<'a> {
 enum AgentTransport<'a> {
     Http(u16),
     Ws(WsAgent<'a>),
+    Bound(&'a crate::accounts::BoundAgent),
 }
 impl AgentTransport<'_> {
     async fn call(
@@ -307,6 +326,7 @@ impl AgentTransport<'_> {
                 )
                 .await
             }
+            Self::Bound(agent) => agent.call(request, bounds, cancel).await,
             Self::Ws(ws) => {
                 let mut inbox = crate::steering::SteeringInbox::default();
                 let mut response = ws
@@ -353,6 +373,31 @@ pub(crate) async fn run_with_ws(
     )
     .await
 }
+/// Same durable actor as preview, but one approved text round only and no
+/// tools or observer (live secret-bearing streaming is not enabled yet).
+pub(crate) async fn run_with_bound(
+    agent: &crate::accounts::BoundAgent,
+    input: Value,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+    persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
+) -> Result<Value> {
+    run_agent(
+        Protocol::Responses,
+        AgentTransport::Bound(agent),
+        input,
+        1,
+        bounds,
+        cancel,
+        None,
+        None,
+        None,
+        None,
+        persist,
+    )
+    .await
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run_agent(
     p: Protocol,
@@ -417,7 +462,17 @@ async fn run_agent(
             break "stopped_limit";
         }
         rounds += 1;
-        let request = match body(p, &items, process.is_some(), workspace.is_some()) {
+        let bound_model = match &transport {
+            AgentTransport::Bound(agent) => Some(agent.model()),
+            _ => None,
+        };
+        let request = match body(
+            p,
+            &items,
+            process.is_some(),
+            workspace.is_some(),
+            bound_model,
+        ) {
             Ok(body) => body,
             Err(e) => {
                 failure = Some(e.value());
@@ -458,6 +513,18 @@ async fn run_agent(
         let calls = dig["calls"]
             .as_array()
             .ok_or_else(|| Failure::new("Protocol", "missing call array"))?;
+        if matches!(transport, AgentTransport::Bound(_)) && !calls.is_empty() {
+            // No tool is registered in this mode; never turn an unexpected
+            // provider payload into a local execution or another paid round.
+            failure = Some(
+                Failure::new(
+                    "Protocol",
+                    "bound text session received an unrequested tool call",
+                )
+                .value(),
+            );
+            break "error";
+        }
         let kept = dig["kept"]
             .as_array()
             .ok_or_else(|| Failure::new("Protocol", "missing transcript items"))?;

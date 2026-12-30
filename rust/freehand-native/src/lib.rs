@@ -162,6 +162,7 @@ struct Fixture {
     provider_gate: tokio::sync::Mutex<()>,
     quota: Option<Arc<quota::QuotaService>>,
     ws: Option<Arc<WsFixture>>,
+    bound: Option<Arc<accounts::BoundAgent>>,
     git: Option<Arc<gitgraph::WorkspaceGit>>,
     closing: watch::Receiver<bool>,
 }
@@ -770,6 +771,96 @@ pub async fn start_lab_ws(path: std::path::PathBuf, spec: Value) -> io::Result<N
     })
     .await
 }
+/// Only separate, explicitly selected, private directories may be used. In
+/// particular, never mix the original auth.json directory with session data.
+fn bound_paths(state: &std::path::Path, auth: &std::path::Path) -> io::Result<()> {
+    let s = legacy_store::root(state).map_err(io::Error::other)?;
+    let a = legacy_store::root(auth).map_err(io::Error::other)?;
+    let state = state.canonicalize()?;
+    let auth = auth.canonicalize()?;
+    if state.starts_with(&auth) || auth.starts_with(&state) {
+        return Err(io::Error::other(
+            "provider authentication and bound conversation directories must be separate",
+        ));
+    }
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt;
+        let (s, a) = (s.dir_metadata()?, a.dir_metadata()?);
+        if s.dev() == a.dev() && s.ino() == a.ino() {
+            return Err(io::Error::other(
+                "provider authentication and bound conversation directories share an identity",
+            ));
+        }
+    }
+    Ok(())
+}
+async fn start_bound_agent(
+    path: std::path::PathBuf,
+    agent: accounts::BoundAgent,
+) -> io::Result<NativeServer> {
+    let binding = agent.binding().clone();
+    let lab = tokio::task::spawn_blocking(move || lab::Lab::open_bound(&path, binding))
+        .await
+        .map_err(io::Error::other)??;
+    start(StartOptions {
+        lab: Some(Arc::new(std::sync::Mutex::new(lab))),
+        agent_mode: true,
+        bound: Some(Arc::new(agent)),
+        ..Default::default()
+    })
+    .await
+}
+/// Explicit human launch, text only, selected ChatGPT Responses account. A
+/// message sent to the local Workbench can consume the operator's plan quota.
+/// Nothing is dispatched on startup; no implicit/default account or project.
+pub async fn start_connected_text(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    operator_approved: bool,
+) -> io::Result<NativeServer> {
+    if !operator_approved {
+        return Err(io::Error::other(
+            "explicit operator approval required for live text mode",
+        ));
+    }
+    let agent = tokio::task::spawn_blocking({
+        let state = state.clone();
+        move || {
+            bound_paths(&state, &auth)?;
+            let selection = connection
+                .map(|id| json!({"connection_id":id}))
+                .unwrap_or(json!({}));
+            let pinned = legacy_store::LegacyStore::open(&auth)
+                .and_then(|store| store.bind(&selection, &origin))
+                .map_err(io::Error::other)?;
+            accounts::BoundAgent::live(pinned, true).map_err(io::Error::other)
+        }
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start_bound_agent(state, agent).await
+}
+/// Same actor and pinned request path, but only marked auth fixtures and
+/// numeric-loopback TLS peers. No real account or provider is accepted.
+pub async fn start_bound_fixture(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    spec: Value,
+) -> io::Result<NativeServer> {
+    let agent = tokio::task::spawn_blocking({
+        let state = state.clone();
+        move || {
+            bound_paths(&state, &auth)?;
+            accounts::BoundAgent::fixture(&auth, spec).map_err(io::Error::other)
+        }
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start_bound_agent(state, agent).await
+}
 /// Bind a single explicitly approved repository to a marked offline lab.
 pub async fn start_lab_git(
     path: std::path::PathBuf,
@@ -862,6 +953,7 @@ struct StartOptions {
     workspace_mode: bool,
     quota: Option<Arc<quota::QuotaService>>,
     ws: Option<Arc<WsFixture>>,
+    bound: Option<Arc<accounts::BoundAgent>>,
     git: Option<Arc<gitgraph::WorkspaceGit>>,
 }
 async fn start(options: StartOptions) -> io::Result<NativeServer> {
@@ -874,6 +966,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         workspace_mode,
         quota,
         ws,
+        bound,
         git,
     } = options;
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
@@ -898,6 +991,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         provider_gate: Default::default(),
         quota,
         ws,
+        bound,
         git,
         closing,
     });
@@ -938,6 +1032,7 @@ mod tests {
             provider_gate: Default::default(),
             quota: None,
             ws: None,
+            bound: None,
             git: None,
             closing,
         };

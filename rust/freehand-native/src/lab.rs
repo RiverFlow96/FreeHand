@@ -1,4 +1,5 @@
-//! Explicit writable offline laboratory. Never opens the default user store or a real provider.
+//! Explicit writable session storage. Bound text mode uses a separate marker
+//! and never accesses the credential store; the actor owns its transport.
 use crate::sessions::{Sessions, valid_id};
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::{
@@ -17,6 +18,7 @@ use std::{
 };
 use tokio::sync::{broadcast, watch};
 const MARKER: &str = "freehand-native-lab-v1";
+const BOUND_MARKER: &str = "native-bound-session.json";
 const MAX: u64 = 32_000_000;
 const MAX_TEXT: usize = 128_000;
 const MAX_AGENT_TEXT: usize = 100_000;
@@ -42,7 +44,8 @@ fn private_options() -> OpenOptions {
     #[cfg(unix)]
     {
         use cap_std::fs::OpenOptionsExt;
-        opts.mode(0o600);
+        opts.mode(0o600)
+            .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
     }
     opts
 }
@@ -104,6 +107,18 @@ fn read(d: &Dir, name: &str) -> io::Result<Vec<u8>> {
     let m = f.metadata()?;
     if !m.is_file() || m.len() > MAX {
         return Err(invalid("invalid lab file"));
+    }
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt;
+        let parent = d.dir_metadata()?;
+        if m.nlink() != 1
+            || m.dev() != parent.dev()
+            || m.uid() != rustix::process::getuid().as_raw()
+            || m.mode() & 0o022 != 0
+        {
+            return Err(invalid("lab file is not an owned, unaliased file"));
+        }
     }
     let mut bytes = Vec::new();
     f.take(MAX + 1).read_to_end(&mut bytes)?;
@@ -814,6 +829,7 @@ pub struct Lab {
     problems: HashMap<String, String>,
     quota_fixture: Option<Arc<crate::quota::QuotaService>>,
     ws_enabled: bool,
+    bound: Option<Value>,
     git_workspace: Option<(String, String)>,
     projects: Option<crate::projects::ApprovedProjects>,
     project_git: HashMap<String, Arc<crate::gitgraph::WorkspaceGit>>,
@@ -851,8 +867,15 @@ pub enum WsSubmit {
 }
 impl Lab {
     pub fn open(path: &Path) -> io::Result<Self> {
-        // Only an explicitly selected, empty directory or previously-marked native lab is writable.
-        if !path.is_dir() {
+        Self::open_inner(path, None)
+    }
+    pub(crate) fn open_bound(path: &Path, binding: Value) -> io::Result<Self> {
+        Self::open_inner(path, Some(binding))
+    }
+    fn open_inner(path: &Path, bound: Option<Value>) -> io::Result<Self> {
+        // Bound mode requires an existing owner-only absolute directory. An
+        // offline lab must never open or adopt a provider-bound transcript.
+        if bound.is_none() && !path.is_dir() {
             let mut builder = std::fs::DirBuilder::new();
             #[cfg(unix)]
             {
@@ -861,18 +884,44 @@ impl Lab {
             }
             builder.create(path)?;
         }
-        let root = Dir::open_ambient_dir(path, ambient_authority())?;
+        let root = if bound.is_some() {
+            crate::legacy_store::root(path).map_err(io::Error::other)?
+        } else {
+            Dir::open_ambient_dir(path, ambient_authority())?
+        };
+        let check_binding = |marked: bool| -> io::Result<()> {
+            match (bound.as_ref(), root.symlink_metadata(BOUND_MARKER)) {
+                (None, Err(e)) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+                (Some(_), Err(e)) if !marked && e.kind() == io::ErrorKind::NotFound => Ok(()),
+                (Some(expected), Ok(_)) if marked => {
+                    let actual = crate::legacy_store::document(&root, BOUND_MARKER, false)
+                        .map_err(io::Error::other)?;
+                    if &actual.0 == expected {
+                        Ok(())
+                    } else {
+                        Err(invalid(
+                            "bound session storage belongs to another provider connection or mode",
+                        ))
+                    }
+                }
+                _ => Err(invalid(
+                    "choose separate empty storage or matching bound session storage",
+                )),
+            }
+        };
         let marker = match read(&root, MARKER) {
             Ok(v) => v == b"native lab\n",
             Err(e) if e.kind() == io::ErrorKind::NotFound => false,
             Err(e) => return Err(e),
         };
+        check_binding(marker)?;
         if !marker && root.entries()?.next().is_some() {
             return Err(invalid(
                 "Choose an empty directory or an existing native lab",
             ));
         }
         let owner = lock(&root, "native-lab.lock")?;
+        check_binding(marker)?;
         if !marker {
             if root
                 .entries()?
@@ -882,6 +931,11 @@ impl Lab {
                 return Err(invalid("lab directory changed during creation"));
             }
             private_dir(&root, "sessions")?;
+            // Publish binding first: an interrupted creation cannot silently
+            // become an ordinary offline lab that later sends prior history.
+            if let Some(binding) = &bound {
+                write_json(&root, BOUND_MARKER, binding)?;
+            }
             atomic(&root, MARKER, b"native lab\n")?;
         }
         let sessions = root.open_dir_nofollow("sessions")?;
@@ -913,6 +967,7 @@ impl Lab {
             problems: HashMap::new(),
             quota_fixture: None,
             ws_enabled: false,
+            bound,
             git_workspace: None,
             projects: None,
             project_git: HashMap::new(),
@@ -1703,7 +1758,13 @@ impl Lab {
         self.project_files(Some(id), None, true)?.raster(name)
     }
     fn offline_service(&self) -> &str {
-        if self.projects.is_some() {
+        if let Some(binding) = &self.bound {
+            if binding["mode"] == "live" {
+                "LIVE · ChatGPT text only (quota may be used)"
+            } else {
+                "TEST · Bound TLS text agent (no real AI)"
+            }
+        } else if self.projects.is_some() {
             "Native projects · offline (no AI provider)"
         } else if self.git_workspace.is_some() {
             "Read-only Git workspace · offline native lab"
@@ -1713,6 +1774,18 @@ impl Lab {
             crate::quota::SERVICE
         } else {
             "Deterministic local lab (no AI provider)"
+        }
+    }
+    fn decorate_bound(&self, state: &mut Value) {
+        if let Some(binding) = &self.bound {
+            state["model"] = binding["route"]["model"].clone();
+            state["connection"] = binding["route"]["connection_id"].clone();
+            state["chatgpt_account"] = binding["route"]["route"]["account"].clone();
+            state["service"] = json!(self.offline_service());
+            state["reasoning_effort"] = binding["route"]["reasoning_effort"].clone();
+            state["native_bound_mode"] = binding["mode"].clone();
+            state["native_bound"] = json!(true);
+            state["image_max_bytes"] = json!(0);
         }
     }
     pub fn quota_account(&self, id: &str) -> io::Result<Option<String>> {
@@ -1734,6 +1807,11 @@ impl Lab {
         account: Option<String>,
         project: Option<(String, String)>,
     ) -> io::Result<String> {
+        if self.bound.is_some() && (account.is_some() || project.is_some()) {
+            return Err(invalid(
+                "bound text session cannot choose another account or project",
+            ));
+        }
         let stamp = time::OffsetDateTime::now_utc();
         let timestamp = stamp
             .format(time::macros::format_description!(
@@ -1778,6 +1856,13 @@ impl Lab {
             if let Some(a) = &account {
                 cfg["chatgpt_account"] = json!(a);
             }
+            if let Some(binding) = &self.bound {
+                cfg["provider"] = json!("openai-responses");
+                cfg["model"] = binding["route"]["model"].clone();
+                cfg["chatgpt_account"] = binding["route"]["route"]["account"].clone();
+                cfg["native_bound_route"] = binding["route"].clone();
+                cfg["native_bound_mode"] = binding["mode"].clone();
+            }
             if self.projects.is_some() {
                 let settings = self.native_settings()?;
                 cfg["native_selection"] = crate::settings::profile(&settings, None)?;
@@ -1787,7 +1872,11 @@ impl Lab {
             atomic(
                 &d,
                 "prompt.md",
-                b"Native offline fixture. No provider or tool calls.\n",
+                if self.bound.is_some() {
+                    b"Bound native text agent. No tools or project access.\n"
+                } else {
+                    b"Native offline fixture. No provider or tool calls.\n"
+                },
             )?;
             write_json(&d, "messages.json", &json!([]))?;
             let initial = json_bytes(&json!({"items":[]}))?;
@@ -2164,6 +2253,16 @@ impl Lab {
             return Err(invalid("session ID mismatch"));
         }
         let guard = session_lock(&d)?;
+        if let Some(binding) = &self.bound {
+            let cfg = fetch(&d, "config.json")?;
+            if cfg["native_bound_route"] != binding["route"]
+                || cfg["native_bound_mode"] != binding["mode"]
+            {
+                return Err(invalid(
+                    "session connection is not the approved bound route",
+                ));
+            }
+        }
         recover(&d)?;
         recover_agent_turn(&d)?;
         let steering = self.steering_snapshot(id)?;
@@ -2599,6 +2698,7 @@ impl Lab {
         );
         state["model"] = json!("offline-fixture");
         state["service"] = json!("Native offline agent lab");
+        self.decorate_bound(&mut state);
         state["busy"] = json!(false);
         state["stopping"] = json!(false);
         if self.ws_enabled {
@@ -2792,6 +2892,7 @@ impl Lab {
                 decorate_ws_state(&mut state, &meta, self.active.contains_key(id))?;
             }
             self.decorate_selection(id, &mut state)?;
+            self.decorate_bound(&mut state);
             page["state"] = state;
             page["seq"] = json!(self.seq(id)?);
             page["native_preview"] = json!(
@@ -2873,6 +2974,7 @@ impl Lab {
                     .collect::<std::collections::BTreeMap<_, _>>()
             );
         }
+        self.decorate_bound(&mut v);
         mark_active(&mut v, &self.active);
         Ok(v)
     }

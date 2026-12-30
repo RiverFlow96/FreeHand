@@ -915,10 +915,10 @@ impl BoundSession {
         self.prepared.metadata()
     }
 
-    /// Future production caller: only a trusted operator action can grant
+    /// Explicit production caller: only a trusted operator action can grant
     /// dispatch. The exact pinned route, not a caller-provided endpoint, supplies
     /// provider transport; refresh is fixed to the official OAuth origin.
-    /// No live invocation is performed by the current application.
+    /// Native connected text requires explicit startup consent; tests use fixtures.
     pub async fn dispatch_live(
         &self,
         operator_approved: bool,
@@ -1088,6 +1088,125 @@ impl AuthLab {
             store: self,
             prepared,
         })
+    }
+}
+
+/// Transport-only capability owned by the Workbench runtime, never constructed
+/// from a user message or handed to a model. This checkpoint implements text-only
+/// Responses sessions; other protocols and tools remain disabled.
+pub(crate) struct BoundAgent {
+    session: BoundSession,
+    fixture: Option<Value>,
+    binding: Value,
+}
+impl BoundAgent {
+    fn new(session: BoundSession, fixture: Option<Value>) -> Result<Self> {
+        let is_fixture = fixture.is_some();
+        if !matches!(session.prepared.route.protocol, Protocol::Responses)
+            || session.prepared.route.kind != Kind::ChatGpt
+            || (session.prepared.model == "offline-fixture") != is_fixture
+            || (session.store.mode == StoreMode::Fixture) != is_fixture
+        {
+            return Err(config(
+                "bound text agent requires an explicitly selected ChatGPT Responses connection in the matching mode",
+            ));
+        }
+        #[cfg(unix)]
+        let identity = {
+            use cap_std::fs::MetadataExt;
+            let m = session.store.dir.dir_metadata().map_err(storage)?;
+            json!({"device":m.dev(),"inode":m.ino()})
+        };
+        #[cfg(not(unix))]
+        let identity = return Err(config(
+            "bound text agent requires Unix private directory identity",
+        ));
+        let binding = json!({
+            "mode":if is_fixture {"fixture"} else {"live"},
+            "route":session.metadata(),
+            "auth_directory":identity,
+        });
+        Ok(Self {
+            session,
+            fixture,
+            binding,
+        })
+    }
+    pub(crate) fn live(session: BoundSession, operator_approved: bool) -> Result<Self> {
+        if !operator_approved {
+            return Err(config("live text mode requires explicit launch approval"));
+        }
+        Self::new(session, None)
+    }
+    pub(crate) fn fixture(path: &Path, spec: Value) -> Result<Self> {
+        // Refuse all non-transport fields, including user-supplied bodies, tokens,
+        // cost controls or a live/approval flag. Saved config pins the model.
+        if spec.as_object().is_none_or(|o| {
+            o.keys().any(|k| {
+                !matches!(
+                    k.as_str(),
+                    "selection"
+                        | "approved_origin"
+                        | "provider_base"
+                        | "provider_origin"
+                        | "refresh_base"
+                        | "refresh_origin"
+                        | "ca_pem"
+                )
+            })
+        }) {
+            return Err(config(
+                "only bound synthetic transport settings are permitted",
+            ));
+        }
+        let get = |name: &str| {
+            spec[name]
+                .as_str()
+                .ok_or(config("missing fixture transport setting"))
+        };
+        let ca = get("ca_pem")?.as_bytes();
+        let endpoint = ApprovedHttpsEndpoint::new(
+            get("provider_base")?,
+            get("provider_origin")?,
+            Protocol::Responses,
+        )?;
+        HttpsTransport::local_test(endpoint, ca, Duration::from_secs(2))?;
+        RefreshClient::local_test(
+            get("refresh_base")?,
+            get("refresh_origin")?,
+            ca,
+            Duration::from_secs(2),
+        )?;
+        let session = AuthLab::open(path)?.bind_saved(
+            spec.get("selection").unwrap_or(&json!({})),
+            get("approved_origin")?,
+        )?;
+        Self::new(session, Some(spec))
+    }
+    pub(crate) fn model(&self) -> &str {
+        &self.session.prepared.model
+    }
+    pub(crate) fn binding(&self) -> &Value {
+        &self.binding
+    }
+    pub(crate) async fn call(
+        &self,
+        body: Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<Value> {
+        let wrapped = if let Some(spec) = &self.fixture {
+            let mut spec = spec.clone();
+            spec["body"] = body;
+            self.session.dispatch_fixture(&spec, bounds, cancel).await?
+        } else {
+            // The only production branch is created by the explicit startup
+            // capability, not a flag supplied in an HTTP request.
+            self.session
+                .dispatch_live(true, None, body, false, bounds, cancel)
+                .await?
+        };
+        Ok(wrapped["result"].clone())
     }
 }
 

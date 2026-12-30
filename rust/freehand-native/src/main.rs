@@ -55,6 +55,18 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             println!("{}",running.address);
             tokio::signal::ctrl_c().await?;
         }
+        [arg,state,auth,origin,connection,approved] if arg=="web-connected-text" && approved=="--operator-approved-live"=>{
+            let connection=(connection!="-").then(||connection.to_owned());
+            let running=freehand_native::start_connected_text(state.into(),auth.into(),origin.to_owned(),connection,true).await?;
+            println!("{}",running.address);tokio::signal::ctrl_c().await?;
+        }
+        [arg,state,auth] if arg=="web-bound-fixture"=>{
+            let mut raw=Vec::new();io::stdin().take(131073).read_to_end(&mut raw)?;
+            if raw.len()>131072{return Err("bound fixture exceeds limit".into());}
+            let spec=serde_json::from_slice(&raw)?;
+            let running=freehand_native::start_bound_fixture(state.into(),auth.into(),spec).await?;
+            println!("{}",running.address);tokio::signal::ctrl_c().await?;
+        }
         [arg,path,auth_path,timeout] if arg=="web-lab-quota"=>{
             let mut raw=Vec::new();io::stdin().take(65537).read_to_end(&mut raw)?;
             if raw.len()>65536{return Err("quota fixture exceeds limit".into());}
@@ -391,7 +403,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-connected-text <private-state-dir> <private-auth-home> <approved-origin> <connection-id-or-> --operator-approved-live | web-bound-fixture <private-state-dir> <marked-auth-dir> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

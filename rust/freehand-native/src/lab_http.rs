@@ -391,6 +391,42 @@ pub(super) async fn handle(
             ));
         }
         if path == "/api/sessions" {
+            if let Some(bound) = &f.bound {
+                let route = &bound.binding()["route"];
+                if data.as_object().is_none_or(|o| {
+                    o.keys().any(|k| {
+                        ![
+                            "cwd",
+                            "project",
+                            "connection",
+                            "model",
+                            "chatgpt_account",
+                            "worktree",
+                            "no_project",
+                        ]
+                        .contains(&k.as_str())
+                    })
+                }) || data.get("no_project").is_some_and(|v| v != &json!(true))
+                    || ["cwd", "project", "worktree"].iter().any(|k| {
+                        data.get(k)
+                            .is_some_and(|v| !v.is_null() && v.as_str() != Some(""))
+                    })
+                    || [
+                        ("connection", &route["connection_id"]),
+                        ("model", &route["model"]),
+                        ("chatgpt_account", &route["route"]["account"]),
+                    ]
+                    .iter()
+                    .any(|(k, w)| data.get(k).is_some_and(|v| !v.is_null() && v != *w))
+                {
+                    return error(
+                        StatusCode::FORBIDDEN,
+                        "Bound text session cannot change its connection, account, model or project.",
+                        "forbidden",
+                    );
+                }
+                return ok(json!({"id":result!(run(lab,move|l|l.create()).await)}));
+            }
             if result!(run(lab.clone(), |l| Ok(l.project_mode())).await) {
                 return ok(
                     json!({"id":result!(run(lab,move|l|l.create_project_session(&data)).await)}),
@@ -472,6 +508,21 @@ pub(super) async fn handle(
                     "error",
                 );
             };
+            if f.bound.is_some()
+                && (data.as_object().is_none_or(|o| {
+                    o.keys().any(|k| {
+                        !["text", "mode", "images", "pictures", "files"].contains(&k.as_str())
+                    })
+                }) || data
+                    .get("mode")
+                    .is_some_and(|v| v.as_str() != Some("steer")))
+            {
+                return error(
+                    StatusCode::FORBIDDEN,
+                    "Bound text mode does not accept routing changes, tools or queued turns.",
+                    "forbidden",
+                );
+            }
             if project_message
                 && !data
                     .get("files")
@@ -512,9 +563,15 @@ pub(super) async fn handle(
                 }
             }
             if f.agent_mode {
-                let port = f
-                    .provider_port
-                    .expect("agent mode requires explicit fixture port");
+                let port = f.provider_port;
+                let bound = f.bound.clone();
+                if port.is_none() && bound.is_none() {
+                    return error(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "Agent transport not configured.",
+                        "error",
+                    );
+                }
                 let sid = id.clone();
                 let msg = text.clone();
                 let (seed, rx, workspace) = if f.workspace_mode {
@@ -549,10 +606,42 @@ pub(super) async fn handle(
                             .map_err(|_| io::Error::other("lab lock poisoned"))?
                             .live_tool_text(&output_id, delta)
                     };
+                    let persist = move |cp: agent_fixture::Checkpoint<'_>| {
+                        checkpoint_lab
+                            .lock()
+                            .map_err(|_| provider::Failure::new("Storage", "lab lock poisoned"))?
+                            .checkpoint_agent(&checkpoint_id, cp)
+                            .map_err(|e| provider::Failure::new("Storage", e.to_string()))
+                    };
+                    let work = async {
+                        if let Some(bound) = &bound {
+                            agent_fixture::run_with_bound(
+                                bound,
+                                seed,
+                                provider::Bounds::default(),
+                                rx,
+                                persist,
+                            )
+                            .await
+                        } else {
+                            agent_fixture::run_with_process(
+                                provider::Protocol::Responses,
+                                port.expect("checked transport"),
+                                seed,
+                                12,
+                                provider::Bounds::default(),
+                                rx,
+                                process.as_ref(),
+                                workspace.as_ref(),
+                                Some(&mut live),
+                                Some(&mut output),
+                                persist,
+                            )
+                            .await
+                        }
+                    };
                     let outcome = tokio::select! {
-                        v=agent_fixture::run_with_process(provider::Protocol::Responses,port,seed,12,provider::Bounds::default(),rx,process.as_ref(),workspace.as_ref(),Some(&mut live),Some(&mut output),move|cp| {
-                            checkpoint_lab.lock().map_err(|_|provider::Failure::new("Storage","lab lock poisoned"))?.checkpoint_agent(&checkpoint_id,cp).map_err(|e|provider::Failure::new("Storage",e.to_string()))
-                        })=>Some(v),
+                        v=work=>Some(v),
                         _=closing.wait_for(|v|*v)=>None
                     };
                     match outcome {
@@ -719,6 +808,13 @@ pub(super) async fn handle(
             }
         }
         "/api/models" => {
+            if let Some(bound) = &f.bound {
+                let route = &bound.binding()["route"];
+                let model = bound.model();
+                return ok(
+                    json!({"models":[model],"current":model,"models_scope":"native-bound","efforts":{(model):[route["reasoning_effort"].clone()]}}),
+                );
+            }
             if result!(run(lab.clone(), |l| Ok(l.project_mode())).await) {
                 let id = query.get("connection").cloned();
                 ok(result!(
