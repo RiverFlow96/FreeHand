@@ -122,6 +122,11 @@ pub(crate) struct Chat {
     started_reasoning: bool,
 }
 impl Chat {
+    pub(crate) fn usage_reported(&self) -> bool {
+        self.usage_value["prompt_tokens"].as_u64().is_some()
+            && self.usage_value["completion_tokens"].as_u64().is_some()
+    }
+
     pub(crate) fn chunk(&mut self, d: Value, events: &mut Vec<(String, Value)>) -> Result<()> {
         check_error(&d)?;
         if truth(&d["model"]) {

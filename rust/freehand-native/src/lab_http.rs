@@ -572,6 +572,15 @@ pub(super) async fn handle(
                         "error",
                     );
                 }
+                if let Some(agent) = &bound
+                    && agent.check_selected_value(&json!(text)).is_err()
+                {
+                    return error(
+                        StatusCode::FORBIDDEN,
+                        "Selected credential material or unavailable credential.",
+                        "forbidden",
+                    );
+                }
                 let sid = id.clone();
                 let msg = text.clone();
                 let (seed, rx, workspace) = if f.workspace_mode {
@@ -721,6 +730,9 @@ pub(super) async fn handle(
         ),
         "/api/workbench/limits" => {
             if let Some(bound) = &f.bound {
+                if !bound.is_chatgpt() {
+                    return ok(json!({"items":[]}));
+                }
                 let selected = bound.binding()["route"]["route"]["account"].as_str();
                 let requested = query
                     .get("account")

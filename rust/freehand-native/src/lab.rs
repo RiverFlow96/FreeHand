@@ -590,18 +590,22 @@ fn tool_event(r: &Value) -> io::Result<Value> {
 }
 /// Close unresolved calls without repeating work. A recorded intent may already have
 /// caused a side effect; we must never claim it definitely did or did not execute.
+fn bound_protocol(provider: &Value) -> io::Result<crate::provider::Protocol> {
+    if provider.is_null() {
+        return Ok(crate::provider::Protocol::Responses);
+    }
+    provider
+        .as_str()
+        .and_then(crate::provider::Protocol::from_name)
+        .ok_or_else(|| invalid("unknown native bound provider"))
+}
 fn close_unanswered(items: &[Value], meta: &Value) -> io::Result<(Vec<Value>, Vec<Value>)> {
-    let answered: std::collections::HashSet<_> = items
-        .iter()
-        .filter(|i| i["type"] == "function_call_output")
-        .filter_map(|i| i["call_id"].as_str())
-        .collect();
+    let p = bound_protocol(&meta["native_bound_provider"])?;
+    let unanswered = crate::agent_fixture::missing(p, items).map_err(io::Error::other)?;
     let missing = items
         .iter()
-        .filter(|i| {
-            i["type"] == "function_call"
-                && i["call_id"].as_str().is_some_and(|x| !answered.contains(x))
-        })
+        .flat_map(|item| crate::agent_fixture::calls_in(p, item))
+        .filter(|call| unanswered.contains(&call["call_id"]))
         .collect::<Vec<_>>();
     if let Some(pending) = meta["native_pending_call"]["call_id"].as_str()
         && !missing.iter().any(|c| c["call_id"] == pending)
@@ -634,19 +638,13 @@ fn close_unanswered(items: &[Value], meta: &Value) -> io::Result<(Vec<Value>, Ve
         records.push(json!({"kind":"tool_result","tool":call["name"],"call_id":id,"result":output,"error":true,"executed":false,"execution_unknown":pending,"fixture":meta["native_bound_mode"]!="live"}));
     }
     let (mut repaired, _) = crate::agent_fixture::repair(
-        crate::provider::Protocol::Responses,
+        p,
         items.to_vec(),
         "Interrupted tool; it will not be repeated automatically.",
     )
     .map_err(io::Error::other)?;
     for item in &mut repaired {
-        if item["type"] == "function_call_output"
-            && let Some(r) = records
-                .iter()
-                .find(|r| r["kind"] == "tool_result" && r["call_id"] == item["call_id"])
-        {
-            item["output"] = r["result"].clone();
-        }
+        crate::agent_fixture::replace_repaired_result(p, item, &records);
     }
     Ok((repaired, records))
 }
@@ -712,6 +710,13 @@ fn observe_bound_usage(meta: &mut Value, usage: &[Value]) -> io::Result<()> {
             add(&mut totals, "usage_reported", 1)?;
             add(&mut totals, "input_tokens", input)?;
             add(&mut totals, "cached_input_tokens", cached)?;
+            if meta["native_bound_provider"].is_string() {
+                let write = observed["input_tokens_details"]["cache_write_tokens"]
+                    .as_u64()
+                    .unwrap_or(0)
+                    .min(input.saturating_sub(cached));
+                add(&mut totals, "cache_write_tokens", write)?;
+            }
             add(&mut totals, "output_tokens", output)?;
             add(&mut totals, "reasoning_tokens", reasoning)?;
             meta["last_context_tokens"] = json!(input);
@@ -772,6 +777,15 @@ fn recover_agent_turn(d: &Dir) -> io::Result<()> {
     let meta = fetch(&state, "meta.json")?;
     if meta["native_active_turn"] != true {
         return Ok(());
+    }
+    if meta["native_bound_mode"].is_string() {
+        let config = fetch(d, "config.json")?;
+        let stored = bound_protocol(&meta["native_bound_provider"])?;
+        if config["provider"].as_str() != Some(stored.name()) {
+            return Err(invalid(
+                "bound protocol does not match stored session configuration",
+            ));
+        }
     }
     let (pending, _) = terminal_step(d, &json!({"status":"interrupted"}))?;
     write_pending(d, &pending)
@@ -1827,10 +1841,22 @@ impl Lab {
     }
     fn offline_service(&self) -> &str {
         if let Some(binding) = &self.bound {
-            match (binding["mode"].as_str(), binding["workspace"].is_object()) {
-                (Some("live"), true) => "LIVE · ChatGPT approved workspace (quota may be used)",
-                (Some("live"), false) => "LIVE · ChatGPT text only (quota may be used)",
-                (_, true) => "TEST · Bound TLS workspace agent (no real AI)",
+            match (
+                binding["mode"].as_str(),
+                binding["workspace"].is_object(),
+                binding["route"]["route"]["kind"].as_str(),
+            ) {
+                (Some("live"), true, Some("api_key")) => {
+                    "LIVE · API-key approved workspace (provider may bill)"
+                }
+                (Some("live"), false, Some("api_key")) => {
+                    "LIVE · API-key text only (provider may bill)"
+                }
+                (Some("live"), true, _) => "LIVE · ChatGPT approved workspace (quota may be used)",
+                (Some("live"), false, _) => "LIVE · ChatGPT text only (quota may be used)",
+                (_, true, Some("api_key")) => "TEST · Bound TLS API-key workspace (no real AI)",
+                (_, false, Some("api_key")) => "TEST · Bound TLS API-key text (no real AI)",
+                (_, true, _) => "TEST · Bound TLS workspace agent (no real AI)",
                 _ => "TEST · Bound TLS text agent (no real AI)",
             }
         } else if self.projects.is_some() {
@@ -1857,7 +1883,7 @@ impl Lab {
             if binding["workspace"].is_object() {
                 state["native_bound_workspace"] = binding["workspace"].clone();
             }
-            state["provider"] = json!("openai-responses");
+            state["provider"] = json!(binding["provider"].as_str().unwrap_or("openai-responses"));
             state["models_scope"] = json!("native-bound");
             state["image_max_bytes"] = json!(0);
         }
@@ -1945,7 +1971,7 @@ impl Lab {
                 cfg["chatgpt_account"] = json!(a);
             }
             if let Some(binding) = &self.bound {
-                cfg["provider"] = json!("openai-responses");
+                cfg["provider"] = json!(binding["provider"].as_str().unwrap_or("openai-responses"));
                 cfg["model"] = binding["route"]["model"].clone();
                 cfg["chatgpt_account"] = binding["route"]["route"]["account"].clone();
                 cfg["native_bound_route"] = binding["route"].clone();
@@ -2398,16 +2424,16 @@ impl Lab {
             seed["bound_affinity"] = json!(id);
         }
         let base = agent_revision(&d)?;
-        let (mut first, _) = crate::agent_fixture::repair(
-            crate::provider::Protocol::Responses,
-            items.clone(),
-            crate::agent_fixture::LOST,
-        )
-        .map_err(io::Error::other)?;
-        first.push(crate::agent_fixture::user(
-            crate::provider::Protocol::Responses,
-            message.trim(),
-        ));
+        let protocol = bound_protocol(
+            self.bound
+                .as_ref()
+                .map(|b| &b["provider"])
+                .unwrap_or(&Value::Null),
+        )?;
+        let (mut first, _) =
+            crate::agent_fixture::repair(protocol, items.clone(), crate::agent_fixture::LOST)
+                .map_err(io::Error::other)?;
+        first.push(crate::agent_fixture::user(protocol, message.trim()));
         let (cancel, rx) = watch::channel(false);
         self.problems.remove(id);
         self.active.insert(
@@ -2521,6 +2547,9 @@ impl Lab {
             );
             if let Some(binding) = &self.bound {
                 pending["meta"]["native_bound_mode"] = binding["mode"].clone();
+                if binding["provider"].is_string() {
+                    pending["meta"]["native_bound_provider"] = binding["provider"].clone();
+                }
                 if binding["workspace"].is_object() {
                     pending["meta"]["native_bound_workspace"] = binding["workspace"].clone();
                 }
@@ -2554,16 +2583,13 @@ impl Lab {
             meta["fixture_usage"] = json!(cp.usage);
             meta["fixture_rounds"] = json!(cp.rounds);
             meta["fixture_tool_calls"] = json!(cp.tools);
+            let p = bound_protocol(&meta["native_bound_provider"])?;
             match cp.phase {
                 "round" if meta["native_pending_call"].is_null() => {
                     if !cp.items.starts_with(&prior)
-                        || prior.iter().any(|i| {
-                            i["type"] == "function_call"
-                                && !prior.iter().any(|r| {
-                                    r["type"] == "function_call_output"
-                                        && r["call_id"] == i["call_id"]
-                                })
-                        })
+                        || !crate::agent_fixture::missing(p, &prior)
+                            .map_err(io::Error::other)?
+                            .is_empty()
                     {
                         return Err(invalid(
                             "round altered prior history or has unresolved calls",
@@ -2579,14 +2605,13 @@ impl Lab {
                         .filter(|r| r["kind"] == "tool_call")
                         .ok_or_else(|| invalid("missing tool intent"))?;
                     if cp.items != prior
-                        || !prior.iter().any(|i| {
-                            i["type"] == "function_call"
-                                && i["call_id"] == r["call_id"]
-                                && i["name"] == r["tool"]
-                        })
-                        || prior.iter().any(|i| {
-                            i["type"] == "function_call_output" && i["call_id"] == r["call_id"]
-                        })
+                        || !prior
+                            .iter()
+                            .flat_map(|i| crate::agent_fixture::calls_in(p, i))
+                            .any(|c| c["call_id"] == r["call_id"] && c["name"] == r["tool"])
+                        || !crate::agent_fixture::missing(p, &prior)
+                            .map_err(io::Error::other)?
+                            .contains(&r["call_id"])
                     {
                         return Err(invalid(
                             "tool intent does not match unresolved transcript call",
@@ -2603,11 +2628,15 @@ impl Lab {
                         || r["tool"] != meta["native_pending_call"]["tool"]
                         || !cp.items.starts_with(&prior)
                         || cp.items.len() != prior.len() + 1
-                        || cp.items.last().is_none_or(|i| {
-                            i["type"] != "function_call_output"
-                                || i["call_id"] != r["call_id"]
-                                || i["output"] != r["result"]
-                        })
+                        || cp.items.last()
+                            != Some(&crate::agent_fixture::result(
+                                p,
+                                r["call_id"].clone(),
+                                r["result"]
+                                    .as_str()
+                                    .ok_or_else(|| invalid("invalid tool result"))?,
+                                r["error"] == true,
+                            ))
                     {
                         return Err(invalid("tool pending ID mismatch"));
                     }
@@ -3622,6 +3651,48 @@ mod tests {
         drop(d);
         drop(lab);
         assert_eq!(Lab::open_workspace(&root).unwrap().seq(&id).unwrap(), seq);
+    }
+
+    #[test]
+    fn chat_and_anthropic_repair_preserves_protocol_and_marks_uncertain_intents() {
+        use crate::provider::Protocol;
+        for protocol in [Protocol::Chat, Protocol::Anthropic] {
+            let item = match protocol {
+                Protocol::Chat => json!({"role":"assistant","content":"","tool_calls":[
+                    {"id":"first","type":"function","function":{"name":"workspace_files","arguments":"{}"}},
+                    {"id":"second","type":"function","function":{"name":"workspace_files","arguments":"{}"}}]}),
+                Protocol::Anthropic => json!({"role":"assistant","content":[
+                    {"type":"tool_use","id":"first","name":"workspace_files","input":{}},
+                    {"type":"tool_use","id":"second","name":"workspace_files","input":{}}]}),
+                _ => unreachable!(),
+            };
+            let raw = vec![crate::agent_fixture::user(protocol, "example"), item];
+            let metadata = json!({"native_bound_provider":protocol.name(),"native_bound_mode":"fixture",
+                "native_pending_call":{"call_id":"first"}});
+            let (repaired, records) = close_unanswered(&raw, &metadata).unwrap();
+            assert!(
+                crate::agent_fixture::missing(protocol, &repaired)
+                    .unwrap()
+                    .is_empty()
+            );
+            let results = records
+                .iter()
+                .filter(|x| x["kind"] == "tool_result")
+                .collect::<Vec<_>>();
+            assert_eq!(results.len(), 2);
+            assert_eq!(results[0]["execution_unknown"], true);
+            assert_eq!(results[1]["execution_unknown"], false);
+            assert!(
+                repaired
+                    .iter()
+                    .any(|x| x.to_string().contains("execution may have occurred"))
+            );
+            assert!(
+                repaired
+                    .iter()
+                    .any(|x| x.to_string().contains("did not start"))
+            );
+        }
     }
 
     #[test]

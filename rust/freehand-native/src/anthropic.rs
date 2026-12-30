@@ -53,6 +53,18 @@ fn invalid(msg: &str) -> Failure {
     Failure::new("Protocol", msg)
 }
 impl Messages {
+    pub(crate) fn usage_reported(&self) -> bool {
+        self.message
+            .as_ref()
+            .and_then(|m| m["usage"]["input_tokens"].as_u64())
+            .is_some()
+            && self
+                .message
+                .as_ref()
+                .and_then(|m| m["usage"]["output_tokens"].as_u64())
+                .is_some()
+    }
+
     pub(crate) fn chunk(
         &mut self,
         d: Value,

@@ -4,7 +4,7 @@
 use crate::{anthropic, chat};
 use futures_util::StreamExt;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Protocol {
     #[default]
     Responses,
@@ -12,6 +12,21 @@ pub enum Protocol {
     Anthropic,
 }
 impl Protocol {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Responses => "openai-responses",
+            Self::Chat => "openai-chat",
+            Self::Anthropic => "anthropic",
+        }
+    }
+    pub(crate) fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "openai-responses" => Some(Self::Responses),
+            "openai-chat" => Some(Self::Chat),
+            "anthropic" => Some(Self::Anthropic),
+            _ => None,
+        }
+    }
     pub(crate) fn path(self) -> &'static str {
         match self {
             Self::Responses => "/v1/responses",
@@ -319,7 +334,10 @@ impl Responses {
     pub fn is_finished(&self) -> bool {
         self.terminal.is_some() || self.stopped || self.anthropic_done
     }
-    pub fn finish(mut self) -> Result<(Value, Vec<(String, Value)>)> {
+    pub fn finish(self) -> Result<(Value, Vec<(String, Value)>)> {
+        self.finish_bound(false)
+    }
+    fn finish_bound(mut self, strict_usage: bool) -> Result<(Value, Vec<(String, Value)>)> {
         if !self.is_finished() {
             if !self.partial.is_empty() {
                 let line = std::mem::take(&mut self.partial);
@@ -330,10 +348,19 @@ impl Responses {
             }
         }
         if let Some(anthropic) = self.anthropic.take() {
-            return Ok((anthropic.finish(self.anthropic_done)?, self.observed));
+            let reported = anthropic.usage_reported();
+            let mut response = anthropic.finish(self.anthropic_done)?;
+            if strict_usage && !reported {
+                response["usage"] = Value::Null;
+            }
+            return Ok((response, self.observed));
         }
         if let Some(chat) = self.chat.take() {
-            let response = chat.finish(self.stopped, &mut self.observed)?;
+            let reported = chat.usage_reported();
+            let mut response = chat.finish(self.stopped, &mut self.observed)?;
+            if strict_usage && !reported {
+                response["usage"] = Value::Null;
+            }
             return Ok((response, self.observed));
         }
         let response = self.terminal.ok_or_else(interrupted)?;
@@ -482,7 +509,7 @@ pub(crate) async fn call_protocol_fixture_observed(
         reqwest::header::HeaderValue::from_static("application/json"),
     );
     call_http(
-        protocol, &client, url, headers, body, bounds, cancel, observer,
+        protocol, &client, url, headers, body, bounds, cancel, observer, false,
     )
     .await
 }
@@ -499,6 +526,7 @@ pub(crate) async fn call_http(
     bounds: Bounds,
     mut cancel: watch::Receiver<bool>,
     mut observer: Option<&mut LiveObserver<'_>>,
+    strict_usage: bool,
 ) -> Result<Value> {
     if !body.is_object() || bounds.idle.is_zero() || bounds.total.is_zero() {
         return Err(Failure::new(
@@ -601,7 +629,7 @@ pub(crate) async fn call_http(
         });
     }
     let (data, events) = if streaming {
-        parser.finish().map_err(|mut e| {
+        parser.finish_bound(strict_usage).map_err(|mut e| {
             if e.retry_after.is_none() {
                 e.retry_after = retry;
             }

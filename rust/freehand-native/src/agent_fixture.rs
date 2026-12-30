@@ -17,7 +17,7 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 fn id(v: &Value) -> Value {
     v.clone()
 }
-fn ids(p: Protocol, it: &Value) -> Vec<Value> {
+pub(crate) fn ids(p: Protocol, it: &Value) -> Vec<Value> {
     match p {
         Protocol::Responses if it["type"] == "function_call" => vec![id(&it["call_id"])],
         Protocol::Chat if it["role"] == "assistant" => {
@@ -30,7 +30,48 @@ fn ids(p: Protocol, it: &Value) -> Vec<Value> {
         _ => vec![],
     }
 }
-fn answered(p: Protocol, it: &Value) -> Vec<Value> {
+pub(crate) fn calls_in(p: Protocol, item: &Value) -> Vec<Value> {
+    match p {
+        Protocol::Responses if item["type"] == "function_call" =>
+            vec![json!({"call_id":item["call_id"],"name":item["name"],"arguments":item["arguments"]})],
+        Protocol::Chat if item["role"] == "assistant" =>
+            list(&item["tool_calls"]).map(|c| json!({"call_id":c["id"],"name":c["function"]["name"],"arguments":c["function"]["arguments"]})).collect(),
+        Protocol::Anthropic if item["role"] == "assistant" =>
+            list(&item["content"]).filter(|c| c["type"] == "tool_use")
+                .map(|c| json!({"call_id":c["id"],"name":c["name"],"arguments":c["input"].to_string()})).collect(),
+        _ => vec![],
+    }
+}
+pub(crate) fn replace_repaired_result(p: Protocol, item: &mut Value, records: &[Value]) {
+    let lookup = |id: &Value| {
+        records
+            .iter()
+            .find(|r| r["kind"] == "tool_result" && r["call_id"] == *id)
+    };
+    match p {
+        Protocol::Responses if item["type"] == "function_call_output" => {
+            if let Some(r) = lookup(&item["call_id"]) {
+                item["output"] = r["result"].clone();
+            }
+        }
+        Protocol::Chat if item["role"] == "tool" => {
+            if let Some(r) = lookup(&item["tool_call_id"]) {
+                item["content"] = r["result"].clone();
+            }
+        }
+        Protocol::Anthropic if item["role"] == "user" => {
+            if let Some(blocks) = item["content"].as_array_mut() {
+                for b in blocks.iter_mut().filter(|b| b["type"] == "tool_result") {
+                    if let Some(r) = lookup(&b["tool_use_id"]) {
+                        b["content"] = r["result"].clone();
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+pub(crate) fn answered(p: Protocol, it: &Value) -> Vec<Value> {
     match p {
         Protocol::Responses if it["type"] == "function_call_output" => vec![id(&it["call_id"])],
         Protocol::Chat if it["role"] == "tool" => vec![id(&it["tool_call_id"])],
@@ -41,7 +82,7 @@ fn answered(p: Protocol, it: &Value) -> Vec<Value> {
         _ => vec![],
     }
 }
-fn missing(p: Protocol, items: &[Value]) -> Result<Vec<Value>> {
+pub(crate) fn missing(p: Protocol, items: &[Value]) -> Result<Vec<Value>> {
     tool_pairs_rs::port::unanswered_ids(
         json!(items.iter().flat_map(|it| ids(p, it)).collect::<Vec<_>>()),
         json!(
@@ -53,7 +94,7 @@ fn missing(p: Protocol, items: &[Value]) -> Result<Vec<Value>> {
     )
     .map_err(|e| Failure::new("Protocol", e))
 }
-fn result(p: Protocol, call: Value, text: &str, error: bool) -> Value {
+pub(crate) fn result(p: Protocol, call: Value, text: &str, error: bool) -> Value {
     match p {
         Protocol::Responses => json!({"type":"function_call_output","call_id":call,"output":text}),
         Protocol::Chat => json!({"role":"tool","tool_call_id":call,"content":text}),
@@ -154,7 +195,7 @@ fn body(
     items: &[Value],
     process: bool,
     workspace: bool,
-    bound: Option<&str>,
+    bound: Option<&crate::accounts::BoundAgent>,
     bound_workspace: bool,
 ) -> Result<Value> {
     let instructions = if bound_workspace {
@@ -169,6 +210,18 @@ fn body(
         "Offline fixture; use only fixture_echo and fixture_add. Nothing accesses files or shell."
     };
     let mut wire = items.to_vec();
+    let model = bound.map(|a| a.model()).unwrap_or("offline-fixture");
+    let tools = if bound_workspace {
+        vec![
+            json!({"type":"function","name":crate::bound_workspace::TOOL,
+            "description":"List visible directories and read, create or SHA-256-checked replace bounded UTF-8 files in the approved workspace. No shell.",
+            "parameters":crate::bound_workspace::schema()}),
+        ]
+    } else if bound.is_some() {
+        vec![]
+    } else {
+        tool_spec(Protocol::Responses, process, workspace)
+    };
     if matches!(p, Protocol::Responses) {
         for it in &mut wire {
             if let (Some(role), Some(text)) = (it["role"].as_str(), it["content"].as_str()) {
@@ -180,22 +233,13 @@ fn body(
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        let tools = if bound_workspace {
-            vec![
-                json!({"type":"function","name":crate::bound_workspace::TOOL,
-                "description":"List visible directories and read, create or SHA-256-checked replace bounded UTF-8 files in the approved workspace. No shell.",
-                "parameters":crate::bound_workspace::schema()}),
-            ]
-        } else if bound.is_some() {
-            vec![]
-        } else {
-            tool_spec(p, process, workspace)
-        };
-        let mut request = crate::build_responses_request(json!({"model":bound.unwrap_or("offline-fixture"),"prompt":instructions,"items":wire,"tools":tools,"parallel_tool_calls":bound.is_none(),"stream":true,"cache_enabled":false,"plan":bound.is_some()}))
-            .map_err(|e| Failure::new("Configuration", e))?;
+        let mut request = crate::build_responses_request(
+            json!({"model":model,"prompt":instructions,"items":wire,"tools":tools,
+            "parallel_tool_calls":bound.is_none(),"stream":true,"cache_enabled":false,
+            "plan":bound.is_some_and(|a|a.is_chatgpt())}),
+        )
+        .map_err(|e| Failure::new("Configuration", e))?;
         if bound.is_some() {
-            // The builder's default effort is not the selected account's effort.
-            // BoundSession supplies the immutable cost policy before dispatch.
             request
                 .as_object_mut()
                 .ok_or_else(|| Failure::new("Configuration", "invalid built request"))?
@@ -203,14 +247,39 @@ fn body(
         }
         Ok(request)
     } else {
-        let mut result = crate::build_other_request(p,json!({"model":"offline-fixture","prompt":instructions,"items":wire,
-            "tools":tool_spec(Protocol::Responses,process,workspace),"stream":true,"max_output_tokens":if matches!(p,Protocol::Anthropic){json!(4096)}else{Value::Null}}))
-            .map_err(|e| Failure::new("Configuration", e))?;
-        // Anthropic's original SDK adds stream=true at transport time, not in params().
-        if matches!(p, Protocol::Anthropic) {
-            result["stream"] = json!(true);
+        let mut spec = json!({"model":model,"prompt":instructions,"items":wire,"tools":tools,
+            "stream":true,"max_output_tokens":if bound.is_none() && p==Protocol::Anthropic{json!(4096)}else{Value::Null}});
+        if let Some(a) = bound {
+            spec["host"] = json!(a.host());
+            if p == Protocol::Anthropic && bound_workspace {
+                spec["parallel_tool_calls"] = json!(false);
+            }
         }
-        Ok(result)
+        let mut request =
+            crate::build_other_request(p, spec).map_err(|e| Failure::new("Configuration", e))?;
+        if p == Protocol::Anthropic {
+            request["stream"] = json!(true);
+        }
+        // The immutable binding applies the provider's exact cost/reasoning fields.
+        if bound.is_some() {
+            let obj = request
+                .as_object_mut()
+                .ok_or_else(|| Failure::new("Configuration", "invalid built request"))?;
+            for key in [
+                "reasoning",
+                "reasoning_effort",
+                "thinking",
+                "enable_thinking",
+                "output_config",
+                "service_tier",
+                "max_output_tokens",
+                "max_completion_tokens",
+                "max_tokens",
+            ] {
+                obj.remove(key);
+            }
+        }
+        Ok(request)
     }
 }
 
@@ -407,7 +476,7 @@ pub(crate) async fn run_with_bound(
         .to_owned();
     crate::transport::uuid_header(&affinity)?;
     run_agent(
-        Protocol::Responses,
+        agent.protocol(),
         AgentTransport::Bound(agent, affinity),
         input,
         if agent.workspace().is_some() {
@@ -491,8 +560,8 @@ async fn run_agent(
             break "stopped_limit";
         }
         rounds += 1;
-        let bound_model = match &transport {
-            AgentTransport::Bound(agent, _) => Some(agent.model()),
+        let bound_agent = match &transport {
+            AgentTransport::Bound(agent, _) => Some(*agent),
             _ => None,
         };
         let request = match body(
@@ -500,7 +569,7 @@ async fn run_agent(
             &items,
             process.is_some(),
             workspace.is_some(),
-            bound_model,
+            bound_agent,
             matches!(&transport, AgentTransport::Bound(agent, _) if agent.workspace().is_some()),
         ) {
             Ok(body) => body,
@@ -544,7 +613,7 @@ async fn run_agent(
             }
         };
         if let AgentTransport::Bound(agent, _) = &transport
-            && let Err(e) = agent.check_workspace_value(&res)
+            && let Err(e) = agent.check_selected_value(&res)
         {
             failure = Some(e.value());
             break "error";
@@ -693,7 +762,7 @@ async fn run_agent(
             } else if let AgentTransport::Bound(agent, _) = &transport {
                 if let Some(workspace) = agent.workspace() {
                     match workspace.tool(&args) {
-                        Ok(v) => match agent.check_workspace_value(&v) {
+                        Ok(v) => match agent.check_selected_value(&v) {
                             Ok(()) => (v.to_string(), false, true),
                             Err(_) => ("workspace result withheld: selected account credential material or unavailable account".into(), true, true),
                         },

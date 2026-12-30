@@ -1158,13 +1158,17 @@ pub(crate) struct BoundAgent {
 impl BoundAgent {
     fn new(session: BoundSession, fixture: Option<Value>) -> Result<Self> {
         let is_fixture = fixture.is_some();
-        if !matches!(session.prepared.route.protocol, Protocol::Responses)
-            || session.prepared.route.kind != Kind::ChatGpt
+        let route = &session.prepared.route;
+        if (route.kind == Kind::ChatGpt && route.protocol != Protocol::Responses)
+            || (route.kind == Kind::ApiKey
+                && route.protocol == Protocol::Responses
+                && route.endpoint.url().as_str() != format!("{OFFICIAL}/responses"))
+            || route.kind == Kind::None
             || (session.prepared.model == "offline-fixture") != is_fixture
             || (session.store.mode == StoreMode::Fixture) != is_fixture
         {
             return Err(config(
-                "bound text agent requires an explicitly selected ChatGPT Responses connection in the matching mode",
+                "bound agent requires a supported selected authenticated connection in the matching mode",
             ));
         }
         #[cfg(unix)]
@@ -1177,24 +1181,58 @@ impl BoundAgent {
         let identity = return Err(config(
             "bound text agent requires Unix private directory identity",
         ));
-        let binding = json!({
+        let mut binding = json!({
             "mode":if is_fixture {"fixture"} else {"live"},
             "route":session.metadata(),
             "auth_directory":identity,
         });
-        Ok(Self {
+        // Preserve exact existing ChatGPT storage markers. New API routes
+        // explicitly record their protocol, which is also pinned in metadata.
+        if route.kind == Kind::ApiKey {
+            binding["provider"] = json!(route.protocol.name());
+        }
+        let agent = Self {
             session,
             fixture,
             binding,
             workspace: None,
             quota: None,
-        })
+        };
+        // A malformed profile must not place the credential itself in public
+        // metadata (model name, gateway path, connection ID or directory marker).
+        agent.check_selected_value(&agent.binding)?;
+        Ok(agent)
     }
     pub(crate) fn live(session: BoundSession, operator_approved: bool) -> Result<Self> {
-        if !operator_approved {
-            return Err(config("live text mode requires explicit launch approval"));
+        if !operator_approved || session.prepared.route.kind != Kind::ChatGpt {
+            return Err(config(
+                "ChatGPT plan mode requires explicit launch approval and a ChatGPT connection",
+            ));
         }
         Self::new(session, None)
+    }
+    pub(crate) fn live_key(session: BoundSession, operator_approved: bool) -> Result<Self> {
+        if !operator_approved || session.prepared.route.kind != Kind::ApiKey {
+            return Err(config(
+                "API-key mode requires explicit paid-API launch approval and a saved key",
+            ));
+        }
+        Self::new(session, None)
+    }
+    pub(crate) fn protocol(&self) -> Protocol {
+        self.session.prepared.route.protocol
+    }
+    pub(crate) fn is_chatgpt(&self) -> bool {
+        self.session.prepared.route.kind == Kind::ChatGpt
+    }
+    pub(crate) fn host(&self) -> &str {
+        self.session
+            .prepared
+            .route
+            .endpoint
+            .url()
+            .host_str()
+            .unwrap_or("")
     }
     pub(crate) fn fixture(path: &Path, spec: Value) -> Result<Self> {
         // Refuse all non-transport fields, including user-supplied bodies, tokens,
@@ -1222,23 +1260,25 @@ impl BoundAgent {
                 .as_str()
                 .ok_or(config("missing fixture transport setting"))
         };
-        let ca = get("ca_pem")?.as_bytes();
-        let endpoint = ApprovedHttpsEndpoint::new(
-            get("provider_base")?,
-            get("provider_origin")?,
-            Protocol::Responses,
-        )?;
-        HttpsTransport::local_test(endpoint, ca, Duration::from_secs(2))?;
-        RefreshClient::local_test(
-            get("refresh_base")?,
-            get("refresh_origin")?,
-            ca,
-            Duration::from_secs(2),
-        )?;
         let session = AuthLab::open(path)?.bind_saved(
             spec.get("selection").unwrap_or(&json!({})),
             get("approved_origin")?,
         )?;
+        let ca = get("ca_pem")?.as_bytes();
+        let endpoint = ApprovedHttpsEndpoint::new(
+            get("provider_base")?,
+            get("provider_origin")?,
+            session.prepared.route.protocol,
+        )?;
+        HttpsTransport::local_test(endpoint, ca, Duration::from_secs(2))?;
+        if session.prepared.route.kind == Kind::ChatGpt {
+            RefreshClient::local_test(
+                get("refresh_base")?,
+                get("refresh_origin")?,
+                ca,
+                Duration::from_secs(2),
+            )?;
+        }
         Self::new(session, Some(spec))
     }
     pub(crate) fn with_workspace(mut self, path: &Path) -> std::io::Result<Self> {
@@ -1248,8 +1288,8 @@ impl BoundAgent {
         Ok(self)
     }
     pub(crate) fn with_quota(mut self, quota: crate::quota::ApprovedQuota) -> Result<Self> {
-        if self.synthetic() {
-            return Err(config("live quota not permitted for synthetic mode"));
+        if self.synthetic() || !self.is_chatgpt() {
+            return Err(config("live quota requires a ChatGPT plan connection"));
         }
         self.quota = Some(quota);
         Ok(self)
@@ -1283,28 +1323,39 @@ impl BoundAgent {
     }
     /// Workspace results are user data, but the selected account's own
     /// credentials may never enter a checkpoint or a follow-up request.
-    pub(crate) fn check_workspace_value(&self, value: &Value) -> Result<()> {
-        if self.workspace.is_none() {
+    pub(crate) fn check_selected_value(&self, value: &Value) -> Result<()> {
+        let route = &self.session.prepared.route;
+        if route.kind == Kind::ApiKey {
+            let name = route
+                .key_name
+                .as_deref()
+                .ok_or(config("missing selected key"))?;
+            let credential = self.session.store.api_key(name, route.protocol)?;
+            if credential
+                .token()
+                .is_some_and(|secret| transport::contains_secret(value, secret))
+            {
+                return Err(config(
+                    "selected API-key material must not enter the session",
+                ));
+            }
             return Ok(());
         }
         let auth = self.session.store.load()?;
-        let account = self
-            .session
-            .prepared
-            .route
+        let account = route
             .account
             .as_deref()
-            .ok_or(config("bound workspace has no selected account"))?;
+            .ok_or(config("missing selected account"))?;
         let record = &auth["accounts"][account];
         if !record.is_object() {
-            return Err(config("bound workspace account is no longer available"));
+            return Err(config("bound account is no longer available"));
         }
-        for key in ["access_token", "refresh_token"] {
+        for key in ["access_token", "refresh_token", "id_token"] {
             if let Some(secret) = record[key].as_str().filter(|s| !s.is_empty())
                 && transport::contains_secret(value, secret)
             {
                 return Err(config(
-                    "workspace operation contained selected account credential material",
+                    "selected account credential material must not enter the session",
                 ));
             }
         }
@@ -1339,7 +1390,7 @@ impl BoundAgent {
         // The cache identifier is generated and persisted by the session store.
         // Neither the body nor the UI can provide it.
         crate::transport::uuid_header(affinity)?;
-        if self.session.prepared.cache_enabled {
+        if self.protocol() == Protocol::Responses && self.session.prepared.cache_enabled {
             body["prompt_cache_key"] = json!(affinity);
         }
         let wrapped = if let Some(spec) = &self.fixture {

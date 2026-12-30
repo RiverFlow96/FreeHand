@@ -348,8 +348,10 @@ impl HttpsTransport {
                 "live observer is limited to unauthenticated loopback fixtures",
             ));
         }
-        self.call_inner(credential, session_id, body, bounds, cancel, observer)
-            .await
+        self.call_inner(
+            credential, session_id, body, bounds, cancel, observer, false,
+        )
+        .await
     }
 
     /// Only the immutable account-bound actor can invoke this path. Generic
@@ -363,11 +365,9 @@ impl HttpsTransport {
         cancel: watch::Receiver<bool>,
         observer: &mut provider::LiveObserver<'_>,
     ) -> Result<Value> {
-        if !matches!(self.endpoint.protocol, Protocol::Responses)
-            || !matches!(credential, Credential::Bearer(_))
-        {
+        if credential.token().is_none() {
             return Err(config(
-                "bound observer requires an authenticated Responses route",
+                "bound observer requires an authenticated provider route",
             ));
         }
         credential.validate(self.endpoint.protocol)?;
@@ -386,10 +386,12 @@ impl HttpsTransport {
             bounds,
             cancel,
             Some(&mut filtered),
+            true,
         )
         .await
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn call_inner(
         &self,
         credential: &Credential,
@@ -398,6 +400,7 @@ impl HttpsTransport {
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
         observer: Option<&mut provider::LiveObserver<'_>>,
+        strict_usage: bool,
     ) -> Result<Value> {
         // An account secret is header-only. No raw URI, logging or payload use.
         if credential
@@ -416,6 +419,7 @@ impl HttpsTransport {
             bounds,
             cancel,
             observer,
+            strict_usage,
         )
         .await;
         // Defensive protection when an upstream error or response literally echoes the credential.

@@ -829,6 +829,7 @@ pub async fn start_connected_text(
         connection,
         None,
         operator_approved,
+        false,
         None,
     )
     .await
@@ -850,6 +851,7 @@ pub async fn start_connected_workspace(
         connection,
         Some(workspace),
         operator_approved,
+        false,
         None,
     )
     .await
@@ -872,10 +874,34 @@ pub async fn start_connected_with_quota(
         connection,
         workspace,
         operator_approved,
+        false,
         Some(quota),
     )
     .await
 }
+/// Explicitly approved API-key mode. Unlike ChatGPT plan mode this may
+/// incur provider charges; no request is made until a human submits a prompt.
+pub async fn start_connected_api_key(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    workspace: Option<std::path::PathBuf>,
+    operator_approved_api_key: bool,
+) -> io::Result<NativeServer> {
+    start_connected_mode(
+        state,
+        auth,
+        origin,
+        connection,
+        workspace,
+        operator_approved_api_key,
+        true,
+        None,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
 async fn start_connected_mode(
     state: std::path::PathBuf,
     auth: std::path::PathBuf,
@@ -883,6 +909,7 @@ async fn start_connected_mode(
     connection: Option<String>,
     workspace: Option<std::path::PathBuf>,
     operator_approved: bool,
+    api_key: bool,
     quota: Option<quota::ApprovedQuota>,
 ) -> io::Result<NativeServer> {
     if !operator_approved {
@@ -900,7 +927,11 @@ async fn start_connected_mode(
             let pinned = legacy_store::LegacyStore::open(&auth)
                 .and_then(|store| store.bind(&selection, &origin))
                 .map_err(io::Error::other)?;
-            let mut agent = accounts::BoundAgent::live(pinned, true).map_err(io::Error::other)?;
+            let mut agent = if api_key {
+                accounts::BoundAgent::live_key(pinned, true)
+            } else {
+                accounts::BoundAgent::live(pinned, true)
+            }.map_err(io::Error::other)?;
             if let Some(quota) = quota {
                 for dir in [&state, &auth].into_iter().chain(workspace.iter()) {
                     bound_paths(dir, quota.home())?;
