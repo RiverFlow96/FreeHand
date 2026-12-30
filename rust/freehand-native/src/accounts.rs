@@ -658,9 +658,6 @@ impl AuthLab {
     }
 }
 
-fn apply_token(a: &Value, token: &Value) -> Result<Value> {
-    apply_token_mode(a, token, StoreMode::Fixture)
-}
 fn apply_token_mode(a: &Value, token: &Value, mode: StoreMode) -> Result<Value> {
     let mut updated = PrivateJson(a.clone());
     let access = token["access_token"]
@@ -915,9 +912,11 @@ struct DispatchRequest<'a> {
 
 impl BoundSession {
     pub(crate) fn original(dir: Dir, prepared: PreparedSession) -> Result<Self> {
-        match dir.symlink_metadata(".native-auth-fixture") {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
-            _ => return Err(config("fixture directory may not bind a live connection")),
+        for marker in [".native-auth-fixture", oauth::SIGNED_MARKER] {
+            match dir.symlink_metadata(marker) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                _ => return Err(config("fixture directory may not bind a live connection")),
+            }
         }
         Ok(Self {
             store: AuthLab {

@@ -227,7 +227,26 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let result=freehand_native::accounts::AuthLab::initialize(std::path::Path::new(path),data).and_then(|lab|lab.metadata());
             match result{Ok(v)=>println!("{v}"),Err(err)=>{println!("{}",err.value());return Err(err.into());}}
         }
-        [arg,path,total,cancel] if matches!(arg.as_str(),"auth-lab-login"|"auth-lab-revoke") => {
+        [arg,path] if arg=="accounts-native"=>{
+            println!("{}",freehand_native::accounts::oauth::account_list(std::path::Path::new(path))?);
+        }
+        [arg,path,approval,subject] if arg=="select-native" && approval=="--operator-approved-oauth"
+            && !subject.starts_with("--") && !subject.is_empty()=>{
+            let result=freehand_native::accounts::oauth::select_account(std::path::Path::new(path),subject,true).await?;
+            println!("{result}");
+        }
+        [arg,path,approval,selection,rest @ ..] if arg=="login-native" && approval=="--operator-approved-oauth"
+            && ((selection=="--new-account" && rest.is_empty()) || (selection=="--account" && rest.len()==1 && !rest[0].starts_with("--") && !rest[0].is_empty()))=>{
+            eprintln!("Continue with ChatGPT in the system browser (Ctrl+C to cancel).");
+            let result=freehand_native::accounts::oauth::login_interactive(std::path::Path::new(path),rest.first().cloned(),true).await?;
+            println!("{result}");
+        }
+        [arg,path,approval,subject] if arg=="logout-native" && approval=="--operator-approved-oauth"
+            && !subject.starts_with("--") && !subject.is_empty()=>{
+            let result=freehand_native::accounts::oauth::logout_interactive(std::path::Path::new(path),subject,true).await?;
+            println!("{result}");
+        }
+        [arg,path,total,cancel] if matches!(arg.as_str(),"auth-lab-login"|"auth-lab-revoke"|"auth-signed-fixture-login"|"auth-signed-fixture-revoke") => {
             use freehand_native::{accounts::{AuthLab,oauth::{OAuthClient,LoginOptions}},provider::{Bounds,Failure}};
             use std::io::Write;
             let total=total.parse::<u64>()?;let cancel=cancel.parse::<u64>()?;
@@ -240,11 +259,14 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             if cancel!=0{let tx=tx.clone();tokio::spawn(async move{tokio::time::sleep(std::time::Duration::from_millis(cancel)).await;let _=tx.send(true);});}
             let result=async{
                 let conf=|message:&str|Failure{kind:"Configuration",message:message.to_owned(),status:None,code:None,retry_after:None};
-                let lab=AuthLab::open(std::path::Path::new(path))?;
-                let peer=OAuthClient::local_test(spec["base"].as_str().ok_or_else(||conf("missing base"))?,spec["origin"].as_str().ok_or_else(||conf("missing origin"))?,spec["ca_pem"].as_str().ok_or_else(||conf("missing CA"))?.as_bytes(),bounds.idle)?;
-                if arg=="auth-lab-login" {
+                let signed=arg.starts_with("auth-signed-fixture-");
+                let lab=if signed{AuthLab::open_oauth(std::path::Path::new(path),true,true)?}
+                    else{AuthLab::open(std::path::Path::new(path))?};
+                let constructor=if signed{OAuthClient::signed_fixture}else{OAuthClient::local_test};
+                let peer=constructor(spec["base"].as_str().ok_or_else(||conf("missing base"))?,spec["origin"].as_str().ok_or_else(||conf("missing origin"))?,spec["ca_pem"].as_str().ok_or_else(||conf("missing CA"))?.as_bytes(),bounds.idle)?;
+                if arg.ends_with("-login") {
                     let port=spec["port"].as_u64().unwrap_or(1455);if port>65535{return Err(conf("invalid callback port"));}
-                    lab.authorize(&peer,LoginOptions{subject:spec["subject"].as_str().map(str::to_owned),new_account:spec["new_account"].as_bool().unwrap_or(false),keep_active:spec["keep_active"].as_bool().unwrap_or(false),port:port as u16},bounds,rx,|url|{println!("{}",serde_json::json!({"authorization_url":url}));let _=io::stdout().flush();}).await
+                    lab.authorize(&peer,LoginOptions{subject:spec["subject"].as_str().map(str::to_owned),new_account:spec["new_account"].as_bool().unwrap_or(false),keep_active:spec["keep_active"].as_bool().unwrap_or(false),port:port as u16},bounds,rx,|url|{println!("{}",serde_json::json!({"authorization_url":url}));io::stdout().flush().map_err(|_|conf("cannot notify fixture authorization"))}).await
                 }else{lab.revoke(&peer,spec["subject"].as_str(),bounds,rx).await}
             }.await;
             drop(tx);
@@ -465,7 +487,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-connected-text <private-state-dir> <private-auth-home> <approved-origin> <connection-id-or-> --operator-approved-live (optional --operator-approved-quota ABS_CODEX ABS_CODEX_HOME) | quota-connected <same arguments with quota approval> | ask-connected-text <state> <auth> <origin> <connection-or-> --operator-approved-live [session] | ask-bound-fixture <state> <marked-auth-dir> <spec-file> [session] | web-connected-workspace <state> <auth> <root> <origin> <connection-or-> --operator-approved-live --operator-approved-workspace | ask-connected-workspace <same arguments> [session] | web-bound-workspace-fixture <state> <auth> <marked-root> | ask-bound-workspace-fixture <state> <auth> <marked-root> <spec-file> [session] | web-bound-fixture <private-state-dir> <marked-auth-dir> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-connected-text <private-state-dir> <private-auth-home> <approved-origin> <connection-id-or-> --operator-approved-live (optional --operator-approved-quota ABS_CODEX ABS_CODEX_HOME) | quota-connected <same arguments with quota approval> | ask-connected-text <state> <auth> <origin> <connection-or-> --operator-approved-live [session] | ask-bound-fixture <state> <marked-auth-dir> <spec-file> [session] | web-connected-workspace <state> <auth> <root> <origin> <connection-or-> --operator-approved-live --operator-approved-workspace | ask-connected-workspace <same arguments> [session] | web-bound-workspace-fixture <state> <auth> <marked-root> | ask-bound-workspace-fixture <state> <auth> <marked-root> <spec-file> [session] | web-bound-fixture <private-state-dir> <marked-auth-dir> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | accounts-native <private-auth-home> | login-native <private-auth-home> --operator-approved-oauth --new-account | login-native <private-auth-home> --operator-approved-oauth --account SUBJECT | select-native <private-auth-home> --operator-approved-oauth SUBJECT | logout-native <private-auth-home> --operator-approved-oauth SUBJECT | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

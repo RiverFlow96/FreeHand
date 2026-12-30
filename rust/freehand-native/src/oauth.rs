@@ -1,5 +1,5 @@
-//! Native authorization-code transaction. Only the explicit synthetic account
-//! store and a dedicated loopback TLS peer may use this implementation today.
+//! Native authorization-code transactions with distinct fixture and approved
+//! production lanes. Production identity is accepted only after JWKS verification.
 use super::*;
 use axum::{
     Router,
@@ -20,6 +20,37 @@ use tokio::{net::TcpListener, sync::oneshot};
 const DYNAMIC: &str = "dynamic_agent_client";
 const SCOPE: &str = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
 const CALLBACK: &str = "/auth/callback";
+pub(crate) const SIGNED_MARKER: &str = ".native-signed-oauth-fixture";
+const SIGNED_MARKER_CONTENT: &str = "native-signed-oauth-fixture-v1";
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lane {
+    Fixture,
+    SignedFixture,
+    Live,
+}
+impl Lane {
+    fn signed(self) -> bool {
+        self != Self::Fixture
+    }
+    fn client(self, s: &str) -> bool {
+        if self == Self::Fixture {
+            synthetic(s)
+        } else {
+            s.starts_with("oaiapp_")
+                && s.len() > 7
+                && s.len() <= 256
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        }
+    }
+    fn code(self, s: &str) -> bool {
+        if self == Self::Fixture {
+            synthetic(s)
+        } else {
+            StoreMode::Original.valid(s)
+        }
+    }
+}
 
 fn fail(message: &str) -> Failure {
     error("AuthError", message)
@@ -49,6 +80,17 @@ fn check_claims(id: &str, issuer: &str, client: &str, nonce: &str, now: f64) -> 
             .map_err(|_| fail("malformed ID token"))?,
     );
     let v: Value = serde_json::from_slice(&decoded).map_err(|_| fail("malformed ID token"))?;
+    validate_claims(v, issuer, client, nonce, now, false)
+}
+
+fn validate_claims(
+    v: Value,
+    issuer: &str,
+    client: &str,
+    nonce: &str,
+    now: f64,
+    signed: bool,
+) -> Result<Value> {
     if v["iss"] != issuer {
         return Err(fail("ID token issuer does not match"));
     }
@@ -60,29 +102,127 @@ fn check_claims(id: &str, issuer: &str, client: &str, nonce: &str, now: f64) -> 
     {
         return Err(fail("ID token audience does not match"));
     }
-    if aud.as_array().is_some_and(|a| a.len() > 1) && v["azp"] != client {
+    if signed
+        && aud
+            .as_array()
+            .is_some_and(|a| a.iter().any(|v| !v.as_str().is_some_and(|s| !s.is_empty())))
+    {
+        return Err(fail("invalid ID token audience"));
+    }
+    if (aud.as_array().is_some_and(|a| a.len() > 1) || (signed && v.get("azp").is_some()))
+        && v["azp"] != client
+    {
         return Err(fail("ID token authorized party does not match"));
     }
     if !v["exp"]
         .as_f64()
-        .is_some_and(|e| e.is_finite() && e >= now - 60.0)
+        .is_some_and(|e| e.is_finite() && e >= now - if signed { 5.0 } else { 60.0 })
     {
         return Err(fail("ID token has expired or invalid expiry"));
+    }
+    if signed
+        && (!v["iat"]
+            .as_f64()
+            .is_some_and(|t| t.is_finite() && t <= now + 5.0 && t > 0.0)
+            || v.get("nbf")
+                .is_some_and(|t| !t.as_f64().is_some_and(|t| t.is_finite() && t <= now + 5.0))
+            || v.get("sid")
+                .is_some_and(|s| !s.as_str().is_some_and(|s| !s.trim().is_empty())))
+    {
+        return Err(fail("ID token has invalid temporal or session claims"));
     }
     if !v["nonce"].as_str().is_some_and(|n| equal(n, nonce)) {
         return Err(fail("ID token nonce does not match"));
     }
     if !v["sub"]
         .as_str()
-        .is_some_and(|s| !s.is_empty() && s.len() <= 256)
+        .is_some_and(|s| !s.trim().is_empty() && s.len() <= 256 && !s.chars().any(char::is_control))
     {
         return Err(fail("ID token has no valid subject"));
     }
     Ok(v)
 }
+/// Verify the only algorithm accepted by the documented OpenAI identity flow.
+/// Never trust a JWT-provided URL, embedded key, algorithm or unsigned payload.
+fn verify_jws(id: &str, jwks: &Value) -> Result<Value> {
+    use ring::signature::{RSA_PKCS1_2048_8192_SHA256, RsaPublicKeyComponents};
+    if !StoreMode::Original.valid(id) {
+        return Err(fail("invalid signed ID token"));
+    }
+    let parts = id.split('.').collect::<Vec<_>>();
+    if parts.len() != 3 || parts.iter().any(|p| p.is_empty()) {
+        return Err(fail("malformed signed ID token"));
+    }
+    let header: Value = serde_json::from_slice(
+        &URL_SAFE_NO_PAD
+            .decode(parts[0])
+            .map_err(|_| fail("invalid signed ID token header"))?,
+    )
+    .map_err(|_| fail("invalid signed ID token header"))?;
+    let kid = header["kid"]
+        .as_str()
+        .filter(|k| !k.is_empty() && k.len() <= 256)
+        .ok_or(fail("ID token must identify a signing key"))?;
+    if header["alg"] != "RS256"
+        || header.get("crit").is_some()
+        || header.get("b64").is_some()
+        || ["jku", "x5u", "jwk", "x5c"]
+            .iter()
+            .any(|key| header.get(key).is_some())
+    {
+        return Err(fail("unsupported ID token signing header"));
+    }
+    let keys = jwks["keys"]
+        .as_array()
+        .filter(|keys| keys.len() <= 100)
+        .ok_or(fail("invalid issuer JWKS"))?;
+    let mut matches = keys.iter().filter(|k| k["kid"] == kid);
+    let key = matches
+        .next()
+        .ok_or(fail("ID token signing key unavailable"))?;
+    if matches.next().is_some()
+        || key["kty"] != "RSA"
+        || key.get("alg").is_some_and(|v| v != "RS256")
+        || key.get("use").is_some_and(|v| v != "sig")
+        || key.get("key_ops").is_some_and(|v| {
+            !v.as_array()
+                .is_some_and(|a| a.iter().any(|x| x == "verify"))
+        })
+    {
+        return Err(fail("invalid or ambiguous issuer signing key"));
+    }
+    let decode = |field: &str| -> Result<Vec<u8>> {
+        let v = key[field]
+            .as_str()
+            .filter(|s| s.len() <= 2048)
+            .ok_or(fail("invalid RSA key"))?;
+        URL_SAFE_NO_PAD
+            .decode(v)
+            .map_err(|_| fail("invalid RSA key"))
+    };
+    let n = decode("n")?;
+    let e = decode("e")?;
+    let signature = URL_SAFE_NO_PAD
+        .decode(parts[2])
+        .map_err(|_| fail("invalid ID token signature"))?;
+    RsaPublicKeyComponents { n: &n, e: &e }
+        .verify(
+            &RSA_PKCS1_2048_8192_SHA256,
+            format!("{}.{}", parts[0], parts[1]).as_bytes(),
+            &signature,
+        )
+        .map_err(|_| fail("ID token signature verification failed"))?;
+    let payload = Zeroizing::new(
+        URL_SAFE_NO_PAD
+            .decode(parts[1])
+            .map_err(|_| fail("malformed ID token claims"))?,
+    );
+    serde_json::from_slice(&payload).map_err(|_| fail("malformed ID token claims"))
+}
 type CallbackResult = Result<(String, Option<String>)>;
 struct Callback {
     host: String,
+    lane: Lane,
     state: Zeroizing<String>,
     result: Mutex<Option<oneshot::Sender<CallbackResult>>>,
 }
@@ -127,13 +267,11 @@ async fn receive(State(cb): State<Arc<Callback>>, headers: HeaderMap, uri: Uri) 
     let result = if params.contains_key("error") {
         Err(fail("authorization was not completed"))
     } else {
-        let code = params.remove("code").filter(|c| synthetic(c));
+        let code = params.remove("code").filter(|c| cb.lane.code(c));
         let issued = params.remove("client_id");
         match code {
             Some(c) => Ok((c, issued)),
-            None => Err(fail(
-                "callback did not contain a synthetic authorization code",
-            )),
+            None => Err(fail("callback did not contain a valid authorization code")),
         }
     };
     let valid = result.is_ok();
@@ -159,6 +297,7 @@ async fn receive(State(cb): State<Arc<Callback>>, headers: HeaderMap, uri: Uri) 
 pub struct OAuthClient {
     base: Url,
     client: Client,
+    lane: Lane,
 }
 impl OAuthClient {
     pub fn local_test(base: &str, origin: &str, ca: &[u8], connect: Duration) -> Result<Self> {
@@ -180,7 +319,30 @@ impl OAuthClient {
             .tls_certs_only([cert])
             .build()
             .map_err(|_| fail("OAuth TLS client initialization failed"))?;
-        Ok(Self { base, client })
+        Ok(Self {
+            base,
+            client,
+            lane: Lane::Fixture,
+        })
+    }
+    pub fn signed_fixture(base: &str, origin: &str, ca: &[u8], connect: Duration) -> Result<Self> {
+        let mut peer = Self::local_test(base, origin, ca, connect)?;
+        peer.lane = Lane::SignedFixture;
+        Ok(peer)
+    }
+    pub fn live(operator_approved: bool) -> Result<Self> {
+        if !operator_approved {
+            return Err(config("explicit operator approval required for OAuth"));
+        }
+        let base = Url::parse(AUTH_ORIGIN).map_err(|_| config("invalid official OAuth origin"))?;
+        let client = HttpsTransport::builder(Duration::from_secs(10))
+            .build()
+            .map_err(|_| fail("OAuth TLS client initialization failed"))?;
+        Ok(Self {
+            base,
+            client,
+            lane: Lane::Live,
+        })
     }
     fn issuer(&self) -> &str {
         self.base.as_str().trim_end_matches('/')
@@ -247,7 +409,12 @@ impl OAuthClient {
     }
 }
 fn host_id(lab: &AuthLab) -> Result<String> {
-    if lab.dir.symlink_metadata("host_id").is_ok() {
+    let present = match lab.dir.symlink_metadata("host_id") {
+        Ok(_) => true,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        Err(e) => return Err(storage(e)),
+    };
+    if present {
         let data = read(&lab.dir, "host_id")?;
         let s = std::str::from_utf8(&data)
             .map_err(|_| config("invalid host ID"))?
@@ -284,25 +451,124 @@ pub struct LoginOptions {
     pub port: u16,
 }
 impl AuthLab {
+    /// Only an explicit operator-selected original store. A signed test store
+    /// must carry its own marker and cannot be used for live dispatch.
+    pub fn open_oauth(path: &Path, signed_fixture: bool, approved: bool) -> Result<Self> {
+        if !approved {
+            return Err(config("explicit approval required for account operations"));
+        }
+        let dir = crate::legacy_store::root(path)?;
+        let lab = Self {
+            dir,
+            mode: StoreMode::Original,
+        };
+        lab.check_lane(if signed_fixture {
+            Lane::SignedFixture
+        } else {
+            Lane::Live
+        })?;
+        lab.load_oauth(if signed_fixture {
+            Lane::SignedFixture
+        } else {
+            Lane::Live
+        })?;
+        Ok(lab)
+    }
+    fn check_lane(&self, lane: Lane) -> Result<()> {
+        match (self.mode, lane) {
+            (StoreMode::Fixture, Lane::Fixture) => Ok(()),
+            (StoreMode::Original, Lane::SignedFixture)
+                if read(&self.dir, SIGNED_MARKER)
+                    .is_ok_and(|v| v.as_slice() == SIGNED_MARKER_CONTENT.as_bytes())
+                    && self
+                        .dir
+                        .symlink_metadata(".native-auth-fixture")
+                        .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+            {
+                Ok(())
+            }
+            (StoreMode::Original, Lane::Live)
+                if [SIGNED_MARKER, ".native-auth-fixture"].iter().all(|name| {
+                    self.dir
+                        .symlink_metadata(name)
+                        .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                }) =>
+            {
+                Ok(())
+            }
+            _ => Err(config("OAuth store and transport modes do not match")),
+        }
+    }
+    fn load_oauth(&self, lane: Lane) -> Result<PrivateJson> {
+        self.check_lane(lane)?;
+        if self.mode == StoreMode::Original
+            && self
+                .dir
+                .symlink_metadata("auth.json")
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        {
+            Ok(PrivateJson(json!({"active":null,"accounts":{}})))
+        } else {
+            let data = self.load()?;
+            // Even an accidentally marked directory must not send a real
+            // refresh token to a local peer. Signed fixtures use an exclusive
+            // token prefix; their JWT is independently signed by the test key.
+            if lane == Lane::SignedFixture
+                && data["accounts"].as_object().is_some_and(|accounts| {
+                    accounts.values().any(|a| {
+                        ["access_token", "refresh_token"]
+                            .iter()
+                            .any(|key| a[key].as_str().is_some_and(|v| !v.starts_with("LAB-ONLY-")))
+                    })
+                })
+            {
+                return Err(config(
+                    "signed fixture cannot use non-laboratory credentials",
+                ));
+            }
+            Ok(data)
+        }
+    }
+
     pub async fn authorize(
         &self,
         peer: &OAuthClient,
         opts: LoginOptions,
         bounds: Bounds,
         mut cancel: watch::Receiver<bool>,
-        notify: impl FnOnce(&str),
+        notify: impl FnOnce(&str) -> Result<()>,
     ) -> Result<Value> {
-        let deadline = Instant::now() + bounds.total;
-        let (initial, host) = {
-            let _lock = self.lock(deadline, &mut cancel).await?;
-            (self.load()?, host_id(self)?)
-        };
-        let selected = opts.subject.as_deref().or(initial["active"].as_str());
+        self.check_lane(peer.lane)?;
         if opts.new_account && opts.subject.is_some() {
             return Err(config(
                 "new-account and explicit subject are mutually exclusive",
             ));
         }
+        if peer.lane.signed() && !opts.new_account && opts.subject.is_none() {
+            return Err(config("explicit account required for reauthorization"));
+        }
+        let deadline = Instant::now() + bounds.total;
+        let (initial, host) = {
+            let _lock = self.lock(deadline, &mut cancel).await?;
+            let data = self.load_oauth(peer.lane)?;
+            if peer.lane.signed() && !opts.new_account {
+                let subject = opts
+                    .subject
+                    .as_deref()
+                    .ok_or(config("explicit account required"))?;
+                if !data["accounts"][subject]["client_id"]
+                    .as_str()
+                    .is_some_and(|v| peer.lane.client(v))
+                    || self.dir.symlink_metadata("host_id").is_err()
+                {
+                    return Err(config(
+                        "selected registration or original host ID unavailable",
+                    ));
+                }
+            }
+            (data, host_id(self)?)
+        };
+        let selected = opts.subject.as_deref().or(initial["active"].as_str());
         let existing = if opts.new_account {
             &Value::Null
         } else {
@@ -310,7 +576,17 @@ impl AuthLab {
                 .map(|s| &initial["accounts"][s])
                 .unwrap_or(&Value::Null)
         };
-        let reauth = existing["client_id"].as_str().filter(|s| synthetic(s));
+        let reauth = existing["client_id"]
+            .as_str()
+            .filter(|s| peer.lane.client(s));
+        if peer.lane.signed()
+            && !opts.new_account
+            && (opts.subject.is_none() || reauth.is_none() || existing["ext_agent_host_id"] != host)
+        {
+            return Err(config(
+                "select an existing registration on this host or explicitly add a new account",
+            ));
+        }
         let client = reauth.unwrap_or(DYNAMIC);
         let verifier = Zeroizing::new(random()?);
         let state = Zeroizing::new(random()?);
@@ -327,6 +603,7 @@ impl AuthLab {
         let (send, recv) = oneshot::channel();
         let cb = Arc::new(Callback {
             host: addr.to_string(),
+            lane: peer.lane,
             state: state.clone(),
             result: Mutex::new(Some(send)),
         });
@@ -355,15 +632,23 @@ impl AuthLab {
                 ("ext_agent_host_id", &host),
             ]);
             if reauth.is_some() {
-                if let Some(email) = existing["email"].as_str().filter(|s| !s.is_empty()) {
+                // Keep retained ID tokens out of OS process arguments when a
+                // system browser is launched. The account selector stays visible.
+                if peer.lane == Lane::Fixture
+                    && let Some(email) = existing["email"].as_str().filter(|s| !s.is_empty())
+                {
                     q.append_pair("login_hint", email);
                 }
             } else {
                 q.append_pair("agent_name_hint", "Freehand");
             }
         }
-        notify(url.as_str());
-        let reply = tokio::select! {biased;_=cancel.wait_for(|v|*v)=>Err(error("Cancelled","OAuth cancelled")),r=tokio::time::timeout_at(deadline,recv)=>r.map_err(|_|error("Timeout","OAuth callback deadline exceeded")).and_then(|r|r.map_err(|_|fail("OAuth callback closed"))).and_then(|r|r)};
+        let opened = notify(url.as_str());
+        let reply = if let Err(e) = opened {
+            Err(e)
+        } else {
+            tokio::select! {biased;_=cancel.wait_for(|v|*v)=>Err(error("Cancelled","OAuth cancelled")),r=tokio::time::timeout_at(deadline,recv)=>r.map_err(|_|error("Timeout","OAuth callback deadline exceeded")).and_then(|r|r.map_err(|_|fail("OAuth callback closed"))).and_then(|r|r)}
+        };
         let _ = stop.send(());
         if tokio::time::timeout(Duration::from_millis(500), &mut server)
             .await
@@ -378,23 +663,24 @@ impl AuthLab {
             issued.unwrap_or_default(),
         )
         .map_err(|_| fail("invalid registration"))?;
-        if !synthetic(&issued) {
+        if !peer.lane.client(&issued) {
             return Err(fail(
-                "registration did not return the selected synthetic client ID",
+                "registration did not return the selected issued client ID",
             ));
         }
         // Never wait for the browser with the account lock held. Once a code
         // arrives, serialize exchange and persistence against refresh/logout.
         let _lock = self.lock(deadline, &mut cancel).await?;
-        let mut data = self.load()?;
+        self.check_lane(peer.lane)?;
+        let mut data = self.load_oauth(peer.lane)?;
         if reauth.is_some()
             && let Some(subject) = selected
             && data["accounts"][subject] != initial["accounts"][subject]
         {
             return Err(fail("account changed during sign-in; restart explicitly"));
         }
-        let token = peer
-            .request(
+        let token = PrivateJson(
+            peer.request(
                 peer.endpoint("/api/accounts/oauth/token")?,
                 Some(&[
                     ("grant_type", "authorization_code"),
@@ -407,11 +693,52 @@ impl AuthLab {
                 deadline,
                 &mut cancel,
             )
-            .await?;
+            .await?,
+        );
+        if peer.lane == Lane::SignedFixture
+            && ["access_token", "refresh_token"].iter().any(|key| {
+                !token[key]
+                    .as_str()
+                    .is_some_and(|v| v.starts_with("LAB-ONLY-"))
+            })
+        {
+            return Err(config("signed fixture returned non-laboratory credentials"));
+        }
         let id = token["id_token"]
             .as_str()
             .ok_or(fail("token response lacks ID token"))?;
-        let claims = check_claims(id, peer.issuer(), &issued, &nonce, clock())?;
+        let claims = if peer.lane.signed() {
+            // Pin the published issuer JWKS path; never follow JWT-supplied URLs.
+            let keys = peer
+                .request(
+                    peer.endpoint("/.well-known/jwks.json")?,
+                    None,
+                    deadline,
+                    &mut cancel,
+                )
+                .await?;
+            validate_claims(
+                verify_jws(id, &keys)?,
+                peer.issuer(),
+                &issued,
+                &nonce,
+                clock(),
+                true,
+            )?
+        } else {
+            check_claims(id, peer.issuer(), &issued, &nonce, clock())?
+        };
+        if peer.lane.signed()
+            && let Some(hash) = claims.get("at_hash")
+        {
+            let access = token["access_token"]
+                .as_str()
+                .ok_or(fail("ID token access hash cannot be checked"))?;
+            let expected = URL_SAFE_NO_PAD.encode(&Sha256::digest(access.as_bytes())[..16]);
+            if !hash.as_str().is_some_and(|h| equal(h, &expected)) {
+                return Err(fail("ID token access hash does not match"));
+            }
+        }
         let subject = claims["sub"]
             .as_str()
             .ok_or(fail("ID token has no subject"))?;
@@ -425,27 +752,38 @@ impl AuthLab {
         if old != &initial["accounts"][subject] {
             return Err(fail("account changed during sign-in; restart explicitly"));
         }
-        if reauth.is_none() && old["client_id"].as_str().is_some_and(|s| !s.is_empty()) {
+        if reauth.is_none()
+            && (old["client_id"].as_str().is_some_and(|s| !s.is_empty())
+                || (peer.lane.signed() && old.is_object()))
+        {
             return Err(fail(
                 "account already registered; select it to sign in again",
             ));
         }
         let first = old["client_id"].is_null();
-        let mut updated = if old.is_object() {
+        let mut updated = PrivateJson(if old.is_object() {
             old.clone()
         } else {
             json!({})
-        };
+        });
         updated["subject"] = json!(subject);
         updated["issuer"] = claims["iss"].clone();
         updated["email"] = claims["email"].clone();
         updated["client_id"] = json!(issued);
         updated["ext_agent_host_id"] = json!(host);
-        updated = apply_token(&updated, &token)?;
+        if peer.lane.signed() {
+            // A new authorization must never inherit an old plan grant.
+            updated["scopes"] = json!([]);
+        }
+        let updated = apply_token_mode(&updated, &token, self.mode)?;
         data["accounts"][subject] = updated;
         if !opts.keep_active || data["active"].is_null() {
             data["active"] = json!(subject);
         }
+        if *cancel.borrow() {
+            return Err(error("Cancelled", "OAuth cancelled; account not saved"));
+        }
+        self.check_lane(peer.lane)?;
         self.save(&data)?;
         Ok(
             json!({"account":subject,"first":first,"ready":data["accounts"][subject]["plan_usage"],"active":data["active"]}),
@@ -458,22 +796,30 @@ impl AuthLab {
         bounds: Bounds,
         mut cancel: watch::Receiver<bool>,
     ) -> Result<Value> {
+        self.check_lane(peer.lane)?;
+        if peer.lane.signed() && subject.is_none() {
+            return Err(config("explicit account required for sign-out"));
+        }
         let deadline = Instant::now() + bounds.total;
-        let initial = self.load()?;
+        let initial = self.load_oauth(peer.lane)?;
         let subject = subject
             .or(initial["active"].as_str())
             .ok_or(login("no selected fixture account"))?
             .to_owned();
         let _lock = self.lock(deadline, &mut cancel).await?;
-        let mut data = self.load()?;
+        let mut data = self.load_oauth(peer.lane)?;
         let a = &data["accounts"][&subject];
+        if peer.lane.signed() && !a.is_object() {
+            return Err(config("selected account is unavailable"));
+        }
+
         let Some(refresh) = a["refresh_token"].as_str() else {
             return Ok(json!({"account":subject,"revoked":true,"cleared":false}));
         };
         let client = a["client_id"]
             .as_str()
-            .filter(|s| synthetic(s))
-            .ok_or(fail("missing fixture registration"))?;
+            .filter(|s| peer.lane.client(s))
+            .ok_or(fail("missing issued registration"))?;
         let mut revoked = false;
         // Explicitly authorized logout only. No retry after cancellation or a
         // redirect; never forward the refresh token to a different origin.
@@ -486,6 +832,7 @@ impl AuthLab {
             )
             .await;
         if let Ok(doc) = discovery
+            && (!peer.lane.signed() || doc["issuer"] == peer.issuer())
             && let Some(raw) = doc["revocation_endpoint"].as_str()
             && let Ok(url) = Url::parse(raw)
             && url.origin() == peer.base.origin()
@@ -516,7 +863,137 @@ impl AuthLab {
                 a.shift_remove(key);
             }
         }
+        self.check_lane(peer.lane)?;
         self.save(&data)?;
         Ok(json!({"account":subject,"revoked":revoked,"cleared":true}))
     }
+}
+
+/// Start the system browser only on an explicit interactive login command.
+/// Never print the authorization URL (which includes transaction data).
+fn open_browser(url: &str) -> Result<()> {
+    if !url.starts_with("https://auth.openai.com/api/accounts/authorize?") {
+        return Err(config("OAuth browser origin not approved"));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let mut child = std::process::Command::new("/usr/bin/xdg-open")
+            .arg(url)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|_| fail("Could not open system browser"))?;
+        // Some desktop openers remain running until the browser closes.
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+        Ok(())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err(config("native browser sign-in currently requires Linux"))
+    }
+}
+pub async fn login_live(
+    path: &Path,
+    opts: LoginOptions,
+    approved: bool,
+    cancel: watch::Receiver<bool>,
+) -> Result<Value> {
+    let store = AuthLab::open_oauth(path, false, approved)?;
+    let peer = OAuthClient::live(approved)?;
+    let bounds = Bounds {
+        total: Duration::from_secs(600),
+        idle: Duration::from_secs(10),
+    };
+    store
+        .authorize(&peer, opts, bounds, cancel, open_browser)
+        .await
+}
+pub async fn logout_live(
+    path: &Path,
+    subject: &str,
+    approved: bool,
+    cancel: watch::Receiver<bool>,
+) -> Result<Value> {
+    let store = AuthLab::open_oauth(path, false, approved)?;
+    let peer = OAuthClient::live(approved)?;
+    store
+        .revoke(
+            &peer,
+            Some(subject),
+            Bounds {
+                total: Duration::from_secs(30),
+                idle: Duration::from_secs(10),
+            },
+            cancel,
+        )
+        .await
+}
+/// Metadata for local operator selection only; no credentials or ID tokens.
+pub fn account_list(path: &Path) -> Result<Value> {
+    let store = AuthLab::open_oauth(path, false, true)?;
+    let data = store.load_oauth(Lane::Live)?;
+    let items=data["accounts"].as_object().unwrap().iter().map(|(subject,a)| {
+        json!({"id":subject,"email":a["email"].as_str().unwrap_or(""),"ready":truth(&a["refresh_token"])&&truth(&a["plan_usage"])})
+    }).collect::<Vec<_>>();
+    Ok(json!({"active":data["active"],"accounts":items}))
+}
+
+/// Shared cancellation-capable entry points for both native executables.
+pub async fn login_interactive(
+    path: &Path,
+    subject: Option<String>,
+    approved: bool,
+) -> Result<Value> {
+    let (tx, rx) = watch::channel(false);
+    let task = tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            let _ = tx.send(true);
+        }
+    });
+    let result = login_live(
+        path,
+        LoginOptions {
+            new_account: subject.is_none(),
+            subject,
+            keep_active: false,
+            port: 1455,
+        },
+        approved,
+        rx,
+    )
+    .await;
+    task.abort();
+    result
+}
+pub async fn logout_interactive(path: &Path, subject: &str, approved: bool) -> Result<Value> {
+    let (tx, rx) = watch::channel(false);
+    let task = tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            let _ = tx.send(true);
+        }
+    });
+    let result = logout_live(path, subject, approved, rx).await;
+    task.abort();
+    result
+}
+
+/// Select an existing account without accessing the network or changing any
+/// bound session, token, registration or connection profile.
+pub async fn select_account(path: &Path, subject: &str, approved: bool) -> Result<Value> {
+    let store = AuthLab::open_oauth(path, false, approved)?;
+    let (_tx, mut rx) = watch::channel(false);
+    let _lock = store
+        .lock(Instant::now() + Duration::from_secs(3), &mut rx)
+        .await?;
+    store.check_lane(Lane::Live)?;
+    let mut data = store.load_oauth(Lane::Live)?;
+    if !data["accounts"][subject].is_object() {
+        return Err(config("selected account unavailable"));
+    }
+    data["active"] = json!(subject);
+    store.save(&data)?;
+    Ok(json!({"active":subject}))
 }
