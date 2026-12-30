@@ -452,3 +452,47 @@ The initial full run started while account verification/fixture schema were
 being edited and reported four failures in the old stand-in; the complete final
 rerun passed with no source changes during execution. No physical GUI test.
 No lockfile changes. Direct commits only to feat/rust-migration.
+
+## Checkpoint 37 — signature-verified native OAuth and account lifecycle (2026-12-30)
+
+Base 087c579e5f56470ec29bb8097218fde5364c503b. Native CLI `accounts-native`,
+`login-native`, `select-native`, `logout-native` and corresponding Tauri
+executable commands are now implemented, documented, and explicit. Approved
+Linux browser launch uses the fixed OpenAI authorization origin, not an
+arbitrary URL; authorization transaction URL is not printed to stdout/stderr.
+No optional ID-token or email hints are passed in process arguments. The operator
+must complete their sign-in in the system browser. Session callback uses exact
+127.0.0.1 redirect, per-attempt state/nonce/PKCE, one-use code, original
+host ID and issued client ID. Fixed issuer JWKS RS256 verification uses ring
+0.17.14 already present in both dependency graphs; no new transitive dependency.
+Checks issuer, audience/azp, nonce, expiration/iat, optional nbf, sid, at_hash.
+Never forwards credentials on redirect. Scope grant is evaluated fresh rather
+than inheriting old plan usage. Separate native signed fixture requires a distinct
+private marker and laboratory token prefix; no real token is sent to its peer,
+and no marked fixture can bind a live actor. Existing registered subjects cannot
+be overwritten by another client registration, including the subject-keyed
+original format limitation. Reauth and logout explicitly select the registration;
+selection changes only the active store field, not bound sessions or profiles.
+Remote sign-out failure is distinguished from local clearing.
+
+11 signed OAuth contracts (actual local TLS and generated RSA keys, including
+real Tauri executable account metadata/selection and marker refusal). Old
+synthetic OAuth/refresh path remains tested. Actual live consent/login, real
+quota and GUI interaction were not performed. The system browser path is
+implemented but awaits user-side physical smoke testing. No game files involved.
+
+Next: graphical Workbench account management using this shared native flow.
+Original workbench.js calls /api/login and polls /api/settings signin; ensure
+explicit operator-selected private home and mode, safe cancel/expiry, no URL or
+token material in renderer, unchanged bound route, signed mock tests for
+complete interaction. Avoid automatic login or inference. A stand-alone first-run
+account manager before launching a bound runtime is acceptable if integrated
+from Tauri and preserves account/session separation. Then continue interactive
+CLI/TUI, ACP/other providers, safe Bash/installer and real Wayland smoke.
+
+Final verification: 271 regression contracts (actual Tauri supplied), all
+passed; 27 native and 18 Tauri unit tests, both locked builds and strict
+all-target Clippy, 11 signed OAuth contracts, empty-HOME offline and demo-quota
+Tauri headless checks; no missing dynamic libraries. Lockfiles each add one
+direct dependency edge to existing ring; no resolved version changes.
+Direct commits only on feat/rust-migration.
