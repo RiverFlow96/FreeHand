@@ -306,3 +306,31 @@ both actual executable headless checks with empty temporary homes. ldd
 reported no missing libraries with the isolated Debian runtime overlay.
 No real provider, real credentials, account sign-in or physical GUI used.
 Both lockfiles unchanged.
+
+## Checkpoint 33 — native bound text actor (2026-12-30)
+
+Base: 3ed2f7725c12aa4617b08a0fff4c3415580f0496. The Workbench actor can
+now use the same immutable BoundSession that previously existed only at
+the provider boundary. The explicit CLI and Tauri connected-text launch
+requires operator approval and separate private absolute auth/conversation
+directories. A mode/route/auth-directory marker prevents cross-account or
+offline adoption of the store. Configuration is pinned before any provider
+call, with one response per turn and no tools, project access, attachments,
+queued messages or automatic login. Provider calls remain opt-in; no real
+provider or real user store was exercised. The synthetic counterpart proves
+the entire actor/desktop path through marked credentials and loopback TLS.
+The service label and model/effort queries reflect the bound mode; actual
+live token streaming, safe workspace tools, OAuth and quota UI, native
+interactive CLI parity, operational packaging and graphical verification
+remain pending.
+
+Verification: 27 Rust unit tests, 15 Tauri tests, both locked builds,
+strict all-target Clippy for both manifests, full standalone contract
+suite (235 cases including two desktop-only skips), both skipped desk
+checks separately passed with the compiled Tauri binary; the final
+five-case bound suite also passed including an added hardlink rejection.
+Actual Tauri offline and synthetic quota headless checks passed with empty
+temporary homes; ldd found no missing libraries with the isolated runtime
+overlay. No paid calls or physical GUI tests were made. No lockfile changes.
+Direct commits on feat/rust-migration only; main and the operational branch
+must remain unchanged.
