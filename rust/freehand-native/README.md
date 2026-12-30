@@ -338,3 +338,17 @@ profiles remain independent. Unsupported advanced options and missing
 credentials are rejected. This is not a production login command.
 `auth-lab-call` accepts the same settings/selection fields in its fixture
 spec and verifies the model matches before fetching synthetic credentials.
+
+### Explicit original-configuration preflight (Unix)
+
+`freehand-native inspect-config ABSOLUTE_PRIVATE_HOME APPROVED_HTTPS_ORIGIN [CONNECTION_ID]`
+reads only config.json and auth.json in that explicitly selected directory.
+It returns the resolved model/account route, never token or key values, and
+does not dispatch a model or alter the directory. No default HOME or environment
+API keys are consulted. Use an owner-only directory and owner-only auth.json;
+original config.json may have ordinary read permissions, but cannot be
+group/other writable. Symlink, hardlink, special files and oversized inputs
+are refused. Use synthetic copies in tests. For the marked synthetic TLS auth
+lab, `saved_config: true` plus `selection` selects config.json rather than inline
+config/settings (mutually exclusive). Actual account refresh remains disabled
+outside that lab.

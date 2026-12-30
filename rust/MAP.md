@@ -111,3 +111,14 @@ in `lab_http.rs` and `lab.rs`; same-scope ticket reuse/renewal in `lib.rs` and
 `lab_http.rs`; pinned provider controls in `session_route.rs` and `main.rs`.
 Mixed revision ordering matches in Python `workbench_state.py`. Native HTTP/TLS
 contracts and the Python navigation harness cover the reproduced failures.
+
+### Checkpoint 32B: original storage preflight
+
+`freehand-native/src/legacy_store.rs` is the shared explicit, read-only legacy
+config/auth adapter for native CLI and Tauri startup preflight. Both parse the
+actual original schema; only account readiness and saved key names feed the
+pinned resolver. Home ownership, file modes, bounded no-follow reads and
+no implicit ambient data are enforced. The synthetic TLS auth lab also reads
+saved config using the same reader and pins the account through refresh.
+Production credential acquisition, writes, OAuth, provider dispatch and the
+actual production Workbench launch remain gated. No provider expense.

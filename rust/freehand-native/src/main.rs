@@ -123,6 +123,13 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let result=freehand_native::process_fixture::run(&workspace,&args,rx).await?;
             drop(tx);println!("{result}");
         }
+        [arg,path,origin,connection @ ..] if arg == "inspect-config" && connection.len() <= 1 => {
+            let selection=connection.first().map(|s|serde_json::json!({"connection_id":s})).unwrap_or(serde_json::json!({}));
+            match freehand_native::legacy_store::inspect(std::path::Path::new(path), &selection, origin) {
+                Ok(value)=>println!("{value}"),
+                Err(err)=>{println!("{}",err.value());return Err(err.into());}
+            }
+        }
         [arg] if arg == "inspect-session-route" => {
             let mut raw=Vec::new();io::stdin().take(1_000_001).read_to_end(&mut raw)?;
             if raw.len()>1_000_000{return Err("Profile exceeds 1 MB".into());}
@@ -187,7 +194,12 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
                 let availability=lab.metadata()?;
                 let origin=spec["approved_origin"].as_str().ok_or_else(||conf("missing profile approved origin"))?;
                 let mut body=spec["body"].clone();
-                let route=if spec.get("settings").is_some() {
+                let route=if spec["saved_config"]==true {
+                    if spec.get("settings").is_some()||spec.get("config").is_some(){return Err(conf("saved config cannot use inline routing overrides"));}
+                    let prepared=lab.prepare_saved(&spec["selection"],origin)?;
+                    prepared.prepare_request(&mut body)?;
+                    prepared.route
+                }else if spec.get("settings").is_some() {
                     let prepared=freehand_native::session_route::PreparedSession::resolve(
                         &spec["settings"],&spec["selection"],&availability,origin)?;
                     prepared.prepare_request(&mut body)?;
@@ -380,7 +392,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }
