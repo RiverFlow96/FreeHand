@@ -17,6 +17,7 @@ Usage:
   --connected-text STATE AUTH ORIGIN CONNECTION|- --operator-approved-live  live text only; can use plan quota
   --connected-workspace STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-live --operator-approved-workspace
   --bound-workspace-fixture STATE AUTH MARKED_ROOT SPEC_JSON
+  Append --operator-approved-quota ABS_CODEX ABS_CODEX_HOME to connected web modes to read plan limits.
   --headless-check (only temporary or marked synthetic modes; no window)
   --inspect-config ABSOLUTE_HOME APPROVED_ORIGIN [CONNECTION]  read-only startup preflight; no model or sign-in
   --help | --version
@@ -38,6 +39,15 @@ pub enum Mode {
     BoundWorkspaceFixture(PathBuf, PathBuf, PathBuf, PathBuf),
     ConnectedWorkspace(PathBuf, PathBuf, PathBuf, String, Option<String>),
     ConnectedText(PathBuf, PathBuf, String, Option<String>),
+    ConnectedQuota(
+        PathBuf,
+        PathBuf,
+        String,
+        Option<String>,
+        Option<PathBuf>,
+        PathBuf,
+        PathBuf,
+    ),
 }
 #[derive(Debug, PartialEq, Eq)]
 pub struct Launch {
@@ -124,6 +134,63 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
         [flag, state, auth, root, spec] if flag == "--bound-workspace-fixture" => {
             Mode::BoundWorkspaceFixture(p(state)?, p(auth)?, p(root)?, p(spec)?)
         }
+        [
+            flag,
+            state,
+            auth,
+            origin,
+            connection,
+            live,
+            quota,
+            exe,
+            home,
+        ] if flag == "--connected-text"
+            && live == "--operator-approved-live"
+            && quota == "--operator-approved-quota"
+            && !origin.starts_with("--")
+            && !connection.starts_with("--")
+            && !connection.is_empty() =>
+        {
+            Mode::ConnectedQuota(
+                p(state)?,
+                p(auth)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+                None,
+                p(exe)?,
+                p(home)?,
+            )
+        }
+        [
+            flag,
+            state,
+            auth,
+            root,
+            origin,
+            connection,
+            live,
+            workspace,
+            quota,
+            exe,
+            home,
+        ] if flag == "--connected-workspace"
+            && live == "--operator-approved-live"
+            && workspace == "--operator-approved-workspace"
+            && quota == "--operator-approved-quota"
+            && !origin.starts_with("--")
+            && !connection.starts_with("--")
+            && !connection.is_empty() =>
+        {
+            Mode::ConnectedQuota(
+                p(state)?,
+                p(auth)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+                Some(p(root)?),
+                p(exe)?,
+                p(home)?,
+            )
+        }
         [flag, state, auth, root, origin, connection, live, workspace]
             if flag == "--connected-workspace"
                 && live == "--operator-approved-live"
@@ -179,6 +246,33 @@ mod tests {
     use super::*;
     fn cmd(s: &[&str]) -> Result<Command, String> {
         parse(s.iter().map(|x| x.to_string()).collect())
+    }
+    #[test]
+    fn quota_is_explicit_and_refuses_headless_or_unapproved_launch() {
+        let args = [
+            "--connected-text",
+            "/state",
+            "/auth",
+            "https://api.openai.com",
+            "-",
+            "--operator-approved-live",
+            "--operator-approved-quota",
+            "/bin/codex",
+            "/codex",
+        ];
+        assert!(matches!(
+            cmd(&args),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedQuota(..),
+                ..
+            }))
+        ));
+        let mut headless = args.to_vec();
+        headless.push("--headless-check");
+        assert!(cmd(&headless).is_err());
+        let mut unapproved = args.to_vec();
+        unapproved.remove(5);
+        assert!(cmd(&unapproved).is_err());
     }
     #[test]
     fn default_is_temporary_not_real_data() {

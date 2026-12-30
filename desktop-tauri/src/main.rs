@@ -152,6 +152,17 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
             freehand_native::start_connected_text(state, auth, origin, connection, true).await?,
             None,
         )),
+        Mode::ConnectedQuota(state, auth, origin, connection, root, exe, home) => {
+            let quota =
+                freehand_native::quota::ApprovedQuota::new(exe, home).map_err(io::Error::other)?;
+            Ok((
+                freehand_native::start_connected_with_quota(
+                    state, auth, origin, connection, root, true, quota,
+                )
+                .await?,
+                None,
+            ))
+        }
         Mode::Quota(dir, auth, spec) => {
             ensure_private_lab(&dir)?;
             Ok((
