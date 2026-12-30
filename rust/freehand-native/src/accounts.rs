@@ -1,8 +1,11 @@
-//! Origin-checked connection planning and explicit synthetic account-store
-//! transactions. No default home, actual OAuth sign-in or quota consumption.
+//! Origin-checked account transactions and immutable session dispatch. The
+//! original-store live boundary is a library-only, explicit operator capability;
+//! command-line and desktop executions currently dispatch only synthetic fixtures.
 #![forbid(unsafe_code)]
 use crate::{
+    legacy_store::PrivateJson,
     provider::{Bounds, Failure, Protocol, Result},
+    session_route::PreparedSession,
     transport::{self, ApprovedHttpsEndpoint, Credential, HttpsTransport},
 };
 use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
@@ -26,6 +29,7 @@ use zeroize::Zeroizing;
 pub mod oauth;
 
 const OFFICIAL: &str = "https://api.openai.com/v1";
+const AUTH_ORIGIN: &str = "https://auth.openai.com";
 const MARKER: &str = "freehand-native-auth-fixture-v1";
 const MAX: usize = 1_000_000;
 
@@ -61,6 +65,24 @@ fn safe_env(s: &str) -> bool {
 }
 fn synthetic(s: &str) -> bool {
     s.starts_with("fixture-") && s.len() <= 8192 && s.bytes().all(|b| (b'!'..=b'~').contains(&b))
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum StoreMode {
+    Fixture,
+    Original,
+}
+impl StoreMode {
+    fn valid(self, s: &str) -> bool {
+        match self {
+            Self::Fixture => synthetic(s),
+            Self::Original => {
+                !s.starts_with("fixture-")
+                    && !s.is_empty()
+                    && s.len() <= 8192
+                    && s.bytes().all(|b| (b'!'..=b'~').contains(&b))
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -287,7 +309,7 @@ fn atomic(d: &Dir, name: &str, raw: &[u8]) -> Result<()> {
     }
     result.map_err(storage)
 }
-fn validate_state(v: &Value) -> Result<()> {
+fn validate_state(v: &Value, mode: StoreMode) -> Result<()> {
     let accounts = v["accounts"]
         .as_object()
         .ok_or(config("fixture account store must contain accounts"))?;
@@ -302,9 +324,12 @@ fn validate_state(v: &Value) -> Result<()> {
             return Err(config("invalid fixture account record"));
         }
         for k in ["access_token", "refresh_token", "id_token", "client_id"] {
-            if a.get(k).is_some_and(|x| !x.as_str().is_some_and(synthetic)) {
+            if a.get(k).is_some_and(|x| {
+                !(mode == StoreMode::Original && x.is_null())
+                    && !x.as_str().is_some_and(|s| mode.valid(s))
+            }) {
                 return Err(config(
-                    "fixture account accepts synthetic tokens and client IDs only",
+                    "account store contains an invalid credential for its mode",
                 ));
             }
         }
@@ -324,9 +349,11 @@ fn validate_state(v: &Value) -> Result<()> {
         if keys.len() > 100
             || keys
                 .iter()
-                .any(|(k, v)| !safe_env(k) || !v.as_str().is_some_and(synthetic))
+                .any(|(k, v)| !safe_env(k) || !v.as_str().is_some_and(|s| mode.valid(s)))
         {
-            return Err(config("fixture API keys must be synthetic"));
+            return Err(config(
+                "account store contains an invalid API key for its mode",
+            ));
         }
     }
     Ok(())
@@ -347,6 +374,7 @@ pub(crate) struct QuotaIdentity {
 }
 pub struct AuthLab {
     dir: Dir,
+    mode: StoreMode,
 }
 pub struct Access {
     pub account: String,
@@ -355,7 +383,7 @@ pub struct Access {
 }
 impl AuthLab {
     pub fn initialize(path: &Path, data: Value) -> Result<Self> {
-        validate_state(&data)?;
+        validate_state(&data, StoreMode::Fixture)?;
         let dir = safe_root(path)?;
         if dir.entries().map_err(storage)?.next().is_some() {
             return Err(config(
@@ -367,7 +395,10 @@ impl AuthLab {
         let mut opt = private_options();
         opt.write(true).create_new(true);
         let _created = dir.open_with("auth.lock", &opt).map_err(storage)?;
-        let lab = Self { dir };
+        let lab = Self {
+            dir,
+            mode: StoreMode::Fixture,
+        };
         lab.save(&data)?;
         atomic(&lab.dir, ".native-auth-fixture", MARKER.as_bytes())?;
         Ok(lab)
@@ -377,19 +408,27 @@ impl AuthLab {
         if read(&dir, ".native-auth-fixture")?.as_slice() != MARKER.as_bytes() {
             return Err(config("directory is not an auth fixture"));
         }
-        let lab = Self { dir };
+        let lab = Self {
+            dir,
+            mode: StoreMode::Fixture,
+        };
         lab.load()?;
         Ok(lab)
     }
-    fn load(&self) -> Result<Value> {
+    fn load(&self) -> Result<PrivateJson> {
         let raw = read(&self.dir, "auth.json")?;
-        let data =
-            serde_json::from_slice(&raw).map_err(|_| config("invalid fixture account JSON"))?;
-        validate_state(&data)?;
+        let mut data =
+            PrivateJson(serde_json::from_slice(&raw).map_err(|_| config("invalid account JSON"))?);
+        if self.mode == StoreMode::Original {
+            let map = data.as_object_mut().ok_or(config("invalid account JSON"))?;
+            map.entry("active").or_insert(Value::Null);
+            map.entry("accounts").or_insert_with(|| json!({}));
+        }
+        validate_state(&data, self.mode)?;
         Ok(data)
     }
     fn save(&self, data: &Value) -> Result<()> {
-        validate_state(data)?;
+        validate_state(data, self.mode)?;
         let mut raw = Zeroizing::new(
             serde_json::to_vec_pretty(data).map_err(|_| config("invalid fixture account JSON"))?,
         );
@@ -438,8 +477,8 @@ impl AuthLab {
         let v = self.load()?;
         let s = v["api_keys"][name]
             .as_str()
-            .filter(|s| synthetic(s))
-            .ok_or(login("selected fixture API key is unavailable"))?;
+            .filter(|s| self.mode.valid(s))
+            .ok_or(login("selected saved API key is unavailable"))?;
         Ok(if matches!(protocol, Protocol::Anthropic) {
             Credential::AnthropicKey(s.to_owned())
         } else {
@@ -496,11 +535,11 @@ impl AuthLab {
             "plan_usage":truth(&a["plan_usage"]),"expires_at":a["expires_at"].as_f64().unwrap_or(0.0),"now":clock(),
             "force":force,"locked":locked,"same_access":same})).map_err(|_|config("invalid fixture expiry"))
     }
-    fn reuse(subject: &str, a: &Value, refreshed: bool) -> Result<Access> {
+    fn reuse(&self, subject: &str, a: &Value, refreshed: bool) -> Result<Access> {
         let s = a["access_token"]
             .as_str()
-            .filter(|s| synthetic(s))
-            .ok_or(login("selected fixture account needs sign-in"))?;
+            .filter(|s| self.mode.valid(s))
+            .ok_or(login("selected account needs sign-in"))?;
         Ok(Access {
             account: subject.to_owned(),
             refreshed,
@@ -518,8 +557,10 @@ impl AuthLab {
         if *cancel.borrow() {
             return Err(error("Cancelled", "refresh cancelled"));
         }
-        if refresh.url.host_str() != Some("127.0.0.1") {
-            return Err(config("auth fixture requires numeric loopback refresh"));
+        if refresh.mode != self.mode {
+            return Err(config(
+                "credential store and refresh transport modes do not match",
+            ));
         }
         let deadline = Instant::now() + bounds.total;
         let initial = self.load()?;
@@ -533,7 +574,7 @@ impl AuthLab {
             return Err(login("selected fixture account needs sign-in"));
         }
         if action == "reuse" {
-            return Self::reuse(&subject, a, false);
+            return self.reuse(&subject, a, false);
         }
         let seen = Zeroizing::new(a["access_token"].as_str().unwrap_or("").to_owned());
         // Pin the subject before waiting; a concurrent change to active must not switch accounts.
@@ -550,12 +591,12 @@ impl AuthLab {
             return Err(login("selected fixture account needs sign-in"));
         }
         if action == "reuse" {
-            return Self::reuse(&subject, a, false);
+            return self.reuse(&subject, a, false);
         }
         let client_id = a["client_id"]
             .as_str()
-            .filter(|s| synthetic(s))
-            .ok_or(login("fixture client ID unavailable"))?;
+            .filter(|s| self.mode.valid(s))
+            .ok_or(login("selected account client ID unavailable"))?;
         let refresh_token = a["refresh_token"]
             .as_str()
             .ok_or(login("fixture refresh unavailable"))?;
@@ -577,7 +618,9 @@ impl AuthLab {
                 {
                     if let Some(a) = data["accounts"][&subject].as_object_mut() {
                         for k in ["access_token", "refresh_token", "id_token", "expires_at"] {
-                            a.shift_remove(k);
+                            if let Some(v) = a.shift_remove(k) {
+                                drop(PrivateJson(v));
+                            }
                         }
                     }
                     self.save(&data)?;
@@ -585,8 +628,8 @@ impl AuthLab {
                 return Err(e);
             }
         };
-        let updated = apply_token(a, &token)?;
-        data["accounts"][&subject] = updated;
+        let updated = apply_token_mode(a, &token, self.mode)?;
+        let _old = PrivateJson(std::mem::replace(&mut data["accounts"][&subject], updated));
         self.save(&data)?;
         let a = &data["accounts"][&subject];
         if !truth(&a["plan_usage"]) {
@@ -594,22 +637,25 @@ impl AuthLab {
                 "plan usage is no longer enabled for selected fixture account",
             ));
         }
-        Self::reuse(&subject, a, true)
+        self.reuse(&subject, a, true)
     }
 }
 
 fn apply_token(a: &Value, token: &Value) -> Result<Value> {
-    let mut updated = a.clone();
+    apply_token_mode(a, token, StoreMode::Fixture)
+}
+fn apply_token_mode(a: &Value, token: &Value, mode: StoreMode) -> Result<Value> {
+    let mut updated = PrivateJson(a.clone());
     let access = token["access_token"]
         .as_str()
-        .filter(|s| synthetic(s))
+        .filter(|s| mode.valid(s))
         .ok_or(error(
             "AuthError",
             "fixture token response missing or invalid access token",
         ))?;
     let rotated = token["refresh_token"]
         .as_str()
-        .filter(|s| synthetic(s))
+        .filter(|s| mode.valid(s))
         .ok_or(error(
             "AuthError",
             "fixture token response missing or invalid refresh token",
@@ -633,18 +679,27 @@ fn apply_token(a: &Value, token: &Value) -> Result<Value> {
     for k in ["scopes", "plan_usage", "expires_at"] {
         updated[k] = meta[k].clone();
     }
-    updated["access_token"] = json!(access);
-    updated["refresh_token"] = json!(rotated);
+    drop(PrivateJson(std::mem::replace(
+        &mut updated["access_token"],
+        json!(access),
+    )));
+    drop(PrivateJson(std::mem::replace(
+        &mut updated["refresh_token"],
+        json!(rotated),
+    )));
     updated["token_type"] = json!("Bearer");
     if truth(&token["id_token"]) {
         let id = token["id_token"]
             .as_str()
-            .filter(|s| synthetic(s))
+            .filter(|s| mode.valid(s))
             .ok_or(error(
                 "AuthError",
                 "fixture token response has invalid ID token",
             ))?;
-        updated["id_token"] = json!(id);
+        drop(PrivateJson(std::mem::replace(
+            &mut updated["id_token"],
+            json!(id),
+        )));
     }
     let saved_at = time::OffsetDateTime::now_utc()
         .format(time::macros::format_description!(
@@ -652,12 +707,15 @@ fn apply_token(a: &Value, token: &Value) -> Result<Value> {
         ))
         .map_err(|_| error("AuthError", "fixture token timestamp unavailable"))?;
     updated["saved_at"] = json!(saved_at);
-    Ok(updated)
+    Ok(std::mem::take(&mut updated.0))
 }
 
 pub struct RefreshClient {
     url: Url,
     client: Client,
+    mode: StoreMode,
+    #[cfg(test)]
+    test_reply: Option<std::sync::Mutex<Option<Result<Value>>>>,
 }
 impl RefreshClient {
     fn endpoint(base: &str, origin: &str) -> Result<Url> {
@@ -685,7 +743,29 @@ impl RefreshClient {
             .tls_certs_only([cert])
             .build()
             .map_err(|_| error("Transport", "could not initialize refresh TLS client"))?;
-        Ok(Self { url, client })
+        Ok(Self {
+            url,
+            client,
+            mode: StoreMode::Fixture,
+            #[cfg(test)]
+            test_reply: None,
+        })
+    }
+    fn official(connect: Duration) -> Result<Self> {
+        if connect.is_zero() {
+            return Err(config("positive refresh timeout required"));
+        }
+        let url = Self::endpoint(AUTH_ORIGIN, AUTH_ORIGIN)?;
+        let client = HttpsTransport::builder(connect)
+            .build()
+            .map_err(|_| error("Transport", "could not initialize refresh TLS client"))?;
+        Ok(Self {
+            url,
+            client,
+            mode: StoreMode::Original,
+            #[cfg(test)]
+            test_reply: None,
+        })
     }
     async fn refresh(
         &self,
@@ -693,18 +773,34 @@ impl RefreshClient {
         refresh: &str,
         remaining: Duration,
         mut cancel: watch::Receiver<bool>,
-    ) -> Result<Value> {
+    ) -> Result<PrivateJson> {
         if remaining.is_zero() {
             return Err(error("Timeout", "refresh deadline exceeded"));
         }
         if *cancel.borrow() {
             return Err(error("Cancelled", "refresh cancelled"));
         }
-        // For the current isolated store all tokens and clients are synthetic.
-        if !synthetic(client_id) || !synthetic(refresh) {
+        // The transport mode determines which token shape it accepts.
+        if !self.mode.valid(client_id) || !self.mode.valid(refresh) {
             return Err(config(
-                "native auth fixture refuses non-synthetic credentials",
+                "refresh credentials are invalid for selected transport mode",
             ));
+        }
+        // Compile-time test-only original-mode reply. Production binaries have
+        // no path from any input to this branch or to a non-official auth origin.
+        #[cfg(test)]
+        if let Some(reply) = &self.test_reply {
+            let result = reply
+                .lock()
+                .map_err(|_| config("test reply lock"))?
+                .take()
+                .ok_or(config("test refresh invoked twice"))?;
+            return tokio::select! {
+                biased;
+                _=cancel.wait_for(|v|*v)=>Err(error("Cancelled","refresh cancelled")),
+                _=tokio::time::sleep(remaining)=>Err(error("Timeout","refresh deadline exceeded")),
+                _=tokio::time::sleep(Duration::from_millis(50))=>result.map(PrivateJson)
+            };
         }
         let request = async {
             let form = [
@@ -741,7 +837,7 @@ impl RefreshClient {
             }
             let parsed = serde_json::from_slice::<Value>(&raw);
             if !(200..300).contains(&status) {
-                let parsed = parsed.unwrap_or(Value::Null);
+                let parsed = PrivateJson(parsed.unwrap_or(Value::Null));
                 let err = &parsed["error"];
                 let code = if err.is_object() {
                     err["code"]
@@ -774,12 +870,512 @@ impl RefreshClient {
             if !parsed.is_object() {
                 return Err(error("AuthError", "token response must be an object"));
             }
-            Ok(parsed)
+            Ok(PrivateJson(parsed))
         };
         tokio::select! {
             biased;
             _=cancel.wait_for(|v|*v)=>Err(error("Cancelled","refresh cancelled")),
             result=tokio::time::timeout(remaining,request)=>result.map_err(|_|error("Timeout","refresh deadline exceeded"))?
         }
+    }
+}
+
+/// Immutable account + model + provider capability tied to the exact selected
+/// directory descriptor. Only metadata crosses the app boundary. Production
+/// dispatch is deliberately not exposed by any current CLI or Tauri command.
+pub struct BoundSession {
+    store: AuthLab,
+    prepared: PreparedSession,
+}
+
+struct DispatchRequest<'a> {
+    id: Option<&'a str>,
+    body: Value,
+    force: bool,
+    bounds: Bounds,
+    cancel: watch::Receiver<bool>,
+}
+
+impl BoundSession {
+    pub(crate) fn original(dir: Dir, prepared: PreparedSession) -> Result<Self> {
+        match dir.symlink_metadata(".native-auth-fixture") {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            _ => return Err(config("fixture directory may not bind a live connection")),
+        }
+        Ok(Self {
+            store: AuthLab {
+                dir,
+                mode: StoreMode::Original,
+            },
+            prepared,
+        })
+    }
+
+    pub fn metadata(&self) -> Value {
+        self.prepared.metadata()
+    }
+
+    /// Future production caller: only a trusted operator action can grant
+    /// dispatch. The exact pinned route, not a caller-provided endpoint, supplies
+    /// provider transport; refresh is fixed to the official OAuth origin.
+    /// No live invocation is performed by the current application.
+    pub async fn dispatch_live(
+        &self,
+        operator_approved: bool,
+        session_id: Option<&str>,
+        mut body: Value,
+        force_refresh: bool,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<Value> {
+        if !operator_approved || self.store.mode != StoreMode::Original {
+            return Err(config(
+                "live provider dispatch requires explicit operator approval and original store",
+            ));
+        }
+        if *cancel.borrow() {
+            return Err(error("Cancelled", "provider dispatch cancelled"));
+        }
+        self.prepared.prepare_request(&mut body)?;
+        let transport = HttpsTransport::new(self.prepared.route.endpoint.clone(), bounds.idle)?;
+        let refresh = if self.prepared.route.kind == Kind::ChatGpt {
+            Some(RefreshClient::official(bounds.idle)?)
+        } else {
+            None
+        };
+        self.dispatch(
+            transport,
+            refresh,
+            DispatchRequest {
+                id: session_id,
+                body,
+                force: force_refresh,
+                bounds,
+                cancel,
+            },
+        )
+        .await
+    }
+
+    /// Same pinned dispatch transaction, but a marked store and a dedicated
+    /// numeric-loopback TLS peer are compulsory. This cannot read original
+    /// credentials or send a request to a real provider.
+    pub async fn dispatch_fixture(
+        &self,
+        spec: &Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<Value> {
+        if self.store.mode != StoreMode::Fixture || spec["body"]["model"] != "offline-fixture" {
+            return Err(config(
+                "saved-config dispatch fixture requires a marked synthetic store and offline model",
+            ));
+        }
+        if *cancel.borrow() {
+            return Err(error("Cancelled", "provider dispatch cancelled"));
+        }
+        let mut body = spec["body"].clone();
+        self.prepared.prepare_request(&mut body)?;
+        let get = |name: &str| {
+            spec[name]
+                .as_str()
+                .ok_or(config("missing fixture transport setting"))
+        };
+        let ca = get("ca_pem")?.as_bytes();
+        let endpoint = ApprovedHttpsEndpoint::new(
+            get("provider_base")?,
+            get("provider_origin")?,
+            self.prepared.route.protocol,
+        )?;
+        let transport = HttpsTransport::local_test(endpoint, ca, bounds.idle)?;
+        let refresh = if self.prepared.route.kind == Kind::ChatGpt {
+            Some(RefreshClient::local_test(
+                get("refresh_base")?,
+                get("refresh_origin")?,
+                ca,
+                bounds.idle,
+            )?)
+        } else {
+            None
+        };
+        self.dispatch(
+            transport,
+            refresh,
+            DispatchRequest {
+                id: spec["session_id"].as_str(),
+                body,
+                force: spec["force"].as_bool().unwrap_or(false),
+                bounds,
+                cancel,
+            },
+        )
+        .await
+    }
+
+    // All secret-bearing operations live inside this boundary. The caller
+    // cannot replace its endpoint or change provider/account after acquisition.
+    async fn dispatch(
+        &self,
+        transport: HttpsTransport,
+        refresh: Option<RefreshClient>,
+        request: DispatchRequest<'_>,
+    ) -> Result<Value> {
+        let DispatchRequest {
+            id,
+            body,
+            force,
+            bounds,
+            cancel,
+        } = request;
+        let started = Instant::now();
+        let route = &self.prepared.route;
+        let (credential, refreshed) = match route.kind {
+            Kind::ChatGpt => {
+                let account = route
+                    .account
+                    .as_deref()
+                    .ok_or(config("missing pinned account"))?;
+                let peer = refresh
+                    .as_ref()
+                    .ok_or(config("missing refresh transport"))?;
+                let access = self
+                    .store
+                    .access(Some(account), force, peer, bounds, cancel.clone())
+                    .await?;
+                if access.account != account {
+                    return Err(config("credential account did not match pinned route"));
+                }
+                (access.credential, access.refreshed)
+            }
+            Kind::ApiKey => {
+                let name = route
+                    .key_name
+                    .as_deref()
+                    .ok_or(config("missing pinned key name"))?;
+                (self.store.api_key(name, route.protocol)?, false)
+            }
+            Kind::None => (Credential::None, false),
+        };
+        let remaining = bounds.total.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            return Err(error("Timeout", "auth and request deadline exceeded"));
+        }
+        let result = transport
+            .call(
+                &credential,
+                id,
+                body,
+                Bounds {
+                    idle: bounds.idle,
+                    total: remaining,
+                },
+                cancel,
+            )
+            .await?;
+        Ok(json!({"route":route.metadata(),"refreshed":refreshed,"result":result}))
+    }
+}
+
+impl AuthLab {
+    /// Consumes the verified fixture store so the prepared route and the
+    /// credentials cannot come from different directory handles.
+    pub fn bind_saved(self, selection: &Value, origin: &str) -> Result<BoundSession> {
+        if self.mode != StoreMode::Fixture {
+            return Err(config("not an auth fixture"));
+        }
+        let prepared = self.prepare_saved(selection, origin)?;
+        Ok(BoundSession {
+            store: self,
+            prepared,
+        })
+    }
+}
+
+#[cfg(all(test, unix))]
+mod original_store_tests {
+    use super::*;
+    use crate::legacy_store::LegacyStore;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn put(home: &Path, name: &str, value: &Value) {
+        let path = home.join(name);
+        std::fs::write(&path, value.to_string()).unwrap();
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    fn home() -> (tempfile::TempDir, Value) {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let original = json!({"active":"alice","accounts":{
+            "alice":{"client_id":"canary-client-a","access_token":"canary-access-a","refresh_token":"canary-refresh-a","expires_at":clock()+3600.0,"scopes":["openid","chatgpt.tokens.use.direct"],"plan_usage":true},
+            "bob":{"client_id":"canary-client-b","access_token":"canary-access-b","refresh_token":"canary-refresh-b","expires_at":clock()-20.0,"scopes":["openid","chatgpt.tokens.use.direct"],"plan_usage":true}
+        },"api_keys":{"CUSTOM":"canary-api-key"},"future_schema_field":{"untouched":true}});
+        put(dir.path(), "auth.json", &original);
+        put(
+            dir.path(),
+            "config.json",
+            &json!({"auth":"chatgpt","model":"gpt-6.3-astra","chatgpt_account":"bob"}),
+        );
+        (dir, original)
+    }
+    fn bind(home: &Path) -> BoundSession {
+        LegacyStore::open(home)
+            .unwrap()
+            .bind(&json!({}), "https://api.openai.com")
+            .unwrap()
+    }
+    fn bounds() -> Bounds {
+        Bounds {
+            idle: Duration::from_secs(1),
+            total: Duration::from_secs(2),
+        }
+    }
+    fn peer(response: Result<Value>) -> RefreshClient {
+        let mut peer = RefreshClient::official(Duration::from_secs(1)).unwrap();
+        assert_eq!(
+            peer.url.as_str(),
+            "https://auth.openai.com/api/accounts/oauth/token"
+        );
+        peer.test_reply = Some(std::sync::Mutex::new(Some(response)));
+        peer
+    }
+    fn rotation() -> Value {
+        json!({"access_token":"canary-rotated-access-b","refresh_token":"canary-rotated-refresh-b","expires_in":3600,"scope":"openid chatgpt.tokens.use.direct","token_type":"Bearer"})
+    }
+
+    #[tokio::test]
+    async fn original_bound_session_requires_consent_and_matches_modes() {
+        let (home, original) = home();
+        let bound = bind(home.path());
+        let (_tx, rx) = watch::channel(false);
+        let before = std::fs::read(home.path().join("auth.json")).unwrap();
+        let err = bound
+            .dispatch_live(
+                false,
+                None,
+                json!({"model":"gpt-6.3-astra"}),
+                false,
+                bounds(),
+                rx.clone(),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(err.kind, "Configuration");
+        let err = bound
+            .dispatch_live(
+                true,
+                None,
+                json!({"model":"not-selected"}),
+                false,
+                bounds(),
+                rx.clone(),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(err.kind, "Configuration");
+        assert!(
+            bound
+                .dispatch_fixture(
+                    &json!({"body":{"model":"offline-fixture"}}),
+                    bounds(),
+                    rx.clone()
+                )
+                .await
+                .is_err()
+        );
+        let mut wrong = peer(Ok(rotation()));
+        wrong.mode = StoreMode::Fixture;
+        wrong.url = Url::parse("https://127.0.0.1:1/api/accounts/oauth/token").unwrap();
+        assert!(
+            bound
+                .store
+                .access(Some("bob"), true, &wrong, bounds(), rx)
+                .await
+                .is_err()
+        );
+        assert!(wrong.test_reply.unwrap().into_inner().unwrap().is_some());
+        assert_eq!(
+            std::fs::read(home.path().join("auth.json")).unwrap(),
+            before
+        );
+        assert!(!home.path().join("auth.lock").exists());
+        assert_eq!(bound.metadata()["route"]["account"], "bob");
+        assert!(!bound.metadata().to_string().contains("canary-"));
+        assert_eq!(bound.store.load().unwrap().0, original);
+    }
+
+    #[tokio::test]
+    async fn resilient_original_refresh_pins_account_and_rotates_once() {
+        let (home, mut original) = home();
+        original["active"] = json!("bob");
+        put(home.path(), "auth.json", &original);
+        put(
+            home.path(),
+            "config.json",
+            &json!({"auth":"chatgpt","model":"gpt-6.3-astra"}),
+        );
+        let bound = bind(home.path());
+        // The existing route must not follow a later selection in either global document.
+        original["active"] = json!("alice");
+        put(home.path(), "auth.json", &original);
+        put(
+            home.path(),
+            "config.json",
+            &json!({"auth":"chatgpt","model":"gpt-6.3-astra","chatgpt_account":"alice"}),
+        );
+        let (_tx, rx) = watch::channel(false);
+        let peer = peer(Ok(rotation()));
+        let subject = bound.prepared.route.account.as_deref();
+        let (a, b) = tokio::join!(
+            bound
+                .store
+                .access(subject, true, &peer, bounds(), rx.clone()),
+            bound
+                .store
+                .access(subject, true, &peer, bounds(), rx.clone())
+        );
+        let (a, b) = (a.unwrap(), b.unwrap());
+        assert_ne!(a.refreshed, b.refreshed);
+        assert_eq!(a.account, "bob");
+        assert_eq!(b.account, "bob");
+        assert_eq!(a.credential.token(), Some("canary-rotated-access-b"));
+        assert_eq!(b.credential.token(), Some("canary-rotated-access-b"));
+        let data = bound.store.load().unwrap();
+        assert_eq!(data["accounts"]["alice"], original["accounts"]["alice"]);
+        assert_eq!(data["active"], original["active"]);
+        assert_eq!(data["future_schema_field"], original["future_schema_field"]);
+        assert_eq!(
+            data["accounts"]["bob"]["refresh_token"],
+            "canary-rotated-refresh-b"
+        );
+        assert_eq!(
+            std::fs::metadata(home.path().join("auth.json"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o600
+        );
+        assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 3);
+    }
+
+    #[tokio::test]
+    async fn original_refresh_errors_preserve_or_clear_only_pinned_record() {
+        let (home, original) = home();
+        let bound = bind(home.path());
+        let (_tx, rx) = watch::channel(false);
+        let before = std::fs::read(home.path().join("auth.json")).unwrap();
+        // A malformed token response cannot replace a valid prior refresh token.
+        let p = peer(Ok(
+            json!({"access_token":"canary-new-access","expires_in":3600}),
+        ));
+        assert!(
+            bound
+                .store
+                .access(Some("bob"), true, &p, bounds(), rx.clone())
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            std::fs::read(home.path().join("auth.json")).unwrap(),
+            before
+        );
+        let err = Failure {
+            kind: "NeedLogin",
+            message: "selected sign-in is no longer valid".into(),
+            status: Some(400),
+            code: Some("invalid_grant".into()),
+            retry_after: None,
+        };
+        let p = peer(Err(err));
+        assert!(
+            bound
+                .store
+                .access(Some("bob"), true, &p, bounds(), rx)
+                .await
+                .is_err()
+        );
+        let data = bound.store.load().unwrap();
+        assert_eq!(data["accounts"]["alice"], original["accounts"]["alice"]);
+        assert!(data["accounts"]["bob"].get("refresh_token").is_none());
+        assert!(data["accounts"]["bob"].get("access_token").is_none());
+        assert_eq!(data["active"], original["active"]);
+    }
+
+    #[tokio::test]
+    async fn original_scope_loss_persists_rotated_token_and_cancel_preserves_state() {
+        let (home, original) = home();
+        let bound = bind(home.path());
+        let (tx, rx) = watch::channel(false);
+        let p = peer(Ok(rotation()));
+        let before = std::fs::read(home.path().join("auth.json")).unwrap();
+        let (result, _) = tokio::join!(
+            bound
+                .store
+                .access(Some("bob"), true, &p, bounds(), rx.clone()),
+            async {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+                tx.send(true).unwrap();
+            }
+        );
+        assert!(matches!(result, Err(e) if e.kind=="Cancelled"));
+        assert_eq!(
+            std::fs::read(home.path().join("auth.json")).unwrap(),
+            before
+        );
+        let (_tx, rx) = watch::channel(false);
+        let mut reply = rotation();
+        reply["scope"] = json!("openid profile");
+        let p = peer(Ok(reply));
+        let result = bound
+            .store
+            .access(Some("bob"), true, &p, bounds(), rx)
+            .await;
+        assert!(matches!(result, Err(e) if e.kind=="NeedLogin"));
+        let after = bound.store.load().unwrap();
+        assert_eq!(after["accounts"]["alice"], original["accounts"]["alice"]);
+        assert_eq!(
+            after["accounts"]["bob"]["refresh_token"],
+            "canary-rotated-refresh-b"
+        );
+        assert_eq!(after["accounts"]["bob"]["plan_usage"], false);
+    }
+
+    #[test]
+    fn original_key_selection_is_explicit_and_never_ambient_or_fixture() {
+        let (home, mut original) = home();
+        put(
+            home.path(),
+            "config.json",
+            &json!({"provider":"openai-chat","auth":"api_key","api_base":"https://example.invalid/v1","api_key_env":"CUSTOM","model":"test"}),
+        );
+        assert!(
+            LegacyStore::open(home.path())
+                .unwrap()
+                .bind(&json!({}), "https://api.openai.com")
+                .is_err()
+        );
+        let bound = LegacyStore::open(home.path())
+            .unwrap()
+            .bind(&json!({}), "https://example.invalid")
+            .unwrap();
+        assert_eq!(
+            bound
+                .store
+                .api_key("CUSTOM", Protocol::Chat)
+                .unwrap()
+                .token(),
+            Some("canary-api-key")
+        );
+        assert!(bound.store.api_key("NONEXISTENT", Protocol::Chat).is_err());
+        original["api_keys"]["CUSTOM"] = json!("fixture-key");
+        put(home.path(), "auth.json", &original);
+        assert!(bound.store.api_key("CUSTOM", Protocol::Chat).is_err());
+        std::fs::write(home.path().join(".native-auth-fixture"), MARKER).unwrap();
+        assert!(
+            LegacyStore::open(home.path())
+                .unwrap()
+                .bind(&json!({}), "https://example.invalid")
+                .is_err()
+        );
     }
 }

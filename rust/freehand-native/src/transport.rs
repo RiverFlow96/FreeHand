@@ -17,6 +17,7 @@ fn config(message: &'static str) -> Failure {
 /// A trusted caller must supply the exact origin it has independently authorized.
 /// Userinfo, arbitrary URI queries/fragments and cross-origin targets are refused.
 /// Paths may include a gateway prefix, but only the fixed protocol suffix is appended.
+#[derive(Clone)]
 pub struct ApprovedHttpsEndpoint {
     url: Url,
     pub(crate) protocol: Protocol,

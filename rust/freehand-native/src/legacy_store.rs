@@ -1,5 +1,6 @@
 //! Read-only startup preflight for explicitly selected original FreeHand homes.
-//! No implicit HOME, environment API keys, credential retrieval, network or writes.
+//! Preflight has no implicit HOME, environment keys, network or writes. An
+//! explicitly bound session may dispatch only via its separate approval boundary.
 //! The existing on-disk schema is private JSON, not an encrypted keyring.
 use crate::{
     provider::{Failure, Result},
@@ -30,7 +31,18 @@ fn inaccessible<T>(_: T) -> Failure {
 
 /// Wipe parsed string values when the temporary auth document is released.
 /// Raw file bytes are independently zeroized; this is not a claim of locked RAM.
-struct PrivateJson(Value);
+pub(crate) struct PrivateJson(pub(crate) Value);
+impl std::ops::Deref for PrivateJson {
+    type Target = Value;
+    fn deref(&self) -> &Value {
+        &self.0
+    }
+}
+impl std::ops::DerefMut for PrivateJson {
+    fn deref_mut(&mut self) -> &mut Value {
+        &mut self.0
+    }
+}
 fn wipe(v: &mut Value) {
     match v {
         Value::String(s) => s.zeroize(),
@@ -157,7 +169,7 @@ fn has_secret(v: &Value) -> bool {
 }
 /// Project only the fields the existing session resolver actually needs.
 /// Legacy auth.json may be missing (not signed in). Never return record bodies.
-fn availability(auth: &Value) -> Result<Value> {
+pub(crate) fn availability(auth: &Value) -> Result<Value> {
     let active = auth.get("active").filter(|v| !v.is_null());
     if active.is_some_and(|v| !v.as_str().is_some_and(identifier)) {
         return Err(denied("invalid active account identifier"));
@@ -208,6 +220,16 @@ impl LegacyStore {
     pub fn open(path: &Path) -> Result<Self> {
         Ok(Self { dir: root(path)? })
     }
+    /// Pins the resolved route to this exact directory. No live permission is
+    /// granted by construction. Only an explicit call can obtain credentials.
+    pub fn bind(
+        self,
+        selection: &Value,
+        approved_origin: &str,
+    ) -> Result<crate::accounts::BoundSession> {
+        let prepared = self.prepare(selection, approved_origin)?;
+        crate::accounts::BoundSession::original(self.dir, prepared)
+    }
     pub fn prepare(&self, selection: &Value, approved_origin: &str) -> Result<PreparedSession> {
         let auth = document(&self.dir, "auth.json", true)?;
         let meta = availability(&auth.0)?;
@@ -229,7 +251,7 @@ pub(crate) fn prepare_from_dir(
 
 /// Shared native CLI / Tauri launch preflight. Nothing is started or mutated.
 pub fn inspect(path: &Path, selection: &Value, origin: &str) -> Result<Value> {
-    let p = LegacyStore::open(path)?.prepare(selection, origin)?;
+    let p = LegacyStore::open(path)?.bind(selection, origin)?;
     Ok(
         json!({"mode":"configuration-preflight","network_enabled":false,
         "credential_dispatch_enabled":false,"dispatch_enabled":false,"route":p.metadata()}),
