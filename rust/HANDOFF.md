@@ -678,3 +678,36 @@ skips), including 11 new bound API-key contracts and actual Tauri executable;
 Clippy both; isolated empty-HOME offline/demo-quota desktop headless checks;
 no missing dynamic libraries or lockfile changes. Profile metadata credential
 guard is included in this final build; no actual model call or paid API use.
+
+## Checkpoint 42 — native ACP durable session load
+
+Base c7551fde7667eea413400b27082c460b7cb85752.
+ACP v1 session/load now replays the complete supported native durable text
+history from the selected workspace and immutable route, without access to
+other stores or provider requests. It uses a private in-process snapshot
+rather than a new HTTP route or clipped Workbench history. Validates the
+journal, transcript/last-good hash, message index, provider-specific
+tool pairs and ordered assistant segments, session affinity and workspace
+identity under the existing capability/lock. New bound checkpoints persist
+a committed journal digest in the existing redo transaction; old histories
+are cross-checked against the provider transcript. The restricted live ACP
+privacy policy is preserved: title/status only, never raw tool args/results.
+Stable historical IDs, bounded replay queue and deadline, exact cwd/empty
+MCP, no load on a busy connection or duplicate ID; unsupported or malformed
+history fails before notification. No session/list or original Python
+session adoption. Full actual GUI, advanced provider families, MCP and
+production shell remain pending.
+
+Next: connected graphical account/profile management with explicitly
+selected restart, no in-flight route switching. Then remaining safe
+execution and actual package/Wayland validation. No arbitrary unsandboxed
+fallback; the stable Python/Electron build remains the user-facing baseline.
+
+Final verification: 309/309 full regression contracts with actual Tauri
+executable (203.545 seconds, no skips), 28 native and 20 desktop unit tests,
+locked builds and strict all-target Clippy for both, isolated empty-HOME
+offline and demo-quota Tauri headless checks; no missing dynamic libraries.
+Five added ACP contracts include cancelled turn, 150-turn pre-digest history
+(300 notifications), malformed/altered/wrong-scope refusal, restart without
+rewriting tools and all three explicit API-key protocols. No actual provider
+request, user account, paid API, or physical GUI in validation.
