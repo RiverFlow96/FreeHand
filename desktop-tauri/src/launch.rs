@@ -20,6 +20,8 @@ Usage:
   Append --operator-approved-quota ABS_CODEX ABS_CODEX_HOME to connected web modes to read plan limits.
   --headless-check (only temporary or marked synthetic modes; no window)
   --inspect-config ABSOLUTE_HOME APPROVED_ORIGIN [CONNECTION]  read-only startup preflight; no model or sign-in
+  --account-manager ABS_AUTH --operator-approved-oauth  graphical account management
+  --account-manager-fixture ABS_AUTH SPEC_JSON  synthetic signed account manager
   --accounts-native ABS_AUTH  list account metadata only
   --login-native ABS_AUTH --operator-approved-oauth --new-account | --account SUBJECT
   --select-native ABS_AUTH --operator-approved-oauth SUBJECT
@@ -36,6 +38,8 @@ pub enum Mode {
     GitWorkspace(PathBuf),
     Projects(PathBuf, Vec<PathBuf>),
     DemoQuota,
+    AccountManager(PathBuf),
+    AccountManagerFixture(PathBuf, PathBuf),
     Agent(PathBuf, u16),
     Ws(PathBuf, PathBuf),
     Quota(PathBuf, PathBuf, PathBuf),
@@ -154,6 +158,14 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
         [] => Mode::Scratch,
         [flag] if flag == "--read-only" => Mode::ReadOnly,
         [flag] if flag == "--demo-quota" => Mode::DemoQuota,
+        [flag, path, approved]
+            if flag == "--account-manager" && approved == "--operator-approved-oauth" =>
+        {
+            Mode::AccountManager(p(path)?)
+        }
+        [flag, path, spec] if flag == "--account-manager-fixture" => {
+            Mode::AccountManagerFixture(p(path)?, p(spec)?)
+        }
         [flag, path] if flag == "--lab" => Mode::Lab(p(path)?),
         [flag, path] if flag == "--snapshot" => Mode::Snapshot(p(path)?),
         [flag, path, roots @ ..] if flag == "--projects" && !roots.is_empty() => Mode::Projects(
@@ -273,6 +285,7 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
                 mode,
                 Mode::Scratch
                     | Mode::DemoQuota
+                    | Mode::AccountManagerFixture(..)
                     | Mode::BoundFixture(..)
                     | Mode::BoundWorkspaceFixture(..)
             ))
@@ -290,6 +303,39 @@ mod tests {
     use super::*;
     fn cmd(s: &[&str]) -> Result<Command, String> {
         parse(s.iter().map(|x| x.to_string()).collect())
+    }
+    #[test]
+    fn manager_launch_is_explicit_with_fixture_only_headless() {
+        assert!(matches!(
+            cmd(&["--account-manager", "/auth", "--operator-approved-oauth"]),
+            Ok(Command::Run(Launch {
+                mode: Mode::AccountManager(_),
+                ..
+            }))
+        ));
+        assert!(cmd(&["--account-manager", "/auth"]).is_err());
+        assert!(
+            cmd(&[
+                "--account-manager",
+                "/auth",
+                "--operator-approved-oauth",
+                "--headless-check"
+            ])
+            .is_err()
+        );
+        assert!(matches!(
+            cmd(&[
+                "--account-manager-fixture",
+                "/auth",
+                "/spec",
+                "--headless-check"
+            ]),
+            Ok(Command::Run(Launch {
+                mode: Mode::AccountManagerFixture(..),
+                headless: true,
+                ..
+            }))
+        ));
     }
     #[test]
     fn native_account_commands_require_explicit_selection_and_approval() {

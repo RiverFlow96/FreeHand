@@ -108,6 +108,14 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
             .await?;
             Ok((server, Some(root)))
         }
+        Mode::AccountManager(path) => Ok((
+            freehand_native::accounts::oauth::manager::live(&path, true).await?,
+            None,
+        )),
+        Mode::AccountManagerFixture(path, spec) => Ok((
+            freehand_native::accounts::oauth::manager::fixture(&path, fixture_spec(&spec)?).await?,
+            None,
+        )),
         Mode::Lab(dir) => {
             ensure_private_lab(&dir)?;
             Ok((freehand_native::start_lab(dir).await?, None))
@@ -229,6 +237,7 @@ fn request_json(
     serde_json::from_str(body).map_err(io::Error::other)
 }
 fn headless_check(mode: Mode) -> io::Result<()> {
+    let manager = matches!(mode, Mode::AccountManagerFixture(..));
     let demo = matches!(mode, Mode::DemoQuota);
     let bound = matches!(
         mode,
@@ -236,6 +245,19 @@ fn headless_check(mode: Mode) -> io::Result<()> {
     );
     let workspace = matches!(mode, Mode::BoundWorkspaceFixture(..));
     let (server, _dir) = tauri::async_runtime::block_on(start(mode))?;
+    if manager {
+        let data = request_json(&server, "/api/accounts", None)?;
+        if data["mode"] != "synthetic"
+            || data["operation"]["status"] != "idle"
+            || !data["accounts"].is_array()
+        {
+            return Err(io::Error::other("synthetic account manager state invalid"));
+        }
+        println!(
+            "Headless native account manager check passed: synthetic store, no sign-in or provider."
+        );
+        return Ok(());
+    }
     let state = request_json(&server, "/api/state", None)?;
     if state["model"] != "offline-fixture" || state["ready"] != true {
         return Err(io::Error::other("unexpected preview state"));
@@ -380,6 +402,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         )
         .into());
     }
+    let account_manager = matches!(
+        &launch.mode,
+        Mode::AccountManager(..) | Mode::AccountManagerFixture(..)
+    );
     let smoke = launch.smoke;
     let app = tauri::Builder::default()
         .setup(move |app| {
@@ -397,7 +423,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 _webview_tmp: webview_tmp,
             });
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
-                .title("FreeHand — Rust preview (offline)")
+                .title(if account_manager {
+                    "FreeHand — ChatGPT accounts"
+                } else {
+                    "FreeHand — Rust preview (offline)"
+                })
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(640.0, 480.0)
                 .data_directory(profile)
