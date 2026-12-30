@@ -14,6 +14,8 @@ Usage:
   freehand-tauri-fixture --quota-fixture DIR AUTH_DIR SPEC_JSON  synthetic quota peer
   Optional: --smoke-exit-ms 1000..60000 (automated startup check)
   --bound-fixture STATE AUTH SPEC_JSON  marked synthetic TLS text session
+  --api-key-text STATE AUTH ORIGIN CONNECTION|- --operator-approved-api-key  explicit billable API mode
+  --api-key-workspace STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-api-key --operator-approved-workspace
   --connected-text STATE AUTH ORIGIN CONNECTION|- --operator-approved-live  live text only; can use plan quota
   --connected-workspace STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-live --operator-approved-workspace
   --bound-workspace-fixture STATE AUTH MARKED_ROOT SPEC_JSON
@@ -47,6 +49,7 @@ pub enum Mode {
     BoundWorkspaceFixture(PathBuf, PathBuf, PathBuf, PathBuf),
     ConnectedWorkspace(PathBuf, PathBuf, PathBuf, String, Option<String>),
     ConnectedText(PathBuf, PathBuf, String, Option<String>),
+    ConnectedApiKey(PathBuf, PathBuf, String, Option<String>, Option<PathBuf>),
     ConnectedQuota(
         PathBuf,
         PathBuf,
@@ -245,6 +248,45 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
                 Some(p(root)?),
                 p(exe)?,
                 p(home)?,
+            )
+        }
+        [flag, state, auth, origin, connection, approval]
+            if flag == "--api-key-text"
+                && approval == "--operator-approved-api-key"
+                && !origin.starts_with("--")
+                && !connection.starts_with("--")
+                && !connection.is_empty() =>
+        {
+            Mode::ConnectedApiKey(
+                p(state)?,
+                p(auth)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+                None,
+            )
+        }
+        [
+            flag,
+            state,
+            auth,
+            root,
+            origin,
+            connection,
+            approval,
+            workspace,
+        ] if flag == "--api-key-workspace"
+            && approval == "--operator-approved-api-key"
+            && workspace == "--operator-approved-workspace"
+            && !origin.starts_with("--")
+            && !connection.starts_with("--")
+            && !connection.is_empty() =>
+        {
+            Mode::ConnectedApiKey(
+                p(state)?,
+                p(auth)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+                Some(p(root)?),
             )
         }
         [flag, state, auth, root, origin, connection, live, workspace]
@@ -569,6 +611,51 @@ mod tests {
                 ..
             }))
         ));
+    }
+    #[test]
+    fn api_key_modes_require_separate_approval_and_refuse_headless() {
+        let args = [
+            "--api-key-workspace",
+            "/state",
+            "/auth",
+            "/workspace",
+            "https://api.anthropic.com",
+            "profile",
+            "--operator-approved-api-key",
+            "--operator-approved-workspace",
+        ];
+        assert!(matches!(
+            cmd(&args),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedApiKey(..),
+                headless: false,
+                ..
+            }))
+        ));
+        assert!(cmd(&args[..7]).is_err());
+        let mut wrong = args;
+        wrong[6] = "--operator-approved-live";
+        assert!(cmd(&wrong).is_err());
+        let mut headless = args.to_vec();
+        headless.push("--headless-check");
+        assert!(cmd(&headless).is_err());
+        let text = [
+            "--api-key-text",
+            "/state",
+            "/auth",
+            "https://api.openai.com",
+            "-",
+            "--operator-approved-api-key",
+        ];
+        assert!(matches!(
+            cmd(&text),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedApiKey(..),
+                headless: false,
+                ..
+            }))
+        ));
+        assert!(cmd(&text[..5]).is_err());
     }
     #[test]
     fn smoke_is_bounded_and_separate() {

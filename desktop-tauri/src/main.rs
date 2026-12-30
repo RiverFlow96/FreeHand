@@ -160,6 +160,11 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
             freehand_native::start_connected_text(state, auth, origin, connection, true).await?,
             None,
         )),
+        Mode::ConnectedApiKey(state, auth, origin, connection, root) => Ok((
+            freehand_native::start_connected_api_key(state, auth, origin, connection, root, true)
+                .await?,
+            None,
+        )),
         Mode::ConnectedQuota(state, auth, origin, connection, root, exe, home) => {
             let quota =
                 freehand_native::quota::ApprovedQuota::new(exe, home).map_err(io::Error::other)?;
