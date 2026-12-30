@@ -137,7 +137,7 @@ fn comma(n: i64) -> String {
         r.push('-');
     }
     for (i, c) in raw.chars().enumerate() {
-        if i > 0 && (raw.len() - i) % 3 == 0 {
+        if i > 0 && (raw.len() - i).is_multiple_of(3) {
             r.push(',');
         }
         r.push(c);

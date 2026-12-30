@@ -42,6 +42,7 @@ mod projects;
 pub mod provider;
 pub mod quota;
 pub mod sessions;
+pub mod session_route;
 mod settings;
 pub mod steering;
 pub mod transport;
