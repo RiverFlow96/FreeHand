@@ -122,7 +122,7 @@ impl Credential {
         Ok(())
     }
 }
-fn uuid_header(raw: &str) -> Result<String> {
+pub(crate) fn uuid_header(raw: &str) -> Result<String> {
     let raw = raw
         .strip_prefix("urn:uuid:")
         .or_else(|| raw.strip_prefix("uuid:"))
@@ -226,6 +226,45 @@ pub(crate) fn contains_secret(v: &Value, secret: &str) -> bool {
     }
 }
 
+/// Do not publish a suffix that could be the beginning of a header credential.
+/// The provider may split an echoed token across arbitrarily small SSE deltas.
+/// This guards literal echoes, not arbitrary encodings by a malicious provider.
+struct BoundTextGuard<'a> {
+    secret: &'a str,
+    pending: zeroize::Zeroizing<String>,
+}
+impl<'a> BoundTextGuard<'a> {
+    fn new(secret: &'a str) -> Self {
+        Self {
+            secret,
+            pending: zeroize::Zeroizing::new(String::new()),
+        }
+    }
+    fn push(&mut self, delta: &str, sink: &mut provider::LiveObserver<'_>) -> Result<()> {
+        self.pending.push_str(delta);
+        if self.pending.contains(self.secret) {
+            return Err(Failure::new(
+                "Protocol",
+                "provider preview echoed credential material",
+            ));
+        }
+        let bytes = self.pending.as_bytes();
+        let secret = self.secret.as_bytes();
+        // Credential validation guarantees nonempty printable ASCII.
+        let retain = (1..=bytes.len().min(secret.len().saturating_sub(1)))
+            .rev()
+            .find(|&n| bytes.ends_with(&secret[..n]))
+            .unwrap_or(0);
+        let safe = bytes.len() - retain;
+        if safe > 0 {
+            sink(&self.pending[..safe])?;
+            let rest = self.pending[safe..].to_owned();
+            self.pending = zeroize::Zeroizing::new(rest);
+        }
+        Ok(())
+    }
+}
+
 pub struct HttpsTransport {
     pub(crate) endpoint: ApprovedHttpsEndpoint,
     pub(crate) client: Client,
@@ -243,7 +282,7 @@ impl HttpsTransport {
             .connect_timeout(connect)
     }
     /// Production-capable transport with platform trust roots and direct connections.
-    /// This is an internal library entry point; no native UI/CLI invokes real providers yet.
+    /// A trusted native connection is required before use.
     pub fn new(endpoint: ApprovedHttpsEndpoint, connect: Duration) -> Result<Self> {
         if connect.is_zero() {
             return Err(config("positive connect timeout required"));
@@ -309,6 +348,57 @@ impl HttpsTransport {
                 "live observer is limited to unauthenticated loopback fixtures",
             ));
         }
+        self.call_inner(credential, session_id, body, bounds, cancel, observer)
+            .await
+    }
+
+    /// Only the immutable account-bound actor can invoke this path. Generic
+    /// fixtures and WebSocket streaming retain their existing unauthenticated gate.
+    pub(crate) async fn call_bound_observed(
+        &self,
+        credential: &Credential,
+        session_id: Option<&str>,
+        body: Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+        observer: &mut provider::LiveObserver<'_>,
+    ) -> Result<Value> {
+        if !matches!(self.endpoint.protocol, Protocol::Responses)
+            || !matches!(credential, Credential::Bearer(_))
+        {
+            return Err(config(
+                "bound observer requires an authenticated Responses route",
+            ));
+        }
+        credential.validate(self.endpoint.protocol)?;
+        let mut guard = BoundTextGuard::new(
+            credential
+                .token()
+                .ok_or(config("missing bound credential"))?,
+        );
+        let mut filtered = |delta: &str| guard.push(delta, observer);
+        // Any retained partial prefix is deliberately not flushed: committed
+        // assistant text comes only from the validated final response.
+        self.call_inner(
+            credential,
+            session_id,
+            body,
+            bounds,
+            cancel,
+            Some(&mut filtered),
+        )
+        .await
+    }
+
+    async fn call_inner(
+        &self,
+        credential: &Credential,
+        session_id: Option<&str>,
+        body: Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
+    ) -> Result<Value> {
         // An account secret is header-only. No raw URI, logging or payload use.
         if credential
             .token()

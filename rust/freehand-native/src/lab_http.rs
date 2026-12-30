@@ -618,8 +618,9 @@ pub(super) async fn handle(
                             agent_fixture::run_with_bound(
                                 bound,
                                 seed,
-                                provider::Bounds::default(),
+                                bound.bounds(),
                                 rx,
+                                Some(&mut live),
                                 persist,
                             )
                             .await

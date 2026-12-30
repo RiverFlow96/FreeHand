@@ -308,7 +308,7 @@ pub struct WsAgent<'a> {
 enum AgentTransport<'a> {
     Http(u16),
     Ws(WsAgent<'a>),
-    Bound(&'a crate::accounts::BoundAgent),
+    Bound(&'a crate::accounts::BoundAgent, String),
 }
 impl AgentTransport<'_> {
     async fn call(
@@ -326,7 +326,11 @@ impl AgentTransport<'_> {
                 )
                 .await
             }
-            Self::Bound(agent) => agent.call(request, bounds, cancel).await,
+            Self::Bound(agent, affinity) => {
+                agent
+                    .call(affinity, request, bounds, cancel, observer)
+                    .await
+            }
             Self::Ws(ws) => {
                 let mut inbox = crate::steering::SteeringInbox::default();
                 let mut response = ws
@@ -373,25 +377,31 @@ pub(crate) async fn run_with_ws(
     )
     .await
 }
-/// Same durable actor as preview, but one approved text round only and no
-/// tools or observer (live secret-bearing streaming is not enabled yet).
+/// One approved text round, with a protected transient assistant-text stream.
+/// No tools, project access, or queued messages in this mode.
 pub(crate) async fn run_with_bound(
     agent: &crate::accounts::BoundAgent,
     input: Value,
     bounds: Bounds,
     cancel: watch::Receiver<bool>,
+    observer: Option<&mut provider::LiveObserver<'_>>,
     persist: impl FnMut(Checkpoint<'_>) -> Result<()>,
 ) -> Result<Value> {
+    let affinity = input["bound_affinity"]
+        .as_str()
+        .ok_or_else(|| Failure::new("Storage", "missing bound session affinity"))?
+        .to_owned();
+    crate::transport::uuid_header(&affinity)?;
     run_agent(
         Protocol::Responses,
-        AgentTransport::Bound(agent),
+        AgentTransport::Bound(agent, affinity),
         input,
         1,
         bounds,
         cancel,
         None,
         None,
-        None,
+        observer,
         None,
         persist,
     )
@@ -463,7 +473,7 @@ async fn run_agent(
         }
         rounds += 1;
         let bound_model = match &transport {
-            AgentTransport::Bound(agent) => Some(agent.model()),
+            AgentTransport::Bound(agent, _) => Some(agent.model()),
             _ => None,
         };
         let request = match body(
@@ -513,7 +523,7 @@ async fn run_agent(
         let calls = dig["calls"]
             .as_array()
             .ok_or_else(|| Failure::new("Protocol", "missing call array"))?;
-        if matches!(transport, AgentTransport::Bound(_)) && !calls.is_empty() {
+        if matches!(transport, AgentTransport::Bound(..)) && !calls.is_empty() {
             // No tool is registered in this mode; never turn an unexpected
             // provider payload into a local execution or another paid round.
             failure = Some(
@@ -733,7 +743,8 @@ async fn run_agent(
             break "replied";
         }
     };
-    // Observability: all usage is synthetic; no paid call or bash execution occurred.
+    // The legacy fixture fields carry provider-returned usage; the bound store
+    // separately meters observed completed responses without claiming billed quota.
     Ok(
         json!({"status":status,"rounds":rounds,"repaired":repaired,"items":items,"reply":reply,"tools":tools,"trace":trace,"fixture_usage":usage,"model_calls":0,"bash_calls":0,"failure":failure}),
     )

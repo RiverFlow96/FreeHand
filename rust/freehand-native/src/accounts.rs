@@ -1,10 +1,10 @@
 //! Origin-checked account transactions and immutable session dispatch. The
-//! original-store live boundary is a library-only, explicit operator capability;
-//! command-line and desktop executions currently dispatch only synthetic fixtures.
+//! original-store live boundary requires explicit operator consent; tests use
+//! separate marked fixtures, never original credentials or a real provider.
 #![forbid(unsafe_code)]
 use crate::{
     legacy_store::PrivateJson,
-    provider::{Bounds, Failure, Protocol, Result},
+    provider::{self, Bounds, Failure, Protocol, Result},
     session_route::PreparedSession,
     transport::{self, ApprovedHttpsEndpoint, Credential, HttpsTransport},
 };
@@ -881,8 +881,8 @@ impl RefreshClient {
 }
 
 /// Immutable account + model + provider capability tied to the exact selected
-/// directory descriptor. Only metadata crosses the app boundary. Production
-/// dispatch is deliberately not exposed by any current CLI or Tauri command.
+/// directory descriptor. Only metadata crosses the app boundary. The optional
+/// connected text actor is the only production observer.
 pub struct BoundSession {
     store: AuthLab,
     prepared: PreparedSession,
@@ -923,10 +923,33 @@ impl BoundSession {
         &self,
         operator_approved: bool,
         session_id: Option<&str>,
+        body: Value,
+        force_refresh: bool,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<Value> {
+        self.dispatch_live_inner(
+            operator_approved,
+            session_id,
+            body,
+            force_refresh,
+            bounds,
+            cancel,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn dispatch_live_inner(
+        &self,
+        operator_approved: bool,
+        session_id: Option<&str>,
         mut body: Value,
         force_refresh: bool,
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
         if !operator_approved || self.store.mode != StoreMode::Original {
             return Err(config(
@@ -953,6 +976,7 @@ impl BoundSession {
                 bounds,
                 cancel,
             },
+            observer,
         )
         .await
     }
@@ -965,6 +989,17 @@ impl BoundSession {
         spec: &Value,
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
+    ) -> Result<Value> {
+        self.dispatch_fixture_inner(spec, bounds, cancel, None)
+            .await
+    }
+
+    async fn dispatch_fixture_inner(
+        &self,
+        spec: &Value,
+        bounds: Bounds,
+        cancel: watch::Receiver<bool>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
         if self.store.mode != StoreMode::Fixture || spec["body"]["model"] != "offline-fixture" {
             return Err(config(
@@ -1008,6 +1043,7 @@ impl BoundSession {
                 bounds,
                 cancel,
             },
+            observer,
         )
         .await
     }
@@ -1019,6 +1055,7 @@ impl BoundSession {
         transport: HttpsTransport,
         refresh: Option<RefreshClient>,
         request: DispatchRequest<'_>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
         let DispatchRequest {
             id,
@@ -1060,18 +1097,19 @@ impl BoundSession {
         if remaining.is_zero() {
             return Err(error("Timeout", "auth and request deadline exceeded"));
         }
-        let result = transport
-            .call(
-                &credential,
-                id,
-                body,
-                Bounds {
-                    idle: bounds.idle,
-                    total: remaining,
-                },
-                cancel,
-            )
-            .await?;
+        let bounds = Bounds {
+            idle: bounds.idle,
+            total: remaining,
+        };
+        let result = if let Some(observer) = observer {
+            transport
+                .call_bound_observed(&credential, id, body, bounds, cancel, observer)
+                .await?
+        } else {
+            transport
+                .call(&credential, id, body, bounds, cancel)
+                .await?
+        };
         Ok(json!({"route":route.metadata(),"refreshed":refreshed,"result":result}))
     }
 }
@@ -1189,21 +1227,42 @@ impl BoundAgent {
     pub(crate) fn binding(&self) -> &Value {
         &self.binding
     }
+    pub(crate) fn bounds(&self) -> Bounds {
+        if self.fixture.is_some() {
+            return Bounds::default();
+        }
+        let idle = Duration::from_millis(self.session.prepared.stream_idle_ms);
+        // The original default waits five minutes between response data; do not
+        // reuse the synthetic fixture's three-second idle deadline in live mode.
+        Bounds {
+            idle,
+            total: Duration::from_secs(2400),
+        }
+    }
     pub(crate) async fn call(
         &self,
-        body: Value,
+        affinity: &str,
+        mut body: Value,
         bounds: Bounds,
         cancel: watch::Receiver<bool>,
+        observer: Option<&mut provider::LiveObserver<'_>>,
     ) -> Result<Value> {
+        // The cache identifier is generated and persisted by the session store.
+        // Neither the body nor the UI can provide it.
+        crate::transport::uuid_header(affinity)?;
+        if self.session.prepared.cache_enabled {
+            body["prompt_cache_key"] = json!(affinity);
+        }
         let wrapped = if let Some(spec) = &self.fixture {
             let mut spec = spec.clone();
             spec["body"] = body;
-            self.session.dispatch_fixture(&spec, bounds, cancel).await?
-        } else {
-            // The only production branch is created by the explicit startup
-            // capability, not a flag supplied in an HTTP request.
+            spec["session_id"] = json!(affinity);
             self.session
-                .dispatch_live(true, None, body, false, bounds, cancel)
+                .dispatch_fixture_inner(&spec, bounds, cancel, observer)
+                .await?
+        } else {
+            self.session
+                .dispatch_live_inner(true, Some(affinity), body, false, bounds, cancel, observer)
                 .await?
         };
         Ok(wrapped["result"].clone())

@@ -43,6 +43,8 @@ pub struct PreparedSession {
     pub model: String,
     pub reasoning_effort: Value,
     service_tier: Option<String>,
+    pub(crate) cache_enabled: bool,
+    pub(crate) stream_idle_ms: u64,
 }
 impl PreparedSession {
     /// Only selected named profile or the active flat settings are consulted.
@@ -217,12 +219,29 @@ impl PreparedSession {
             .get("service_tier")
             .and_then(Value::as_str)
             .map(|_| "default".to_string());
+        // The original runtime stores cache affinity as a global preference,
+        // not a connection identifier. Default on; honor an explicit opt-out.
+        let cache_enabled = match root.get("prompt_cache_key") {
+            None => true,
+            Some(v) => v
+                .as_bool()
+                .ok_or_else(|| invalid("invalid prompt cache preference"))?,
+        };
+        let stream_idle_ms = match root.get("stream_idle_timeout_ms").filter(|v| !v.is_null()) {
+            None => 300_000,
+            Some(v) => v
+                .as_u64()
+                .filter(|n| (1..=600_000).contains(n))
+                .ok_or_else(|| invalid("invalid native stream idle timeout"))?,
+        };
         Ok(Self {
             route,
             connection_id: id.to_owned(),
             model,
             reasoning_effort,
             service_tier,
+            cache_enabled,
+            stream_idle_ms,
         })
     }
 

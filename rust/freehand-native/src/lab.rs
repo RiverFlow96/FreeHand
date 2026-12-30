@@ -97,6 +97,13 @@ fn json_bytes(v: &Value) -> io::Result<Vec<u8>> {
 pub(crate) fn write_json(d: &Dir, name: &str, v: &Value) -> io::Result<()> {
     atomic(d, name, &json_bytes(v)?)
 }
+fn bound_affinity() -> io::Result<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(io::Error::other)?;
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
 fn read(d: &Dir, name: &str) -> io::Result<Vec<u8>> {
     if !d.symlink_metadata(name)?.is_file() {
         return Err(invalid("not a regular lab file"));
@@ -657,6 +664,61 @@ fn read_agent_state(d: &Dir) -> io::Result<(Value, Vec<Value>, Value)> {
         .clone();
     Ok((meta, items, fetch(d, "messages.json")?))
 }
+// Meter only completed provider responses whose usage was received. A
+// cancellation or lost connection may still consume quota, which cannot be
+// inferred from this counter. The fixture remains explicitly unbillable.
+fn observe_bound_usage(meta: &mut Value, usage: &[Value]) -> io::Result<()> {
+    if meta["native_bound_mode"].as_str().is_none() {
+        return Ok(());
+    }
+    let previous = meta["fixture_usage"].as_array().map_or(0, Vec::len);
+    if usage.len() < previous || usage.len() > 1 {
+        return Err(invalid("invalid bound response usage checkpoint"));
+    }
+    for observed in &usage[previous..] {
+        let mut totals = meta["native_bound_usage"].clone();
+        if !totals.is_object() {
+            totals = json!({"observed_responses":0,"usage_reported":0,"input_tokens":0,
+                "cached_input_tokens":0,"output_tokens":0,"reasoning_tokens":0});
+        }
+        let add = |totals: &mut Value, name: &str, amount: u64| -> io::Result<()> {
+            totals[name] = json!(
+                totals[name]
+                    .as_u64()
+                    .unwrap_or(0)
+                    .checked_add(amount)
+                    .ok_or_else(|| invalid("bound response usage overflow"))?
+            );
+            Ok(())
+        };
+        add(&mut totals, "observed_responses", 1)?;
+        if let (Some(input), Some(output)) = (
+            observed["input_tokens"].as_u64(),
+            observed["output_tokens"].as_u64(),
+        ) {
+            let cached = observed["input_tokens_details"]["cached_tokens"]
+                .as_u64()
+                .unwrap_or(0)
+                .min(input);
+            let reasoning = observed["output_tokens_details"]["reasoning_tokens"]
+                .as_u64()
+                .unwrap_or(0)
+                .min(output);
+            add(&mut totals, "usage_reported", 1)?;
+            add(&mut totals, "input_tokens", input)?;
+            add(&mut totals, "cached_input_tokens", cached)?;
+            add(&mut totals, "output_tokens", output)?;
+            add(&mut totals, "reasoning_tokens", reasoning)?;
+            meta["last_context_tokens"] = json!(input);
+        }
+        if meta["native_bound_mode"] == "live" {
+            meta["model_calls"] = totals["observed_responses"].clone();
+        }
+        meta["native_bound_usage"] = totals;
+    }
+    Ok(())
+}
+
 fn terminal_step(d: &Dir, outcome: &Value) -> io::Result<(Value, Vec<Value>)> {
     let (mut meta, items, messages) = read_agent_state(d)?;
     if meta["native_active_turn"] != true {
@@ -690,7 +752,8 @@ fn terminal_step(d: &Dir, outcome: &Value) -> io::Result<(Value, Vec<Value>)> {
     meta["status"] = json!(status);
     meta["native_active_turn"] = json!(false);
     meta["native_pending_call"] = Value::Null;
-    if outcome["fixture_usage"].is_array() {
+    if let Some(usage) = outcome["fixture_usage"].as_array() {
+        observe_bound_usage(&mut meta, usage)?;
         meta["fixture_usage"] = outcome["fixture_usage"].clone();
     }
     if outcome["rounds"].is_u64() {
@@ -1785,7 +1848,23 @@ impl Lab {
             state["reasoning_effort"] = binding["route"]["reasoning_effort"].clone();
             state["native_bound_mode"] = binding["mode"].clone();
             state["native_bound"] = json!(true);
+            state["provider"] = json!("openai-responses");
+            state["models_scope"] = json!("native-bound");
             state["image_max_bytes"] = json!(0);
+        }
+    }
+    fn decorate_bound_usage(&self, state: &mut Value, meta: &Value) {
+        if self.bound.is_some() {
+            state["native_bound_usage"] = meta["native_bound_usage"].clone();
+            state["native_bound_usage_scope"] = json!("observed-completed-responses-only");
+            state["context_tokens"] = json!(meta["last_context_tokens"].as_u64().unwrap_or(0));
+            if self.bound.as_ref().is_some_and(|b| b["mode"] == "live") {
+                state["model_calls"] = json!(
+                    meta["native_bound_usage"]["observed_responses"]
+                        .as_u64()
+                        .unwrap_or(0)
+                );
+            }
         }
     }
     pub fn quota_account(&self, id: &str) -> io::Result<Option<String>> {
@@ -1882,11 +1961,11 @@ impl Lab {
             let initial = json_bytes(&json!({"items":[]}))?;
             atomic(&d, "transcript.json", &initial)?;
             atomic(&state, "transcript.last_good.json", &initial)?;
-            write_json(
-                &state,
-                "meta.json",
-                &json!({"turn":0,"model_calls":0,"bash_calls":0,"transcript_sha":sha(&initial),"transcript_edit_pending":false}),
-            )?;
+            let mut meta = json!({"turn":0,"model_calls":0,"bash_calls":0,"transcript_sha":sha(&initial),"transcript_edit_pending":false});
+            if self.bound.is_some() {
+                meta["session_id"] = json!(bound_affinity()?);
+            }
+            write_json(&state, "meta.json", &meta)?;
             atomic(&log, JOURNAL, b"")?;
             dir_sync(&d)?;
             self.sessions.rename(&temp, &self.sessions, &id)?;
@@ -2276,7 +2355,7 @@ impl Lab {
         }
         let state = d.open_dir_nofollow(".state")?;
         let raw = read(&d, "transcript.json")?;
-        let meta = fetch(&state, "meta.json")?;
+        let mut meta = fetch(&state, "meta.json")?;
         if ws_sender.is_none() && !ingress(&meta)?.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::WouldBlock,
@@ -2290,9 +2369,22 @@ impl Lab {
         let items = transcript["items"]
             .as_array()
             .ok_or_else(|| invalid("invalid transcript"))?;
-        let base = agent_revision(&d)?;
-        let seed =
+        let mut seed =
             json!({"text":message.trim(),"items":items,"ws_off":meta["native_ws_off"]==true});
+        if self.bound.is_some() {
+            // Upgrade pre-affinity bound histories under the session lock.
+            // Commit identity before starting any provider call.
+            if meta.get("session_id").is_none() {
+                meta["session_id"] = json!(bound_affinity()?);
+                write_json(&state, "meta.json", &meta)?;
+            }
+            let id = meta["session_id"]
+                .as_str()
+                .ok_or_else(|| invalid("invalid bound session affinity"))?;
+            crate::transport::uuid_header(id).map_err(io::Error::other)?;
+            seed["bound_affinity"] = json!(id);
+        }
+        let base = agent_revision(&d)?;
         let (mut first, _) = crate::agent_fixture::repair(
             crate::provider::Protocol::Responses,
             items.clone(),
@@ -2414,6 +2506,16 @@ impl Lab {
                     .checked_add(1)
                     .ok_or_else(|| invalid("event sequence overflow"))?
             );
+            if let Some(binding) = &self.bound {
+                pending["meta"]["native_bound_mode"] = binding["mode"].clone();
+                if binding["mode"] == "live" {
+                    pending["meta"]["model_calls"] = json!(
+                        pending["meta"]["native_bound_usage"]["observed_responses"]
+                            .as_u64()
+                            .unwrap_or(0)
+                    );
+                }
+            }
             pending["meta"]["fixture_usage"] = json!([]);
             pending["meta"]["fixture_rounds"] = json!(0);
             pending["meta"]["fixture_tool_calls"] = json!(0);
@@ -2432,6 +2534,7 @@ impl Lab {
             if meta["native_active_turn"] != true {
                 return Err(invalid("missing active checkpoint"));
             }
+            observe_bound_usage(&mut meta, cp.usage)?;
             meta["fixture_usage"] = json!(cp.usage);
             meta["fixture_rounds"] = json!(cp.rounds);
             meta["fixture_tool_calls"] = json!(cp.tools);
@@ -2699,6 +2802,7 @@ impl Lab {
         state["model"] = json!("offline-fixture");
         state["service"] = json!("Native offline agent lab");
         self.decorate_bound(&mut state);
+        self.decorate_bound_usage(&mut state, &pending["meta"]);
         state["busy"] = json!(false);
         state["stopping"] = json!(false);
         if self.ws_enabled {
@@ -2893,6 +2997,11 @@ impl Lab {
             }
             self.decorate_selection(id, &mut state)?;
             self.decorate_bound(&mut state);
+            if self.bound.is_some() {
+                let d = self.sessions.open_dir_nofollow(id)?;
+                let meta = fetch(&d.open_dir_nofollow(".state")?, "meta.json")?;
+                self.decorate_bound_usage(&mut state, &meta);
+            }
             page["state"] = state;
             page["seq"] = json!(self.seq(id)?);
             page["native_preview"] = json!(
