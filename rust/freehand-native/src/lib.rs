@@ -36,6 +36,7 @@ mod files;
 pub mod gitgraph;
 pub mod lab;
 mod lab_http;
+pub mod legacy_store;
 mod pictures;
 pub mod process_fixture;
 mod projects;

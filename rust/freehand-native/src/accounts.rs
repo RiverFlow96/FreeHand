@@ -199,7 +199,8 @@ fn private_options() -> OpenOptions {
     #[cfg(unix)]
     {
         use cap_std::fs::OpenOptionsExt;
-        opts.mode(0o600);
+        opts.mode(0o600)
+            .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
     }
     opts
 }
@@ -217,7 +218,17 @@ fn safe_root(path: &Path) -> Result<Dir> {
             return Err(config("auth fixture directory must be owner-only"));
         }
     }
-    Dir::open_ambient_dir(path, ambient_authority()).map_err(storage)
+    let dir = Dir::open_ambient_dir(path, ambient_authority()).map_err(storage)?;
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt as CapMetadataExt;
+        use std::os::unix::fs::MetadataExt as StdMetadataExt;
+        let opened = dir.dir_metadata().map_err(storage)?;
+        if opened.dev() != m.dev() || opened.ino() != m.ino() {
+            return Err(config("auth fixture directory changed during open"));
+        }
+    }
+    Ok(dir)
 }
 fn read(d: &Dir, name: &str) -> Result<Zeroizing<Vec<u8>>> {
     if !d.symlink_metadata(name).map_err(storage)?.is_file() {
@@ -236,6 +247,7 @@ fn read(d: &Dir, name: &str) -> Result<Zeroizing<Vec<u8>>> {
         if m.permissions().mode() & 0o077 != 0
             || m.uid() != rustix::process::getuid().as_raw()
             || m.nlink() != 1
+            || m.dev() != d.dir_metadata().map_err(storage)?.dev()
         {
             return Err(config(
                 "auth fixture file must be owner-only and not hard-linked",
@@ -411,6 +423,14 @@ impl AuthLab {
             "available_keys":v["api_keys"].as_object().map(|m|m.keys().collect::<Vec<_>>()).unwrap_or_default()}),
         )
     }
+    /// Only the marked synthetic auth lab may dispatch from saved config.
+    pub fn prepare_saved(
+        &self,
+        selection: &Value,
+        origin: &str,
+    ) -> Result<crate::session_route::PreparedSession> {
+        crate::legacy_store::prepare_from_dir(&self.dir, selection, &self.metadata()?, origin)
+    }
     pub fn api_key(&self, name: &str, protocol: Protocol) -> Result<Credential> {
         if !safe_env(name) {
             return Err(config("invalid API key variable name"));
@@ -445,8 +465,12 @@ impl AuthLab {
         }
         #[cfg(unix)]
         {
+            use cap_std::fs::MetadataExt as CapMetadataExt;
             use std::os::unix::fs::MetadataExt;
-            if metadata.uid() != rustix::process::getuid().as_raw() || metadata.nlink() != 1 {
+            if metadata.uid() != rustix::process::getuid().as_raw()
+                || metadata.nlink() != 1
+                || metadata.dev() != self.dir.dir_metadata().map_err(storage)?.dev()
+            {
                 return Err(config("auth lock must not be hard-linked"));
             }
         }
