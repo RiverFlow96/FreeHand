@@ -419,6 +419,151 @@ class BoundAgentContract(unittest.TestCase):
         self.assertEqual(self.idle(sid)["native_preview"], "")
         self.assertEqual(len(self.peer.requests), 1)
 
+    def interactive_args(self):
+        spec_path = self.root / "terminal-spec.json"
+        spec_path.write_text(json.dumps(self.spec))
+        return [BIN, "terminal-bound-fixture", str(self.state), str(self.auth), str(spec_path)]
+
+    def test_interactive_commands_do_not_contact_provider(self):
+        r = subprocess.run(self.interactive_args(), input="/help\n/status\n/sessions\n/resume ../auth\n/new\n/other\n/quit\n",
+                           capture_output=True, text=True, env=self.env, cwd=self.home, timeout=10)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Invalid conversation ID", r.stdout)
+        self.assertIn("No conversation selected", r.stdout)
+        self.assertIn("0 listed conversations", r.stdout)
+        self.assertFalse(self.peer.requests or self.refresh.requests)
+        r = subprocess.run(self.interactive_args(), input="x" * 100001 + "\n",
+                           capture_output=True, text=True, env=self.env, cwd=self.home, timeout=10)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse(self.peer.requests or self.refresh.requests)
+
+    def test_interactive_multi_turn_new_and_resume(self):
+        self.handler = lambda h: tls.send(h, sse(ready([msg("answer " + str(len(self.peer.requests)))])))
+        r = subprocess.run(self.interactive_args(), input="first prompt\nsecond prompt\n/status\n/sessions\n/new\nthird prompt\n/quit\n",
+                           capture_output=True, text=True, env=self.env, cwd=self.home, timeout=15)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        import re
+        ids = re.findall(r"\[Session ([^;\] ]+)\]", r.stdout)
+        self.assertEqual(len(ids), 3, r.stdout)
+        self.assertEqual(ids[0], ids[1])
+        self.assertNotEqual(ids[1], ids[2])
+        self.assertEqual(len(self.peer.requests), 3)
+        self.assertIn("first prompt", str(self.peer.requests[1][2]["input"]))
+        self.assertNotIn("first prompt", str(self.peer.requests[2][2]["input"]))
+        self.assertEqual(self.peer.requests[0][2]["prompt_cache_key"], self.peer.requests[1][2]["prompt_cache_key"])
+        self.assertNotEqual(self.peer.requests[0][2]["prompt_cache_key"], self.peer.requests[2][2]["prompt_cache_key"])
+        self.assertEqual(r.stdout.count("answer 1"), 1)
+        self.assertIn("1 listed conversations", r.stdout)
+        resumed = subprocess.run(self.interactive_args(), input=f"/resume {ids[0]}\nfourth prompt\n/quit\n",
+                                 capture_output=True, text=True, env=self.env, cwd=self.home, timeout=10)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        self.assertIn(f"Resumed {ids[0]}", resumed.stdout)
+        self.assertEqual(len(self.peer.requests), 4)
+        self.assertIn("second prompt", str(self.peer.requests[3][2]["input"]))
+        self.assertNotIn("third prompt", str(self.peer.requests[3][2]["input"]))
+
+    @unittest.skipUnless(os.name == "posix", "SIGINT terminal contract")
+    def test_interactive_idle_interrupt_does_not_submit_prompt(self):
+        p = subprocess.Popen(self.interactive_args(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, env=self.env, cwd=self.home)
+        try:
+            out = bytearray()
+            deadline = time.monotonic() + 5
+            while b"You> " not in out:
+                self.assertGreater(deadline - time.monotonic(), 0)
+                self.assertTrue(select.select([p.stdout], [], [], max(0, deadline - time.monotonic()))[0])
+                chunk = os.read(p.stdout.fileno(), 4096)
+                self.assertTrue(chunk)
+                out.extend(chunk)
+            # Keep stdin open: exit must not depend on EOF or read completion.
+            time.sleep(.05)
+            p.send_signal(signal.SIGINT)
+            p.wait(timeout=5)
+            self.assertEqual(p.returncode, 0, p.stderr.read())
+            self.assertIn(b"Exited", p.stdout.read())
+            self.assertFalse(self.peer.requests or self.refresh.requests)
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait(timeout=5)
+            p.stdin.close()
+            p.stdout.close()
+            p.stderr.close()
+
+    def test_interactive_streamed_reply_printed_once(self):
+        self.handler = lambda h: self.gated(h, [self.delta("streamed")],
+                                             [self.delta(" answer")], "streamed answer")
+        # Real pipe: the first chunk must arrive before the TLS peer releases the final answer.
+        p = subprocess.Popen(self.interactive_args(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, env=self.env, cwd=self.home)
+        try:
+            p.stdin.write(b"prompt\n")
+            p.stdin.flush()
+            output = bytearray()
+            deadline = time.monotonic() + 4
+            while b"Assistant: streamed" not in output:
+                self.assertGreater(deadline - time.monotonic(), 0, bytes(output))
+                self.assertTrue(select.select([p.stdout], [], [], max(0, deadline - time.monotonic()))[0])
+                chunk = os.read(p.stdout.fileno(), 4096)
+                self.assertTrue(chunk)
+                output.extend(chunk)
+            self.assertNotIn(b"Turn replied", output)
+            self.release.set()
+            p.stdin.write(b"/quit\n")
+            p.stdin.flush()
+            out, err = p.communicate(timeout=10)
+            self.assertEqual(p.returncode, 0, err)
+            self.assertEqual((bytes(output) + out).count(b"streamed"), 1)
+            self.assertIn(b"Assistant: streamed answer", bytes(output) + out)
+            self.assertEqual(len(self.peer.requests), 1)
+        finally:
+            self.release.set()
+            if p.poll() is None:
+                p.kill()
+                p.communicate(timeout=5)
+
+    @unittest.skipUnless(os.name == "posix", "SIGINT terminal contract")
+    def test_interactive_stream_escape_cancel_and_continue(self):
+        self.handler = lambda h: self.gated(h, [self.delta("partial\x1b]0;title\x07")],
+                                             [self.delta(" answer")], "partial answer")
+        with subprocess.Popen(self.interactive_args(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, env=self.env, cwd=self.home) as p:
+            def until(needle, timeout=8):
+                deadline = time.monotonic() + timeout
+                out = bytearray()
+                while needle not in out:
+                    self.assertGreater(deadline - time.monotonic(), 0, bytes(out))
+                    self.assertTrue(select.select([p.stdout], [], [], max(0, deadline - time.monotonic()))[0], bytes(out))
+                    chunk = os.read(p.stdout.fileno(), 4096)
+                    self.assertTrue(chunk, bytes(out))
+                    out.extend(chunk)
+                return bytes(out)
+            try:
+                until(b"You> ")
+                p.stdin.write(b"cancel this\n")
+                p.stdin.flush()
+                preview = until(b"\\u{7}")
+                self.assertIn(b"partial\\u{1b}]0;title", preview)
+                self.assertNotIn(b"\x1b", preview)
+                p.send_signal(signal.SIGINT)
+                canceled = until(b"You> ")
+                self.assertIn(b"Uncommitted preview discarded", canceled)
+                self.assertIn(b"Turn interrupted", canceled)
+                self.release.set()
+                self.handler = lambda h: tls.send(h, sse(ready([msg("continuation after cancel")])))
+                p.stdin.write(b"continue now\n/quit\n")
+                p.stdin.flush()
+                out, err = p.communicate(timeout=10)
+                self.assertEqual(p.returncode, 0, err)
+                self.assertIn(b"continuation after cancel", out)
+                self.assertEqual(len(self.peer.requests), 2)
+                self.assertNotIn(b"ticket=", preview + canceled + out + err)
+            finally:
+                self.release.set()
+                if p.poll() is None:
+                    p.kill()
+                    p.wait(timeout=5)
+
     def test_override_and_unauthorized_tool_are_rejected(self):
         self.start()
         for body in ({"model": "other"}, {"chatgpt_account": "alice"},

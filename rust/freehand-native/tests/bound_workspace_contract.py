@@ -258,6 +258,22 @@ class BoundWorkspaceContract(unittest.TestCase):
         self.assertEqual(events[-1]["status"], "replied")
         self.assertEqual((self.workspace / "terminal.txt").read_text(), "from terminal")
 
+    def test_actual_interactive_workspace_roundtrip(self):
+        self.script([[call(1, {"operation":"create", "path":"interactive.txt", "text":"private tool argument"})],
+                     [msg("saved")], [msg("second reply")]])
+        spec_file = self.root / "terminal-spec.json"
+        spec_file.write_text(json.dumps(self.spec))
+        r = subprocess.run([BIN, "terminal-bound-workspace-fixture", str(self.state), str(self.auth),
+                            str(self.workspace), str(spec_file)], input="create file\nfollow up\n/quit\n",
+                           capture_output=True, text=True, env=self.env, cwd=self.home, timeout=15)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[Tool workspace_files started]", r.stdout)
+        self.assertIn("[Tool workspace_files finished]", r.stdout)
+        self.assertNotIn("private tool argument", r.stdout)
+        self.assertIn("second reply", r.stdout)
+        self.assertEqual((self.workspace / "interactive.txt").read_text(), "private tool argument")
+        self.assertEqual(len(self.peer.requests), 3)
+
     @unittest.skipUnless(os.environ.get("FREEHAND_TAURI_BIN"), "desktop executable not supplied")
     def test_actual_desktop_workspace_roundtrip(self):
         self.script([[call(1, {"operation":"create", "path":"desktop.txt", "text":"from desktop"})],
