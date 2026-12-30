@@ -491,3 +491,39 @@ failed creating the isolated network namespace's NETLINK_ROUTE socket
 (Operation not permitted). No fallback to unsandboxed execution was added,
 and no claims about real shell execution or the user's physical Linux are
 made. Actual provider/account and plan quota were not exercised.
+
+### Opt-in Codex plan quota (native connected preview)
+
+For an existing **personal** ChatGPT connection and a separately signed-in Codex CLI,
+append `--operator-approved-quota ABS_CODEX ABS_CODEX_HOME` after the live/workspace
+approval flag(s) of `web-connected-text` or `web-connected-workspace`. Use the actual
+executable and a separate, owner-only existing Codex home; no auto-discovery or
+account copying occurs. For example, using explicit paths selected by the operator:
+
+```sh
+freehand-native web-connected-text /path/to/state /path/to/freehand \
+  https://api.openai.com - --operator-approved-live \
+  --operator-approved-quota /path/to/codex /path/to/codex-home
+```
+
+Substitute `quota-connected` for `web-connected-text` to print one JSON status row
+without creating a chat turn. Workbench displays the original circular 5h and
+weekly indicators using the same local endpoint. No inference RPC is sent.
+The Codex executable must be a trusted executable outside the approved workspace,
+auth and state directories. Its private home must be separate from those directories.
+An expired or inaccessible Codex sign-in must be repaired by the operator using
+the official CLI, not through the quota read.
+
+The driver uses the documented account protocol
+([Codex account schema](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/v2/account.rs)):
+initialize, account/read without a requested refresh, rateLimits/read, then
+account/read again. Only the matching personal plan and 300/10080-minute windows
+are shown; shared/enterprise workspaces, non-ChatGPT credentials, missing identities,
+ambiguous registrations with the same email, changed paths or mismatches show unknown.
+Email/plan matching is not proof of equal OAuth registration IDs (not exposed by
+this RPC); the UI identifies the source as Codex CLI and limits as account-wide.
+Cached snapshots expire after 60 seconds, and no previous success is substituted
+after a failed verification. Codex controls its own local account state; FreeHand
+never reads its tokens or sends them to a provider. This path is tested with a
+synthetic local executable, not real account quota. Interactive native login is
+a separate pending migration feature.
