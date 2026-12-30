@@ -100,6 +100,12 @@ class AccountContract(unittest.TestCase):
         self.assertEqual(actual["route"]["account"],"bob")
         self.assertEqual(p.requests[0][1]["authorization"],"Bearer fixture-access-b")
         self.assertEqual(self.read()["active"],"alice")
+        self.assertEqual(p.requests[0][2]["reasoning"]["effort"],"high")
+        for field,value in (("reasoning",{"effort":"low"}),("service_tier","priority"),
+                            ("max_output_tokens",1000)):
+            spec["body"][field]=value
+            self.call(spec,ok=False)
+            del spec["body"][field]
         spec["selection"]["model"]="a-different-model"
         self.call(spec,ok=False)
         self.assertEqual(len(p.requests),1)

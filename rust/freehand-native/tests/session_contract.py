@@ -77,6 +77,8 @@ class SnapshotContract(unittest.TestCase):
         (cls.a/"images/0003.png").write_bytes(PNG+b"later")
         if os.name!="nt":
             (cls.a/"images/0004.png").symlink_to(outside/"session.json")
+            marker=outside/"synthetic-marker.txt"; marker.write_bytes(b"SYNTHETIC OUTSIDE MARKER")
+            os.link(marker,cls.a/"images/0005.png")
         outputs=cls.a/"log/outputs"; outputs.mkdir()
         output=outputs/"command.txt";output.write_text("$ echo hi\nhi\n")
         journal(cls.a,[
@@ -218,6 +220,9 @@ class SnapshotContract(unittest.TestCase):
         self.get("/api/sessions/a/images/0002.png?ticket="+ticket,expected=404,token=False)
         if os.name!="nt":
             self.get("/api/sessions/a/images/0004.png?ticket="+ticket,expected=400,token=False)
+            status,raw,_=self.request("/api/sessions/a/images/0005.png?ticket="+ticket,token=False)
+            self.assertEqual(status,400)
+            self.assertNotIn(b"SYNTHETIC OUTSIDE MARKER",raw)
         self.get("/api/sessions/a/message",expected=501,method="POST")
         self.get("/api/sessions/symlink",expected=404)
         self.get("/api/sessions/%2e%2e",expected=404)
