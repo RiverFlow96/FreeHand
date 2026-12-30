@@ -674,3 +674,46 @@ quota is used. Protocol references:
 https://agentclientprotocol.com/protocol/v1/initialization,
 https://agentclientprotocol.com/protocol/v1/prompt-turn,
 https://agentclientprotocol.com/protocol/v1/session-setup.
+
+## Explicit saved API-key connections (checkpoint 41)
+
+The native actor now supports selected saved API-key routes for official
+OpenAI Responses, explicitly origin-approved OpenAI-compatible Chat Completions
+and Anthropic Messages. These modes are distinct from ChatGPT plan connections
+and **may incur provider charges**. They do not make any provider request at
+launch, but submitting a prompt may do so. The existing `*-connected-*` plan
+commands continue to refuse API-key mode, and API-key commands refuse a plan
+connection. No credential is read from ambient environment variables.
+
+Choose a private existing auth/config home, separate private state directory,
+exact approved HTTPS origin, and connection name (or `-` for the currently
+selected, pinned profile):
+
+    freehand-native web-api-key-text ABS_STATE ABS_AUTH APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-api-key
+    freehand-native terminal-api-key-text ABS_STATE ABS_AUTH APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-api-key
+    freehand-native ask-api-key-text ABS_STATE ABS_AUTH APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-api-key [SESSION]
+
+Workspace equivalents: `web-api-key-workspace`, `terminal-api-key-workspace`,
+`ask-api-key-workspace`, and `acp-api-key-workspace`. Insert ABS_ROOT between
+ABS_AUTH and APPROVED_ORIGIN and append `--operator-approved-workspace` after
+the API-key approval (optional SESSION only for ask). As before, only the
+bounded file operations within that root are available; no arbitrary shell.
+
+The selected credential name, protocol, provider endpoint, model, options,
+and directory binding are pinned to the session store. Requests use the
+provider-specific builders and verified-origin TLS. Header-only credentials
+are withheld from submitted prompt, stored tool/assistant output and
+incremental preview including split literal echoes. No retry to a different
+provider/account. Durable checkpoint/repair uses each provider's tool-call and
+result shape, never repeats uncertain work, and retains each protocol across
+restart. Chat and Anthropic usage is normalized using their original wire
+semantics; missing input/output usage is not counted as reported. Observed
+cached input and cache-write tokens are subsets of input, not additional
+totals. Quota rings remain ChatGPT-only; no inferred API cost or quota.
+
+Test-only bound commands use marked fake auth, local TLS and the existing
+fixture transport; no paid API or live quota was used in validation. Original
+store preflight was exercised with a fake key and a reserved invalid domain,
+without submitting a prompt. Advanced gateway controls, other provider
+families, switching a live session's provider, MCP, arbitrary Bash, full ACP
+replay and installed-app GUI validation remain pending.
