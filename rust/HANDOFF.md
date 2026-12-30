@@ -223,3 +223,43 @@ no graphical display and denies creation of Unix-domain sockets. This checkpoint
 validates the desktop preview build and headless behavior, not replacement of the
 production Electron application. Real provider/credential and production-mode
 integration remain the next milestone.
+
+Checkpoint 32B: native read-only preflight for an explicitly selected original FreeHand
+home. Both freehand-native inspect-config and Tauri --inspect-config call the same
+LegacyStore/PreparedSession implementation. The operator supplies an absolute directory,
+approved HTTPS origin and optionally a connection ID. The directory must be owner-only,
+with no symlink component; auth.json files must be private and config.json may retain the
+original Python writer's ordinary read permissions inside that private directory (never
+group/other writable). Files are limited to 1 MB, checked for owner, same device, single
+link and regular type before and after nonblocking no-follow open. No ambient HOME,
+environment keys, migration writes, auth refresh, credential dispatch, browser or provider
+connection are implicit. Only route metadata is returned; raw input bytes and parsed string
+values are wiped on drop, without claiming memory locking or encrypted storage. Existing
+FreeHand auth.json is deliberately compatible private JSON, not an encrypted keyring.
+Missing auth is treated as no sign-in; revoked or missing selected accounts fail closed.
+Windows preflight fails closed until native ACL/handle checks are implemented.
+
+The marked synthetic auth lab now reads the same original config.json through the retained
+directory descriptor, prepares and pins the selected profile, and uses its established
+loopback TLS/refresh transaction. Inline routing overrides cannot be mixed with
+saved_config. The existing fixture account directory identity is checked after open, and
+credential/lock reads reject device changes and use nonblocking opens. The original
+Python writer exposed an otherwise incompatible 0644 config mode during differential
+testing; the revised checks permit it behind the 0700 root without weakening auth.json.
+The new tests use synthetic data written by the original Python Store and session writer,
+exercise both native executables, malformed JSON, links/FIFO, file modes, bounds, explicit
+origin, two profiles, revoked account, ambient key refusal and byte-for-byte preservation.
+Actual TLS refresh updates only the pinned mock account and preserves the original config.
+
+Still not production inference: the inspect commands do not launch a GUI or authenticate,
+and the saved-config dispatch is fixture-only. Production OAuth, token management, real
+provider dispatch and permission-aware tools, CLI/TUI, packaging and real graphical
+Wayland smoke tests must be completed before replacing Electron. Do not use actual account
+files or inference in the laboratory.
+
+32B verification: all 231 native contract cases passed across the full standalone run
+(230 passed, one desktop-only check skipped) and the separate actual Tauri preflight run
+(all eight passed, including the skipped case). 22 native Rust units, 14 Tauri tests,
+both actual headless executable checks, locked builds and strict Clippy (native and
+desktop) passed. No graphical display was used; no inference or real accounts. No lockfile
+changes. The base of this stage is ddd82305373ca87a86b7e99c4c8b39d82ca4d502.
