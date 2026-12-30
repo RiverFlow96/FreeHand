@@ -4,9 +4,12 @@ import json
 import os
 from pathlib import Path
 import select
+import signal
 import subprocess
 import tempfile
+import threading
 import time
+import uuid
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
@@ -52,7 +55,10 @@ class BoundAgentContract(unittest.TestCase):
                                "provider": "openai-responses", "auth": "chatgpt", "api_base": auth.OFFICIAL, "chatgpt_account": "bob", "model": "offline-fixture"}}}}
         self.write_config(self.config)
         self.output = [msg("synthetic bound answer")]
-        self.peer = self.server(lambda h: tls.send(h, sse(ready(self.output))))
+        self.handler = lambda h: tls.send(h, sse(ready(self.output)))
+        self.release = threading.Event()
+        self.addCleanup(self.release.set)
+        self.peer = self.server(lambda h: self.handler(h))
         self.refresh = self.server(lambda h: tls.send(h, json.dumps(auth.rotated()).encode(),
                                                      ctype="application/json"))
         self.spec = {"approved_origin": auth.ORIGIN, "provider_base": self.peer.origin + "/v1",
@@ -127,12 +133,19 @@ class BoundAgentContract(unittest.TestCase):
         page = self.idle(sid)
         self.assertIn("synthetic bound answer", str(page["history"]))
         self.assertEqual(page["state"]["chatgpt_account"], "bob")
+        self.assertEqual(page["state"]["native_bound_usage"], {
+            "observed_responses": 1, "usage_reported": 1, "input_tokens": 123,
+            "cached_input_tokens": 100, "output_tokens": 13, "reasoning_tokens": 5})
+        self.assertEqual(page["state"]["model_calls"], 0)  # synthetic
         self.assertEqual(self.refresh.requests[0][2]["refresh_token"], "fixture-refresh-b")
         self.assertEqual(self.peer.requests[0][1]["authorization"], "Bearer fixture-new-access-b")
         wire = self.peer.requests[0][2]
         self.assertEqual(wire["model"], "offline-fixture")
         self.assertFalse(wire.get("tools"))
         self.assertFalse(wire.get("parallel_tool_calls"))
+        affinity = wire["prompt_cache_key"]
+        self.assertEqual(uuid.UUID(hex=affinity).version, 4)
+        self.assertEqual(self.peer.requests[0][1]["session_id"], str(uuid.UUID(hex=affinity)))
         self.assertEqual(wire["reasoning"]["effort"], overview["reasoning_effort"])
         current = json.loads((self.auth / "auth.json").read_text())
         self.assertEqual(current["accounts"]["alice"], self.before["accounts"]["alice"])
@@ -147,12 +160,264 @@ class BoundAgentContract(unittest.TestCase):
         self.assertEqual([r[1]["authorization"] for r in self.peer.requests],
                          ["Bearer fixture-new-access-b"] * 2)
         self.assertEqual(len(self.refresh.requests), 1)
+        self.assertEqual(self.peer.requests[-1][2]["prompt_cache_key"], affinity)
         self.assertIn("first turn", str(self.peer.requests[-1][2]["input"]))
         self.stop()
         self.write_config(self.config)
         self.start()
-        self.assertIn("followup on same account", str(self.idle(sid)["history"]))
+        reopened = self.idle(sid)
+        self.assertIn("followup on same account", str(reopened["history"]))
+        self.assertEqual(reopened["state"]["native_bound_usage"]["observed_responses"], 2)
+        self.assertEqual(reopened["state"]["native_bound_usage"]["input_tokens"], 246)
         self.assertEqual(len(self.peer.requests), 2)
+        self.request(f"/api/sessions/{sid}/message", {"text": "after restart"})
+        self.idle(sid)
+        self.assertEqual(self.peer.requests[-1][2]["prompt_cache_key"], affinity)
+        second_sid = self.request("/api/sessions", {})["id"]
+        self.request(f"/api/sessions/{second_sid}/message", {"text": "separate conversation"})
+        self.idle(second_sid)
+        self.assertNotEqual(self.peer.requests[-1][2]["prompt_cache_key"], affinity)
+
+    def stream(self, sid, after=0):
+        ticket = self.request(f"/api/sessions/{sid}")["asset_ticket"]
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", f"/api/sessions/{sid}/events?after={after}&ticket={ticket}")
+        r = conn.getresponse()
+        self.assertEqual(r.status, 200)
+        def event():
+            cursor = r.readline().decode().strip()
+            line = r.readline()
+            self.assertTrue(line.startswith(b"data: "), line)
+            self.assertEqual(r.readline(), b"\n")
+            ev = json.loads(line[6:])
+            self.assertEqual(int(cursor[4:]), ev["seq"])
+            return ev
+        return conn, event
+
+    @staticmethod
+    def delta(text):
+        return {"type": "response.output_text.delta", "delta": text}
+
+    def gated(self, h, first, suffix, final):
+        a = b"".join(sse(x) for x in first)
+        b = b"".join(sse(x) for x in suffix + [ready([msg(final)])])
+        h.send_response(200)
+        h.send_header("Content-Type", "text/event-stream")
+        h.send_header("Content-Length", str(len(a) + len(b)))
+        h.end_headers()
+        h.wfile.write(a)
+        h.wfile.flush()
+        self.release.wait(5)
+        h.wfile.write(b)
+        h.wfile.flush()
+
+    def wait_preview(self, sid, expected):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            page = self.request(f"/api/sessions/{sid}")
+            if page["native_preview"] == expected:
+                return page
+            time.sleep(.02)
+        self.fail(f"did not observe preview {expected!r}")
+
+    def test_bound_stream_is_transient_and_committed_once(self):
+        self.handler = lambda h: self.gated(h, [
+            self.delta("Hola 🦀"),
+            {"type": "response.reasoning_summary_text.delta", "delta": "private reasoning"},
+        ], [self.delta(" mundo")], "Hola 🦀 mundo")
+        self.start()
+        sid = self.request("/api/sessions", {})["id"]
+        c, event = self.stream(sid)
+        try:
+            self.assertEqual(event()["type"], "hello")
+            self.request(f"/api/sessions/{sid}/message", {"text": "stream"})
+            self.assertEqual(event()["type"], "user")
+            live = event()
+            self.assertEqual((live["type"], live["delta"], live["seq"]), ("native_preview", "Hola 🦀", 1))
+            page = self.wait_preview(sid, "Hola 🦀")
+            self.assertTrue(page["state"]["busy"])
+            self.assertEqual([e["type"] for e in page["history"]], ["user"])
+            self.assertNotIn("Hola", (self.state / "sessions" / sid / "transcript.json").read_text())
+            c2, e2 = self.stream(sid)
+            try:
+                self.assertTrue(e2()["resumed"])
+                self.assertEqual(e2()["type"], "user")
+                self.assertEqual(e2()["text"], "Hola 🦀")
+                self.release.set()
+                events = []
+                while not events or events[-1]["type"] != "idle":
+                    events.append(e2())
+                self.assertEqual([e["type"] for e in events], [
+                    "native_preview", "native_preview", "assistant", "turn_end", "idle"])
+                self.assertEqual(events[0]["delta"], " mundo")
+                self.assertTrue(events[1]["clear"])
+                self.assertEqual(events[2]["text"], "Hola 🦀 mundo")
+                self.assertNotIn("private reasoning", str(events))
+            finally:
+                c2.close()
+        finally:
+            self.release.set()
+            c.close()
+        done = self.idle(sid)
+        self.assertEqual(done["native_preview"], "")
+        self.assertEqual([e["text"] for e in done["history"] if e["type"] == "assistant"], ["Hola 🦀 mundo"])
+        self.assertEqual(len(self.peer.requests), 1)
+
+    def test_bound_cancel_and_crash_discard_preview_without_replay(self):
+        self.handler = lambda h: self.gated(h, [self.delta("unfinished")],
+                                             [self.delta(" answer")], "unfinished answer")
+        self.start()
+        sid = self.request("/api/sessions", {})["id"]
+        self.request(f"/api/sessions/{sid}/message", {"text": "cancel"})
+        self.wait_preview(sid, "unfinished")
+        self.request(f"/api/sessions/{sid}/interrupt", {})
+        done = self.idle(sid)
+        self.assertEqual(done["native_preview"], "")
+        self.assertEqual(done["history"][-1]["status"], "interrupted")
+        self.assertFalse(any(e["type"] == "assistant" for e in done["history"]))
+        self.release.set()
+        time.sleep(.1)
+        self.release.clear()
+        self.request(f"/api/sessions/{sid}/message", {"text": "crash"})
+        self.wait_preview(sid, "unfinished")
+        self.proc.kill()
+        self.proc.communicate(timeout=5)
+        self.proc = None
+        self.release.set()
+        self.start()
+        done = self.idle(sid)
+        self.assertEqual(done["native_preview"], "")
+        self.assertFalse(any(e["type"] == "assistant" for e in done["history"]))
+        self.assertEqual(len(self.peer.requests), 2)
+        self.assertEqual(self.peer.requests[0][2]["prompt_cache_key"], self.peer.requests[1][2]["prompt_cache_key"])
+
+    def test_split_literal_credential_never_enters_preview_or_history(self):
+        self.handler = lambda h: self.gated(
+            h, [self.delta("safe text fixture-new-")],
+            [self.delta("access-b")], "unrelated terminal text")
+        self.start()
+        sid = self.request("/api/sessions", {})["id"]
+        c, event = self.stream(sid)
+        try:
+            event()
+            self.request(f"/api/sessions/{sid}/message", {"text": "echo test"})
+            event()
+            preview = event()
+            self.assertEqual(preview["delta"], "safe text ")
+            self.wait_preview(sid, "safe text ")
+            self.release.set()
+            events = []
+            while not events or events[-1]["type"] != "idle":
+                events.append(event())
+            self.assertNotIn("fixture-new-", str(events))
+            self.assertNotIn("access-b", str(events))
+            self.assertTrue(any(e.get("clear") for e in events))
+        finally:
+            c.close()
+        done = self.idle(sid)
+        self.assertEqual(done["history"][-1]["status"], "error")
+        self.assertNotIn("fixture-new-", str(done))
+        self.assertNotIn("access-b", str(done))
+        self.assertEqual(len(self.peer.requests), 1)
+        for f in (self.state / "sessions" / sid).rglob("*"):
+            if f.is_file():
+                self.assertNotIn(b"fixture-new-access-b", f.read_bytes())
+
+    def test_cache_opt_out_and_legacy_bound_metadata_upgrade(self):
+        self.write_config(dict(self.config, prompt_cache_key=False))
+        self.start()
+        sid = self.request("/api/sessions", {})["id"]
+        self.stop()
+        # Emulate an otherwise valid checkpoint 33 conversation; before its
+        # first request the new runtime must allocate and persist its UUID.
+        meta = self.state / "sessions" / sid / ".state" / "meta.json"
+        old = json.loads(meta.read_text())
+        old.pop("session_id")
+        meta.write_text(json.dumps(old))
+        self.start()
+        self.request(f"/api/sessions/{sid}/message", {"text": "no cache"})
+        self.idle(sid)
+        self.assertNotIn("prompt_cache_key", self.peer.requests[-1][2])
+        self.assertNotIn("session_id", self.peer.requests[-1][1])
+        self.assertEqual(uuid.UUID(hex=json.loads(meta.read_text())["session_id"]).version, 4)
+
+    def test_native_terminal_stream_and_resume_same_actor(self):
+        self.handler = lambda h: self.gated(h, [self.delta("terminal 🦀")],
+                                             [self.delta(" answer")], "terminal 🦀 answer")
+        spec_path = self.root / "spec.json"
+        spec_path.write_text(json.dumps(self.spec))
+        args = [BIN, "ask-bound-fixture", str(self.state), str(self.auth), str(spec_path)]
+        p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, cwd=self.home, env=self.env)
+        p.stdin.write("terminal question")
+        p.stdin.close()
+        p.stdin = None
+        try:
+            # Reading the first preview before release proves this CLI does not
+            # wait for the full provider response.
+            self.assertTrue(select.select([p.stdout], [], [], 8)[0], "no terminal session")
+            first = json.loads(p.stdout.readline())
+            self.assertEqual(first["type"], "session")
+            sid = first["id"]
+            self.assertTrue(select.select([p.stdout], [], [], 8)[0], "no incremental terminal output")
+            preview = json.loads(p.stdout.readline())
+            self.assertEqual((preview["type"], preview["delta"]), ("preview", "terminal 🦀"))
+            self.release.set()
+            stdout, stderr = p.communicate(timeout=8)
+            self.assertEqual(p.returncode, 0, stderr)
+            events = [json.loads(line) for line in stdout.splitlines()]
+            self.assertEqual([e["text"] for e in events if e["type"] == "assistant"], ["terminal 🦀 answer"])
+            self.assertEqual(events[-1]["status"], "replied")
+            self.assertEqual(events[-1]["observed_usage"]["input_tokens"], 123)
+            self.assertNotIn("fixture-new-access-b", stdout + stderr)
+            self.assertNotIn("ticket=", stdout + stderr)
+        finally:
+            self.release.set()
+            if p.poll() is None:
+                p.kill()
+                p.communicate(timeout=5)
+        self.handler = lambda h: tls.send(h, sse(ready([msg("terminal resumed")])))
+        resumed = subprocess.run(args + [sid], input="again", text=True, capture_output=True,
+                                 env=self.env, cwd=self.home, timeout=12)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        events = [json.loads(line) for line in resumed.stdout.splitlines()]
+        self.assertEqual(events[0]["id"], sid)
+        self.assertEqual(events[-1]["status"], "replied")
+        self.assertEqual(self.peer.requests[0][2]["prompt_cache_key"], self.peer.requests[1][2]["prompt_cache_key"])
+        self.assertIn("terminal question", str(self.peer.requests[1][2]["input"]))
+
+    @unittest.skipUnless(os.name == "posix", "SIGINT terminal contract")
+    def test_native_terminal_sigint_cancels_turn_without_replay(self):
+        self.handler = lambda h: self.gated(h, [self.delta("partial terminal")],
+                                             [self.delta(" answer")], "partial terminal answer")
+        spec_path = self.root / "spec.json"
+        spec_path.write_text(json.dumps(self.spec))
+        args = [BIN, "ask-bound-fixture", str(self.state), str(self.auth), str(spec_path)]
+        p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, cwd=self.home, env=self.env)
+        p.stdin.write("cancel terminal")
+        p.stdin.close()
+        p.stdin = None
+        try:
+            self.assertTrue(select.select([p.stdout], [], [], 8)[0], "no session")
+            sid = json.loads(p.stdout.readline())["id"]
+            self.assertTrue(select.select([p.stdout], [], [], 8)[0], "no preview")
+            self.assertEqual(json.loads(p.stdout.readline())["delta"], "partial terminal")
+            p.send_signal(signal.SIGINT)
+            stdout, stderr = p.communicate(timeout=8)
+            self.assertEqual(p.returncode, 0, stderr)
+            events = [json.loads(line) for line in stdout.splitlines()]
+            self.assertEqual(events[-1]["status"], "interrupted")
+            self.assertFalse(any(e["type"] == "assistant" for e in events))
+            self.assertEqual(len(self.peer.requests), 1)
+        finally:
+            self.release.set()
+            if p.poll() is None:
+                p.kill()
+                p.communicate(timeout=5)
+        self.start()
+        self.assertEqual(self.idle(sid)["native_preview"], "")
+        self.assertEqual(len(self.peer.requests), 1)
 
     def test_override_and_unauthorized_tool_are_rejected(self):
         self.start()
