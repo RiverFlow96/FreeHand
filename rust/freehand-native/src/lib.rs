@@ -31,6 +31,7 @@ pub mod accounts;
 pub mod agent_fixture;
 mod anthropic;
 pub mod bash_adapter;
+mod bound_workspace;
 mod chat;
 mod files;
 pub mod gitgraph;
@@ -821,9 +822,39 @@ pub async fn start_connected_text(
     connection: Option<String>,
     operator_approved: bool,
 ) -> io::Result<NativeServer> {
+    start_connected_mode(state, auth, origin, connection, None, operator_approved).await
+}
+/// Opt-in development mode: the operator selects an existing private project
+/// root; the agent can use only bounded text file operations within it.
+pub async fn start_connected_workspace(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    workspace: std::path::PathBuf,
+    operator_approved: bool,
+) -> io::Result<NativeServer> {
+    start_connected_mode(
+        state,
+        auth,
+        origin,
+        connection,
+        Some(workspace),
+        operator_approved,
+    )
+    .await
+}
+async fn start_connected_mode(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    workspace: Option<std::path::PathBuf>,
+    operator_approved: bool,
+) -> io::Result<NativeServer> {
     if !operator_approved {
         return Err(io::Error::other(
-            "explicit operator approval required for live text mode",
+            "explicit operator approval required for live mode",
         ));
     }
     let agent = tokio::task::spawn_blocking({
@@ -836,7 +867,14 @@ pub async fn start_connected_text(
             let pinned = legacy_store::LegacyStore::open(&auth)
                 .and_then(|store| store.bind(&selection, &origin))
                 .map_err(io::Error::other)?;
-            accounts::BoundAgent::live(pinned, true).map_err(io::Error::other)
+            let agent = accounts::BoundAgent::live(pinned, true).map_err(io::Error::other)?;
+            if let Some(root) = workspace {
+                bound_paths(&state, &root)?;
+                bound_paths(&auth, &root)?;
+                agent.with_workspace(&root)
+            } else {
+                Ok(agent)
+            }
         }
     })
     .await
@@ -850,11 +888,36 @@ pub async fn start_bound_fixture(
     auth: std::path::PathBuf,
     spec: Value,
 ) -> io::Result<NativeServer> {
+    start_bound_fixture_mode(state, auth, spec, None).await
+}
+/// Synthetic counterpart of the opt-in workspace mode. A marked root,
+/// marked account fixture and loopback TLS are all compulsory.
+pub async fn start_bound_workspace_fixture(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    workspace: std::path::PathBuf,
+    spec: Value,
+) -> io::Result<NativeServer> {
+    start_bound_fixture_mode(state, auth, spec, Some(workspace)).await
+}
+async fn start_bound_fixture_mode(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    spec: Value,
+    workspace: Option<std::path::PathBuf>,
+) -> io::Result<NativeServer> {
     let agent = tokio::task::spawn_blocking({
         let state = state.clone();
         move || {
             bound_paths(&state, &auth)?;
-            accounts::BoundAgent::fixture(&auth, spec).map_err(io::Error::other)
+            let agent = accounts::BoundAgent::fixture(&auth, spec).map_err(io::Error::other)?;
+            if let Some(root) = workspace {
+                bound_paths(&state, &root)?;
+                bound_paths(&auth, &root)?;
+                agent.with_workspace(&root)
+            } else {
+                Ok(agent)
+            }
         }
     })
     .await

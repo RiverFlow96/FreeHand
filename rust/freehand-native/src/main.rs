@@ -56,6 +56,34 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             println!("{}",running.address);
             tokio::signal::ctrl_c().await?;
         }
+        [arg,state,auth,root,origin,connection,live,workspace,rest @ ..]
+            if matches!(arg.as_str(),"web-connected-workspace"|"ask-connected-workspace")
+                && live=="--operator-approved-live" && workspace=="--operator-approved-workspace"
+                && ((arg=="web-connected-workspace" && rest.is_empty()) || (arg=="ask-connected-workspace" && rest.len()<=1))=>{
+            let prompt=if arg=="ask-connected-workspace"{Some(cli_text::read_prompt()?)}else{None};
+            let connection=(connection!="-").then(||connection.to_owned());
+            let running=freehand_native::start_connected_workspace(state.into(),auth.into(),origin.to_owned(),connection,root.into(),true).await?;
+            if let Some(prompt)=prompt{cli_text::ask(running,rest.first().map(String::as_str),prompt).await?;}
+            else{println!("{}",running.address);tokio::signal::ctrl_c().await?;}
+        }
+        [arg,state,auth,root,spec_file,rest @ ..]
+            if arg=="ask-bound-workspace-fixture" && rest.len()<=1=>{
+            let prompt=cli_text::read_prompt()?;
+            let path=std::path::Path::new(spec_file);
+            if !std::fs::symlink_metadata(path)?.is_file(){return Err("fixture specification must be a regular file".into());}
+            let mut raw=Vec::new();std::fs::File::open(path)?.take(131073).read_to_end(&mut raw)?;
+            if raw.len()>131072{return Err("bound fixture exceeds limit".into());}
+            let spec=serde_json::from_slice(&raw)?;
+            let running=freehand_native::start_bound_workspace_fixture(state.into(),auth.into(),root.into(),spec).await?;
+            cli_text::ask(running,rest.first().map(String::as_str),prompt).await?;
+        }
+        [arg,state,auth,root] if arg=="web-bound-workspace-fixture"=>{
+            let mut raw=Vec::new();io::stdin().take(131073).read_to_end(&mut raw)?;
+            if raw.len()>131072{return Err("bound fixture exceeds limit".into());}
+            let spec=serde_json::from_slice(&raw)?;
+            let running=freehand_native::start_bound_workspace_fixture(state.into(),auth.into(),root.into(),spec).await?;
+            println!("{}",running.address);tokio::signal::ctrl_c().await?;
+        }
         [arg,state,auth,origin,connection,approved,rest @ ..] if arg=="ask-connected-text" && approved=="--operator-approved-live" && rest.len()<=1=>{
             let prompt=cli_text::read_prompt()?;
             let connection=(connection!="-").then(||connection.to_owned());
@@ -421,7 +449,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
             let (items,repaired)=freehand_native::agent_fixture::repair(protocol,items,text)?;
             println!("{}",serde_json::json!({"items":items,"repaired":repaired}));
         }
-        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-connected-text <private-state-dir> <private-auth-home> <approved-origin> <connection-id-or-> --operator-approved-live | ask-connected-text <state> <auth> <origin> <connection-or-> --operator-approved-live [session] | ask-bound-fixture <state> <marked-auth-dir> <spec-file> [session] | web-bound-fixture <private-state-dir> <marked-auth-dir> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
+        _ => return Err("Usage: freehand-native --version | inspect-history | build-responses-request | build-chat-request | build-anthropic-request | web-fixture | web-sessions <snapshot-directory> | web-connected-text <private-state-dir> <private-auth-home> <approved-origin> <connection-id-or-> --operator-approved-live | ask-connected-text <state> <auth> <origin> <connection-or-> --operator-approved-live [session] | ask-bound-fixture <state> <marked-auth-dir> <spec-file> [session] | web-connected-workspace <state> <auth> <root> <origin> <connection-or-> --operator-approved-live --operator-approved-workspace | ask-connected-workspace <same arguments> [session] | web-bound-workspace-fixture <state> <auth> <marked-root> | ask-bound-workspace-fixture <state> <auth> <marked-root> <spec-file> [session] | web-bound-fixture <private-state-dir> <marked-auth-dir> | web-lab <dedicated-directory> | web-lab-ws <dedicated-directory> | web-lab-git <dedicated-directory> <approved-repo> | web-lab-projects <dedicated-directory> <approved-project>... | web-lab-quota <dedicated-dir> <auth-fixture-dir> <timeout-ms> | web-lab-provider <dedicated-directory> <port> | web-lab-agent <dedicated-directory> <port> | web-lab-workspace <dedicated-directory> <port> --operator-approved | web-lab-process <dedicated-directory> <port> | process-fixture <empty-dir> <cancel-ms> | bash-fixture <empty-dir> <cancel-ms> --operator-approved | agent-fixture <protocol> <port> <rounds> <cancel-ms> | repair-fixture <protocol> | inspect-config <absolute-private-home> <approved-origin> [connection] | inspect-session-route | inspect-auth-route | auth-lab-init <empty-dir> | auth-lab-login <dir> <total-ms> <cancel-ms> | auth-lab-revoke <dir> <total-ms> <cancel-ms> | auth-lab-call <dir> <idle-ms> <total-ms> <cancel-ms> | provider-ws-fixture <idle-ms> <total-ms> <cancel-ms> | provider-tls-fixture <protocol> <idle-ms> <total-ms> <cancel-ms> | provider-fixture | provider-chat-fixture | provider-anthropic-fixture <port> <idle-ms> <total-ms> <cancel-ms>".into()),
     }
     Ok(())
 }

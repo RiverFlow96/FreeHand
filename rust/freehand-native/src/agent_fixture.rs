@@ -155,8 +155,11 @@ fn body(
     process: bool,
     workspace: bool,
     bound: Option<&str>,
+    bound_workspace: bool,
 ) -> Result<Value> {
-    let instructions = if bound.is_some() {
+    let instructions = if bound_workspace {
+        "Use workspace_files to work within the explicitly approved project root. Read before replacing, using the returned SHA-256. No shell or paths outside the root."
+    } else if bound.is_some() {
         "Answer the user's message. This native session is text-only; no tools, files, shell or workspace access are available."
     } else if workspace {
         "Explicitly operator-approved offline fixture; fixture_workspace only accesses session-local synthetic files; fixture_process only runs fixed subprocess operations; no shell or external paths."
@@ -177,7 +180,18 @@ fn body(
                 *it = json!({"type":"message","role":role,"content":[{"type":kind,"text":text}]});
             }
         }
-        let mut request = crate::build_responses_request(json!({"model":bound.unwrap_or("offline-fixture"),"prompt":instructions,"items":wire,"tools":if bound.is_some(){vec![]}else{tool_spec(p,process,workspace)},"parallel_tool_calls":bound.is_none(),"stream":true,"cache_enabled":false,"plan":bound.is_some()}))
+        let tools = if bound_workspace {
+            vec![
+                json!({"type":"function","name":crate::bound_workspace::TOOL,
+                "description":"List visible directories and read, create or SHA-256-checked replace bounded UTF-8 files in the approved workspace. No shell.",
+                "parameters":crate::bound_workspace::schema()}),
+            ]
+        } else if bound.is_some() {
+            vec![]
+        } else {
+            tool_spec(p, process, workspace)
+        };
+        let mut request = crate::build_responses_request(json!({"model":bound.unwrap_or("offline-fixture"),"prompt":instructions,"items":wire,"tools":tools,"parallel_tool_calls":bound.is_none(),"stream":true,"cache_enabled":false,"plan":bound.is_some()}))
             .map_err(|e| Failure::new("Configuration", e))?;
         if bound.is_some() {
             // The builder's default effort is not the selected account's effort.
@@ -377,8 +391,8 @@ pub(crate) async fn run_with_ws(
     )
     .await
 }
-/// One approved text round, with a protected transient assistant-text stream.
-/// No tools, project access, or queued messages in this mode.
+/// One text round or a bounded sequence of workspace-file rounds, with a
+/// protected transient assistant-text stream and durable tool checkpoints.
 pub(crate) async fn run_with_bound(
     agent: &crate::accounts::BoundAgent,
     input: Value,
@@ -396,7 +410,11 @@ pub(crate) async fn run_with_bound(
         Protocol::Responses,
         AgentTransport::Bound(agent, affinity),
         input,
-        1,
+        if agent.workspace().is_some() {
+            crate::bound_workspace::MAX_ROUNDS
+        } else {
+            1
+        },
         bounds,
         cancel,
         None,
@@ -461,6 +479,7 @@ async fn run_agent(
         tools: 0,
         record: None,
     })?;
+    let whole_turn = std::time::Instant::now();
     let status = 'rounds: loop {
         if *cancel.borrow() {
             break "interrupted";
@@ -482,6 +501,7 @@ async fn run_agent(
             process.is_some(),
             workspace.is_some(),
             bound_model,
+            matches!(&transport, AgentTransport::Bound(agent, _) if agent.workspace().is_some()),
         ) {
             Ok(body) => body,
             Err(e) => {
@@ -489,8 +509,27 @@ async fn run_agent(
                 break "error";
             }
         };
+        let call_bounds = if matches!(&transport, AgentTransport::Bound(agent, _) if agent.workspace().is_some())
+        {
+            let remaining = bounds.total.saturating_sub(whole_turn.elapsed());
+            if remaining.is_zero() {
+                break "stopped_limit";
+            }
+            Bounds {
+                idle: bounds.idle.min(remaining),
+                total: remaining,
+            }
+        } else {
+            bounds
+        };
         let res = match transport
-            .call(p, request, bounds, cancel.clone(), observer.as_deref_mut())
+            .call(
+                p,
+                request,
+                call_bounds,
+                cancel.clone(),
+                observer.as_deref_mut(),
+            )
             .await
         {
             Ok(v) => v,
@@ -504,6 +543,12 @@ async fn run_agent(
                 };
             }
         };
+        if let AgentTransport::Bound(agent, _) = &transport
+            && let Err(e) = agent.check_workspace_value(&res)
+        {
+            failure = Some(e.value());
+            break "error";
+        }
         let resp = &res["response"];
         if let Some(previous) = res["previous_usage"].as_array() {
             usage.extend(previous.iter().cloned());
@@ -523,17 +568,27 @@ async fn run_agent(
         let calls = dig["calls"]
             .as_array()
             .ok_or_else(|| Failure::new("Protocol", "missing call array"))?;
-        if matches!(transport, AgentTransport::Bound(..)) && !calls.is_empty() {
-            // No tool is registered in this mode; never turn an unexpected
-            // provider payload into a local execution or another paid round.
-            failure = Some(
-                Failure::new(
-                    "Protocol",
-                    "bound text session received an unrequested tool call",
-                )
-                .value(),
-            );
-            break "error";
+        if let AgentTransport::Bound(agent, _) = &transport
+            && !calls.is_empty()
+        {
+            if agent.workspace().is_none()
+                || calls
+                    .iter()
+                    .any(|c| c["name"] != crate::bound_workspace::TOOL)
+            {
+                failure = Some(
+                    Failure::new(
+                        "Protocol",
+                        "bound session received an unrequested tool call",
+                    )
+                    .value(),
+                );
+                break "error";
+            }
+            // No side effects if no provider round remains to receive results.
+            if rounds >= max_rounds || calls.len() > 1 || tools.len() + calls.len() > 7 {
+                break "stopped_limit";
+            }
         }
         let kept = dig["kept"]
             .as_array()
@@ -606,7 +661,11 @@ async fn run_agent(
                 .and_then(|s| serde_json::from_str::<Value>(s).ok())
                 .filter(Value::is_object)
                 .unwrap_or(json!({}));
-            let start = json!({"kind":"tool_call","tool":c["name"],"call_id":c["call_id"],"args":args.to_string(),"fixture":true});
+            let synthetic = match &transport {
+                AgentTransport::Bound(agent, _) => agent.synthetic(),
+                _ => true,
+            };
+            let start = json!({"kind":"tool_call","tool":c["name"],"call_id":c["call_id"],"args":args.to_string(),"fixture":synthetic});
             // Durable intent must succeed before even a synthetic tool is invoked.
             persist(Checkpoint {
                 phase: "tool_start",
@@ -631,6 +690,22 @@ async fn run_agent(
                     true,
                     false,
                 )
+            } else if let AgentTransport::Bound(agent, _) = &transport {
+                if let Some(workspace) = agent.workspace() {
+                    match workspace.tool(&args) {
+                        Ok(v) => match agent.check_workspace_value(&v) {
+                            Ok(()) => (v.to_string(), false, true),
+                            Err(_) => ("workspace result withheld: selected account credential material or unavailable account".into(), true, true),
+                        },
+                        Err(e) => {
+                            execution_unknown =
+                                e.to_string().starts_with("mutation may have occurred");
+                            (format!("workspace_files: {e}"), true, false)
+                        }
+                    }
+                } else {
+                    ("tool unavailable".into(), true, false)
+                }
             } else if c["name"] == "fixture_workspace"
                 && let Some(workspace) = workspace
             {
@@ -686,7 +761,7 @@ async fn run_agent(
             };
             items.push(result(p, c["call_id"].clone(), &output, err));
             let mut t = json!({"call_id":c["call_id"],"name":c["name"],"result":output,"error":err,"executed":executed});
-            let mut end = json!({"kind":"tool_result","tool":c["name"],"call_id":c["call_id"],"result":output,"error":err,"executed":executed,"fixture":true});
+            let mut end = json!({"kind":"tool_result","tool":c["name"],"call_id":c["call_id"],"result":output,"error":err,"executed":executed,"fixture":synthetic});
             if execution_unknown {
                 t["execution_unknown"] = json!(true);
                 end["execution_unknown"] = json!(true);

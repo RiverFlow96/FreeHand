@@ -1130,12 +1130,13 @@ impl AuthLab {
 }
 
 /// Transport-only capability owned by the Workbench runtime, never constructed
-/// from a user message or handed to a model. This checkpoint implements text-only
-/// Responses sessions; other protocols and tools remain disabled.
+/// from a user message or handed to a model. Only explicitly selected
+/// Responses text or bounded workspace sessions are supported.
 pub(crate) struct BoundAgent {
     session: BoundSession,
     fixture: Option<Value>,
     binding: Value,
+    workspace: Option<crate::bound_workspace::Workspace>,
 }
 impl BoundAgent {
     fn new(session: BoundSession, fixture: Option<Value>) -> Result<Self> {
@@ -1168,6 +1169,7 @@ impl BoundAgent {
             session,
             fixture,
             binding,
+            workspace: None,
         })
     }
     pub(crate) fn live(session: BoundSession, operator_approved: bool) -> Result<Self> {
@@ -1220,6 +1222,47 @@ impl BoundAgent {
             get("approved_origin")?,
         )?;
         Self::new(session, Some(spec))
+    }
+    pub(crate) fn with_workspace(mut self, path: &Path) -> std::io::Result<Self> {
+        let workspace = crate::bound_workspace::Workspace::open(path, self.fixture.is_some())?;
+        self.binding["workspace"] = workspace.binding();
+        self.workspace = Some(workspace);
+        Ok(self)
+    }
+    pub(crate) fn workspace(&self) -> Option<&crate::bound_workspace::Workspace> {
+        self.workspace.as_ref()
+    }
+    pub(crate) fn synthetic(&self) -> bool {
+        self.fixture.is_some()
+    }
+    /// Workspace results are user data, but the selected account's own
+    /// credentials may never enter a checkpoint or a follow-up request.
+    pub(crate) fn check_workspace_value(&self, value: &Value) -> Result<()> {
+        if self.workspace.is_none() {
+            return Ok(());
+        }
+        let auth = self.session.store.load()?;
+        let account = self
+            .session
+            .prepared
+            .route
+            .account
+            .as_deref()
+            .ok_or(config("bound workspace has no selected account"))?;
+        let record = &auth["accounts"][account];
+        if !record.is_object() {
+            return Err(config("bound workspace account is no longer available"));
+        }
+        for key in ["access_token", "refresh_token"] {
+            if let Some(secret) = record[key].as_str().filter(|s| !s.is_empty())
+                && transport::contains_secret(value, secret)
+            {
+                return Err(config(
+                    "workspace operation contained selected account credential material",
+                ));
+            }
+        }
+        Ok(())
     }
     pub(crate) fn model(&self) -> &str {
         &self.session.prepared.model

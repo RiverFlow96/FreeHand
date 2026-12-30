@@ -140,7 +140,7 @@ pub async fn ask(server: NativeServer, session: Option<&str>, text: String) -> i
     }
     emit(
         &json!({"type":"session","id":id,"mode":page["state"]["native_bound_mode"],
-        "model":page["state"]["model"],"reasoning_effort":page["state"]["reasoning_effort"]}),
+        "model":page["state"]["model"],"reasoning_effort":page["state"]["reasoning_effort"],"workspace":page["state"]["native_bound_workspace"]}),
     )?;
     client
         .json(
@@ -189,6 +189,8 @@ pub async fn ask(server: NativeServer, session: Option<&str>, text: String) -> i
                             )?;
                         }
                         "assistant" => emit(&json!({"type":"assistant","text":event["text"]}))?,
+                        "tool_start" | "tool_end" => emit(&json!({"type":kind,
+                            "name":event["name"],"ok":event["ok"],"status":event["status"]}))?,
                         "turn_end" => {
                             let status = event["status"].as_str().unwrap_or("error").to_owned();
                             emit(

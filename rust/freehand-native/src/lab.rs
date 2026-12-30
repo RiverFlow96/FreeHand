@@ -583,7 +583,7 @@ fn tool_event(r: &Value) -> io::Result<Value> {
             json!({"type":"tool_start","name":r["tool"],"args":serde_json::from_str::<Value>(r["args"].as_str().unwrap_or("{}")).map_err(io::Error::other)?})
         }
         Some("tool_result") => {
-            json!({"type":"tool_end","name":r["tool"],"ok":r["error"]==false,"status":if let Some(status)=r["process"]["status"].as_str(){status}else if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{"fixture"}else{"not run"},"output":r["result"]})
+            json!({"type":"tool_end","name":r["tool"],"ok":r["error"]==false,"status":if let Some(status)=r["process"]["status"].as_str(){status}else if r["execution_unknown"]==true{"unknown outcome"}else if r["executed"]==true{if r["fixture"]==false{"completed"}else{"fixture"}}else{"not run"},"output":r["result"]})
         }
         _ => return Err(invalid("unsupported agent event")),
     })
@@ -624,14 +624,14 @@ fn close_unanswered(items: &[Value], meta: &Value) -> io::Result<(Vec<Value>, Ve
             .filter(Value::is_object)
             .unwrap_or(json!({}));
         if !pending {
-            records.push(json!({"kind":"tool_call","tool":call["name"],"call_id":id,"args":args.to_string(),"fixture":true}));
+            records.push(json!({"kind":"tool_call","tool":call["name"],"call_id":id,"args":args.to_string(),"fixture":meta["native_bound_mode"]!="live"}));
         }
         let output = if pending {
             "Tool result was not committed before interruption; execution may have occurred. It will not be repeated automatically."
         } else {
             "Tool did not start before interruption; it was not run."
         };
-        records.push(json!({"kind":"tool_result","tool":call["name"],"call_id":id,"result":output,"error":true,"executed":false,"execution_unknown":pending,"fixture":true}));
+        records.push(json!({"kind":"tool_result","tool":call["name"],"call_id":id,"result":output,"error":true,"executed":false,"execution_unknown":pending,"fixture":meta["native_bound_mode"]!="live"}));
     }
     let (mut repaired, _) = crate::agent_fixture::repair(
         crate::provider::Protocol::Responses,
@@ -672,7 +672,12 @@ fn observe_bound_usage(meta: &mut Value, usage: &[Value]) -> io::Result<()> {
         return Ok(());
     }
     let previous = meta["fixture_usage"].as_array().map_or(0, Vec::len);
-    if usage.len() < previous || usage.len() > 1 {
+    let limit = if meta["native_bound_workspace"].is_object() {
+        crate::bound_workspace::MAX_ROUNDS as usize
+    } else {
+        1
+    };
+    if usage.len() < previous || usage.len() > limit {
         return Err(invalid("invalid bound response usage checkpoint"));
     }
     for observed in &usage[previous..] {
@@ -1822,10 +1827,11 @@ impl Lab {
     }
     fn offline_service(&self) -> &str {
         if let Some(binding) = &self.bound {
-            if binding["mode"] == "live" {
-                "LIVE · ChatGPT text only (quota may be used)"
-            } else {
-                "TEST · Bound TLS text agent (no real AI)"
+            match (binding["mode"].as_str(), binding["workspace"].is_object()) {
+                (Some("live"), true) => "LIVE · ChatGPT approved workspace (quota may be used)",
+                (Some("live"), false) => "LIVE · ChatGPT text only (quota may be used)",
+                (_, true) => "TEST · Bound TLS workspace agent (no real AI)",
+                _ => "TEST · Bound TLS text agent (no real AI)",
             }
         } else if self.projects.is_some() {
             "Native projects · offline (no AI provider)"
@@ -1848,6 +1854,9 @@ impl Lab {
             state["reasoning_effort"] = binding["route"]["reasoning_effort"].clone();
             state["native_bound_mode"] = binding["mode"].clone();
             state["native_bound"] = json!(true);
+            if binding["workspace"].is_object() {
+                state["native_bound_workspace"] = binding["workspace"].clone();
+            }
             state["provider"] = json!("openai-responses");
             state["models_scope"] = json!("native-bound");
             state["image_max_bytes"] = json!(0);
@@ -1941,6 +1950,9 @@ impl Lab {
                 cfg["chatgpt_account"] = binding["route"]["route"]["account"].clone();
                 cfg["native_bound_route"] = binding["route"].clone();
                 cfg["native_bound_mode"] = binding["mode"].clone();
+                if binding["workspace"].is_object() {
+                    cfg["native_bound_workspace"] = binding["workspace"].clone();
+                }
             }
             if self.projects.is_some() {
                 let settings = self.native_settings()?;
@@ -2336,6 +2348,7 @@ impl Lab {
             let cfg = fetch(&d, "config.json")?;
             if cfg["native_bound_route"] != binding["route"]
                 || cfg["native_bound_mode"] != binding["mode"]
+                || cfg["native_bound_workspace"] != binding["workspace"]
             {
                 return Err(invalid(
                     "session connection is not the approved bound route",
@@ -2508,6 +2521,9 @@ impl Lab {
             );
             if let Some(binding) = &self.bound {
                 pending["meta"]["native_bound_mode"] = binding["mode"].clone();
+                if binding["workspace"].is_object() {
+                    pending["meta"]["native_bound_workspace"] = binding["workspace"].clone();
+                }
                 if binding["mode"] == "live" {
                     pending["meta"]["model_calls"] = json!(
                         pending["meta"]["native_bound_usage"]["observed_responses"]
