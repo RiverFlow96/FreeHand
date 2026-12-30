@@ -199,3 +199,18 @@ only once; a failed or lost response is never automatically resent. The
 connected runtime remains text-only with explicit launch approval. The
 native terminal client uses exactly the same Workbench actor; see the native
 README for its invocation and synthetic tests.
+
+### Checkpoint 35: approved file workspace
+
+The native desktop now accepts the explicit opt-in mode:
+
+    --connected-workspace STATE AUTH ROOT APPROVED_ORIGIN CONNECTION_OR_DASH --operator-approved-live --operator-approved-workspace
+
+The root must already be absolute and private; state/auth/root are disjoint.
+Only bounded text-file operations are exposed to the model, no shell. The
+tool is the same actor used by the native terminal with durable checkpoints
+and pinned provider credentials. The synthetic --bound-workspace-fixture
+STATE AUTH MARKED_ROOT SPEC_JSON --headless-check verifies the actual Tauri
+entry point with a marked local TLS peer and synthetic root. The live mode
+cannot be launched with the automated headless-check flag. See the native
+README for limits and the shell isolation test restriction.
