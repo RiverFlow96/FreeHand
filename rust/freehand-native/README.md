@@ -352,3 +352,11 @@ are refused. Use synthetic copies in tests. For the marked synthetic TLS auth
 lab, `saved_config: true` plus `selection` selects config.json rather than inline
 config/settings (mutually exclusive). Actual account refresh remains disabled
 outside that lab.
+
+The original preflight now binds a private immutable `BoundSession` and returns
+only metadata; it never grants live dispatch. Marked `auth-lab-call` with
+`saved_config: true` uses the shared bound transaction and dedicated loopback
+TLS. The library's original-store live entrypoint requires explicit operator
+approval and is not exposed by the native CLI or Tauri yet. It does not allow
+a subsequent request to override the endpoint, selected account or model.
+Original and synthetic stores/refresh transports are deliberately distinct.

@@ -196,9 +196,8 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
                 let mut body=spec["body"].clone();
                 let route=if spec["saved_config"]==true {
                     if spec.get("settings").is_some()||spec.get("config").is_some(){return Err(conf("saved config cannot use inline routing overrides"));}
-                    let prepared=lab.prepare_saved(&spec["selection"],origin)?;
-                    prepared.prepare_request(&mut body)?;
-                    prepared.route
+                    let bound=lab.bind_saved(&spec["selection"],origin)?;
+                    return bound.dispatch_fixture(&spec,bounds,rx.clone()).await;
                 }else if spec.get("settings").is_some() {
                     let prepared=freehand_native::session_route::PreparedSession::resolve(
                         &spec["settings"],&spec["selection"],&availability,origin)?;
