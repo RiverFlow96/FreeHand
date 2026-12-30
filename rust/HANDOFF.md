@@ -334,3 +334,38 @@ temporary homes; ldd found no missing libraries with the isolated runtime
 overlay. No paid calls or physical GUI tests were made. No lockfile changes.
 Direct commits on feat/rust-migration only; main and the operational branch
 must remain unchanged.
+
+## Checkpoint 34 — protected streaming + native terminal (2026-12-30)
+
+Base: 5576d0b9af5ac73c13f13c517b564bf0a896438e. The bound actor now
+uses the authenticated Responses HTTPS observer without changing the
+generic/WebSocket fixture gates. Literal bearer echoes spanning SSE deltas
+are blocked before preview; a possible partial prefix is withheld, and only
+validated terminal text is durably committed. Preview/cancellation/crash
+recovery uses the existing native Workbench event cursor and clears transient
+output without replay. No reasoning or function arguments in preview.
+
+Per-session private random UUID v4 is persisted before provider access and
+reused in prompt_cache_key/session_id header, honoring saved global cache
+opt-out. Checkpoint-33 stores upgrade under lock. Live idle timeout follows
+the bounded original preference (default 300 s), hard total 2400 s; test
+peers retain short deadlines. Bound usage counts only observed completed
+responses; input/output, cached/reasoning subsets, no estimated quota or
+billing. Synthetic mode model_calls remains zero. Interrupted/lost responses
+can still consume provider quota.
+
+Added actual native `ask-connected-text` and `ask-bound-fixture` terminal
+JSON-lines entrypoints: same actor, resume by explicit conversation ID,
+incremental preview, Ctrl+C and no exposed bearer/ticket URL. No shell or
+project tools exposed yet. Remaining production cutover: trustworthy
+workspace/bash capability allowing the real FreeHand tool loop, interactive
+TUI/native OAuth and quotas, ACP/other providers, packaging and actual
+Wayland GUI/replay. Do not claim complete or overwrite the stable runtime.
+No real account, provider, inference or quota was exercised.
+
+Verification: 27 native Rust unit tests, 15 desktop Tauri unit tests,
+locked builds for both, strict all-target Clippy for both, 19 contracts
+including actual Tauri preflight, bound TLS headless, terminal SIGINT and
+resume; full standalone regression suite (241 cases: 239 passed and two
+desktop-only cases separately passed) and actual offline/demo-quota headless checks. The SIGINT case was added after full discovery began; it passed independently and in the 19-contract run.
+No lockfile changes. Direct commits on feat/rust-migration only.
