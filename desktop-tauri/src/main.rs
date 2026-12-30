@@ -138,6 +138,16 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
             freehand_native::start_bound_fixture(state, auth, fixture_spec(&spec)?).await?,
             None,
         )),
+        Mode::BoundWorkspaceFixture(state, auth, root, spec) => Ok((
+            freehand_native::start_bound_workspace_fixture(state, auth, root, fixture_spec(&spec)?)
+                .await?,
+            None,
+        )),
+        Mode::ConnectedWorkspace(state, auth, root, origin, connection) => Ok((
+            freehand_native::start_connected_workspace(state, auth, origin, connection, root, true)
+                .await?,
+            None,
+        )),
         Mode::ConnectedText(state, auth, origin, connection) => Ok((
             freehand_native::start_connected_text(state, auth, origin, connection, true).await?,
             None,
@@ -209,7 +219,11 @@ fn request_json(
 }
 fn headless_check(mode: Mode) -> io::Result<()> {
     let demo = matches!(mode, Mode::DemoQuota);
-    let bound = matches!(mode, Mode::BoundFixture(..));
+    let bound = matches!(
+        mode,
+        Mode::BoundFixture(..) | Mode::BoundWorkspaceFixture(..)
+    );
+    let workspace = matches!(mode, Mode::BoundWorkspaceFixture(..));
     let (server, _dir) = tauri::async_runtime::block_on(start(mode))?;
     let state = request_json(&server, "/api/state", None)?;
     if state["model"] != "offline-fixture" || state["ready"] != true {
@@ -249,6 +263,10 @@ fn headless_check(mode: Mode) -> io::Result<()> {
                 page = request_json(&server, &format!("/api/sessions/{id}"), None)?;
             }
             if page["state"]["busy"] == true
+                || (workspace
+                    && !page["history"]
+                        .as_array()
+                        .is_some_and(|entries| entries.iter().any(|e| e["type"] == "tool")))
                 || !page["history"]
                     .as_array()
                     .is_some_and(|entries| entries.iter().any(|e| e["type"] == "assistant"))

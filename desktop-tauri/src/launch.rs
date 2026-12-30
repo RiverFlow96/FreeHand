@@ -15,7 +15,9 @@ Usage:
   Optional: --smoke-exit-ms 1000..60000 (automated startup check)
   --bound-fixture STATE AUTH SPEC_JSON  marked synthetic TLS text session
   --connected-text STATE AUTH ORIGIN CONNECTION|- --operator-approved-live  live text only; can use plan quota
-  --headless-check (only temporary lab, --demo-quota, or --bound-fixture; no window)
+  --connected-workspace STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-live --operator-approved-workspace
+  --bound-workspace-fixture STATE AUTH MARKED_ROOT SPEC_JSON
+  --headless-check (only temporary or marked synthetic modes; no window)
   --inspect-config ABSOLUTE_HOME APPROVED_ORIGIN [CONNECTION]  read-only startup preflight; no model or sign-in
   --help | --version
 The existing Electron application and user account files remain untouched.";
@@ -33,6 +35,8 @@ pub enum Mode {
     Ws(PathBuf, PathBuf),
     Quota(PathBuf, PathBuf, PathBuf),
     BoundFixture(PathBuf, PathBuf, PathBuf),
+    BoundWorkspaceFixture(PathBuf, PathBuf, PathBuf, PathBuf),
+    ConnectedWorkspace(PathBuf, PathBuf, PathBuf, String, Option<String>),
     ConnectedText(PathBuf, PathBuf, String, Option<String>),
 }
 #[derive(Debug, PartialEq, Eq)]
@@ -117,6 +121,25 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
         [flag, state, auth, spec] if flag == "--bound-fixture" => {
             Mode::BoundFixture(p(state)?, p(auth)?, p(spec)?)
         }
+        [flag, state, auth, root, spec] if flag == "--bound-workspace-fixture" => {
+            Mode::BoundWorkspaceFixture(p(state)?, p(auth)?, p(root)?, p(spec)?)
+        }
+        [flag, state, auth, root, origin, connection, live, workspace]
+            if flag == "--connected-workspace"
+                && live == "--operator-approved-live"
+                && workspace == "--operator-approved-workspace"
+                && !origin.starts_with("--")
+                && !connection.starts_with("--")
+                && !connection.is_empty() =>
+        {
+            Mode::ConnectedWorkspace(
+                p(state)?,
+                p(auth)?,
+                p(root)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+            )
+        }
         [flag, state, auth, origin, connection, approval]
             if flag == "--connected-text"
                 && approval == "--operator-approved-live"
@@ -137,7 +160,10 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
         && (smoke.is_some()
             || !matches!(
                 mode,
-                Mode::Scratch | Mode::DemoQuota | Mode::BoundFixture(..)
+                Mode::Scratch
+                    | Mode::DemoQuota
+                    | Mode::BoundFixture(..)
+                    | Mode::BoundWorkspaceFixture(..)
             ))
     {
         return Err("headless check accepts only temporary synthetic modes".into());
@@ -227,6 +253,46 @@ mod tests {
         ] {
             assert!(cmd(args).is_err(), "{args:?}");
         }
+    }
+    #[test]
+    fn connected_workspace_needs_both_approvals_and_cannot_be_headless() {
+        let args = [
+            "--connected-workspace",
+            "/state",
+            "/auth",
+            "/workspace",
+            "https://api.openai.com",
+            "bob",
+            "--operator-approved-live",
+            "--operator-approved-workspace",
+        ];
+        assert!(matches!(
+            cmd(&args),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedWorkspace(..),
+                headless: false,
+                ..
+            }))
+        ));
+        assert!(cmd(&args[..7]).is_err());
+        let mut headless = args.to_vec();
+        headless.push("--headless-check");
+        assert!(cmd(&headless).is_err());
+        assert!(matches!(
+            cmd(&[
+                "--bound-workspace-fixture",
+                "/state",
+                "/auth",
+                "/workspace",
+                "spec.json",
+                "--headless-check"
+            ]),
+            Ok(Command::Run(Launch {
+                mode: Mode::BoundWorkspaceFixture(..),
+                headless: true,
+                ..
+            }))
+        ));
     }
     #[test]
     fn connected_text_requires_explicit_approval_and_cannot_be_headless() {
