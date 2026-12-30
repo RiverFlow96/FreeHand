@@ -134,6 +134,14 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
                 None,
             ))
         }
+        Mode::BoundFixture(state, auth, spec) => Ok((
+            freehand_native::start_bound_fixture(state, auth, fixture_spec(&spec)?).await?,
+            None,
+        )),
+        Mode::ConnectedText(state, auth, origin, connection) => Ok((
+            freehand_native::start_connected_text(state, auth, origin, connection, true).await?,
+            None,
+        )),
         Mode::Quota(dir, auth, spec) => {
             ensure_private_lab(&dir)?;
             Ok((
@@ -201,6 +209,7 @@ fn request_json(
 }
 fn headless_check(mode: Mode) -> io::Result<()> {
     let demo = matches!(mode, Mode::DemoQuota);
+    let bound = matches!(mode, Mode::BoundFixture(..));
     let (server, _dir) = tauri::async_runtime::block_on(start(mode))?;
     let state = request_json(&server, "/api/state", None)?;
     if state["model"] != "offline-fixture" || state["ready"] != true {
@@ -229,16 +238,41 @@ fn headless_check(mode: Mode) -> io::Result<()> {
             &format!("/api/sessions/{id}/message"),
             Some(serde_json::json!({"text":"offline desktop check","mode":"steer"})),
         )?;
-        let page = request_json(&server, &format!("/api/sessions/{id}"), None)?;
+        let mut page = request_json(&server, &format!("/api/sessions/{id}"), None)?;
+        if bound {
+            if state["native_bound_mode"] != "fixture" {
+                return Err(io::Error::other("unexpected bound mode"));
+            }
+            let deadline = std::time::Instant::now() + Duration::from_secs(8);
+            while page["state"]["busy"] == true && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(25));
+                page = request_json(&server, &format!("/api/sessions/{id}"), None)?;
+            }
+            if page["state"]["busy"] == true
+                || !page["history"]
+                    .as_array()
+                    .is_some_and(|entries| entries.iter().any(|e| e["type"] == "assistant"))
+            {
+                return Err(io::Error::other(
+                    "synthetic bound provider response missing",
+                ));
+            }
+        }
         if !page["history"]
             .to_string()
             .contains("offline desktop check")
         {
             return Err(io::Error::other("offline conversation not found"));
         }
-        println!(
-            "Headless Workbench check passed: offline session and composer; no GUI or provider."
-        );
+        if bound {
+            println!(
+                "Headless Workbench check passed: bound synthetic TLS agent; no GUI or real account."
+            );
+        } else {
+            println!(
+                "Headless Workbench check passed: offline session and composer; no GUI or provider."
+            );
+        }
     }
     drop(server);
     drop(_dir);

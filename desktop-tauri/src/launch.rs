@@ -1,6 +1,6 @@
 use std::{path::PathBuf, time::Duration};
 
-pub const HELP: &str = "FreeHand Rust preview (no real AI, credentials or default FreeHand data)
+pub const HELP: &str = "FreeHand Rust preview (offline unless explicitly launched in connected text mode)
 Usage:
   freehand-tauri-fixture                  temporary writable offline lab
   freehand-tauri-fixture --lab DIR        persistent marked offline lab
@@ -13,7 +13,9 @@ Usage:
   freehand-tauri-fixture --ws-fixture DIR SPEC_JSON  local TLS WebSocket agent peer
   freehand-tauri-fixture --quota-fixture DIR AUTH_DIR SPEC_JSON  synthetic quota peer
   Optional: --smoke-exit-ms 1000..60000 (automated startup check)
-  --headless-check (only temporary lab or --demo-quota; no window)
+  --bound-fixture STATE AUTH SPEC_JSON  marked synthetic TLS text session
+  --connected-text STATE AUTH ORIGIN CONNECTION|- --operator-approved-live  live text only; can use plan quota
+  --headless-check (only temporary lab, --demo-quota, or --bound-fixture; no window)
   --inspect-config ABSOLUTE_HOME APPROVED_ORIGIN [CONNECTION]  read-only startup preflight; no model or sign-in
   --help | --version
 The existing Electron application and user account files remain untouched.";
@@ -30,6 +32,8 @@ pub enum Mode {
     Agent(PathBuf, u16),
     Ws(PathBuf, PathBuf),
     Quota(PathBuf, PathBuf, PathBuf),
+    BoundFixture(PathBuf, PathBuf, PathBuf),
+    ConnectedText(PathBuf, PathBuf, String, Option<String>),
 }
 #[derive(Debug, PartialEq, Eq)]
 pub struct Launch {
@@ -110,9 +114,32 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
         [flag, path, auth, spec] if flag == "--quota-fixture" => {
             Mode::Quota(p(path)?, p(auth)?, p(spec)?)
         }
+        [flag, state, auth, spec] if flag == "--bound-fixture" => {
+            Mode::BoundFixture(p(state)?, p(auth)?, p(spec)?)
+        }
+        [flag, state, auth, origin, connection, approval]
+            if flag == "--connected-text"
+                && approval == "--operator-approved-live"
+                && !origin.starts_with("--")
+                && !connection.starts_with("--")
+                && !connection.is_empty() =>
+        {
+            Mode::ConnectedText(
+                p(state)?,
+                p(auth)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+            )
+        }
         _ => return Err("invalid or unsupported argument".into()),
     };
-    if headless && (smoke.is_some() || !matches!(mode, Mode::Scratch | Mode::DemoQuota)) {
+    if headless
+        && (smoke.is_some()
+            || !matches!(
+                mode,
+                Mode::Scratch | Mode::DemoQuota | Mode::BoundFixture(..)
+            ))
+    {
         return Err("headless check accepts only temporary synthetic modes".into());
     }
     Ok(Command::Run(Launch {
@@ -200,6 +227,43 @@ mod tests {
         ] {
             assert!(cmd(args).is_err(), "{args:?}");
         }
+    }
+    #[test]
+    fn connected_text_requires_explicit_approval_and_cannot_be_headless() {
+        let args = [
+            "--connected-text",
+            "/state",
+            "/auth",
+            "https://api.openai.com",
+            "bob",
+            "--operator-approved-live",
+        ];
+        assert!(matches!(
+            cmd(&args),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedText(..),
+                headless: false,
+                ..
+            }))
+        ));
+        assert!(cmd(&args[..5]).is_err());
+        let mut headless = args.to_vec();
+        headless.push("--headless-check");
+        assert!(cmd(&headless).is_err());
+        assert!(matches!(
+            cmd(&[
+                "--bound-fixture",
+                "/state",
+                "/auth",
+                "spec.json",
+                "--headless-check"
+            ]),
+            Ok(Command::Run(Launch {
+                mode: Mode::BoundFixture(..),
+                headless: true,
+                ..
+            }))
+        ));
     }
     #[test]
     fn smoke_is_bounded_and_separate() {
