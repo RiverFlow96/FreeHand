@@ -111,6 +111,30 @@ class AccountContract(unittest.TestCase):
         self.assertEqual(len(p.requests),1)
         self.assertFalse(o.requests)
 
+    def test_saved_original_config_refresh_pins_selected_profile(self):
+        before=self.init(True);p=self.provider();o=self.oauth()
+        config={"provider":"openai-responses","auth":"chatgpt","chatgpt_account":"alice",
+                "model":"offline-fixture","active_connection":"a",
+                "connections":{"a":{"name":"Alice","config":{}},
+                               "b":{"name":"Bob","config":{"provider":"openai-responses",
+                                      "auth":"chatgpt","chatgpt_account":"bob","model":"offline-fixture"}}}}
+        cfg=self.lab/"config.json"
+        cfg.write_text(json.dumps(config));cfg.chmod(0o600)
+        spec=self.spec(p,o);del spec["config"]
+        spec.update(saved_config=True,selection={"connection_id":"b"})
+        out=self.call(spec)
+        self.assertEqual(out["route"]["account"],"bob")
+        self.assertTrue(out["refreshed"])
+        self.assertEqual(o.requests[0][2]["refresh_token"],"fixture-refresh-b")
+        self.assertEqual(p.requests[0][1]["authorization"],"Bearer fixture-new-access-b")
+        self.assertEqual(self.read()["accounts"]["alice"],before["accounts"]["alice"])
+        self.assertEqual(self.read()["active"],"alice")
+        self.assertEqual(json.loads(cfg.read_text()),config)
+        # Mixed inline/saved routing is rejected before accessing either peer.
+        spec["config"]={"auth":"chatgpt","chatgpt_account":"alice"}
+        self.call(spec,ok=False)
+        self.assertEqual(len(o.requests),1);self.assertEqual(len(p.requests),1)
+
     def test_expired_account_rotates_only_selected_record(self):
         before=self.init(True);p=self.provider();o=self.oauth()
         out=self.call(self.spec(p,o))
