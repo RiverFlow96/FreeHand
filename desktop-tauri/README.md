@@ -191,3 +191,11 @@ attachments or queued turns are implemented in connected text mode. Electron and
 `--bound-fixture STATE AUTH SPEC_JSON --headless-check` mode is restricted to
 marked synthetic accounts and TLS loopback peers; a live launch explicitly
 rejects `--headless-check`. See the native README for the fixture specification.
+
+Checkpoint 34: the same connected-text Tauri mode now displays protected
+incremental assistant text, clears cancelled previews, and keeps the original
+Responses session affinity across restart. A complete response is committed
+only once; a failed or lost response is never automatically resent. The
+connected runtime remains text-only with explicit launch approval. The
+native terminal client uses exactly the same Workbench actor; see the native
+README for its invocation and synthetic tests.
