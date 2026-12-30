@@ -17,6 +17,9 @@ use std::{
 use subtle::ConstantTimeEq;
 use tokio::{net::TcpListener, sync::oneshot};
 
+#[path = "account_manager.rs"]
+pub mod manager;
+
 const DYNAMIC: &str = "dynamic_agent_client";
 const SCOPE: &str = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
 const CALLBACK: &str = "/auth/callback";
