@@ -173,3 +173,21 @@ network initialization. It does not start an agent, log in, read ambient HOME
 or write account settings. Output contains only route metadata; existing
 preview launch modes are unchanged. Test with synthetic copies only. Actual
 production provider dispatch and graphical cutover are not yet enabled.
+
+### Checkpoint 33: pinned text mode
+
+The native desktop now shares the same Rust bound text actor as the loopback
+CLI. The manual opt-in launch syntax is:
+
+`freehand-tauri-fixture --connected-text STATE AUTH APPROVED_HTTPS_ORIGIN CONNECTION_ID_OR_DASH --operator-approved-live`
+
+The mode is experimental: it is not a replacement for a production application.
+The conversation and original auth directories must already exist, be private,
+absolute and separate. The selected model and account are fixed for the
+lifetime of the application and conversation store. The service label warns
+that text messages may consume quota. No inference, login, refresh or account
+access happens as part of a default preview launch. No tools, workspace,
+attachments or queued turns are implemented in connected text mode. Electron and the existing launcher remain untouched. The separate
+`--bound-fixture STATE AUTH SPEC_JSON --headless-check` mode is restricted to
+marked synthetic accounts and TLS loopback peers; a live launch explicitly
+rejects `--headless-check`. See the native README for the fixture specification.
