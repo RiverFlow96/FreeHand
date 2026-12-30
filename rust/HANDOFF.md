@@ -188,3 +188,20 @@ a behavior-preserving fix of a pre-existing manual-multiple-of lint. No new depe
 changes. Tauri build/graphical validation remains pending: this executor lacks GLib/GIO, GTK and
 WebKitGTK development pkg-config definitions. Do not merge or replace a stable installation solely
 on these native results. No actual model requests.
+
+Checkpoint 32A audit repair (30 December): all five reproduced findings from the offline migration audit
+now have regression coverage and fixes. Snapshot readers check descriptor link count and device on Unix
+and use nonblocking no-follow opens; directory traversal checks device identity. Workbench UI state
+accepts up to 16 MB per state request and bounds saved values to 24 MB (the native atomic file cap is
+32 MB). Same-scope live tickets are reused and renewed, preventing unnecessary session reloads and
+ticket exhaustion; cross-scope tokens remain invalid. The session route now uses the original
+provider request builders to pin reasoning, standard service tier and output-cap fields before
+credential access; inconsistent controls are rejected. The mixed whole-key versus per-entry revision
+defect is fixed in both native and Python persistence without dropping independent tab updates.
+The navigation fixture includes the real native preview cleanup helper. Tests: 221 native HTTP/TLS/
+WS/agent/session contract executions passed, 21 native Rust unit tests, 20 focused Python tests
+(including 17 navigation scenarios); locked native build and strict all-target Clippy pass. No
+new dependencies or lockfile changes. No real authentication or inference. Tauri metadata and
+headless parser can be audited independently; full Tauri desktop build/GUI validation is still
+pending due to missing Linux development packages. Keep the pull request a draft until this gate
+and further production-mode tests are complete.

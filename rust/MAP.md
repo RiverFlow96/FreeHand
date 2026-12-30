@@ -103,3 +103,11 @@ gated model list, catalog and effort helpers. `inspect-session-route` is
 read-only; `auth-lab-call` selects the same pinned route for actual mock
 HTTPS dispatch when passed config-shaped settings and selection. No real
 provider launch or credential store has been enabled.
+
+### Checkpoint 32A audit repair
+
+Snapshot scope enforcement in `sessions.rs`; bounded UI draft requests and storage
+in `lab_http.rs` and `lab.rs`; same-scope ticket reuse/renewal in `lib.rs` and
+`lab_http.rs`; pinned provider controls in `session_route.rs` and `main.rs`.
+Mixed revision ordering matches in Python `workbench_state.py`. Native HTTP/TLS
+contracts and the Python navigation harness cover the reproduced failures.
