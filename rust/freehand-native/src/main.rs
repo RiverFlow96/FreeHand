@@ -186,10 +186,11 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
                 let lab=AuthLab::open(std::path::Path::new(path))?;
                 let availability=lab.metadata()?;
                 let origin=spec["approved_origin"].as_str().ok_or_else(||conf("missing profile approved origin"))?;
+                let mut body=spec["body"].clone();
                 let route=if spec.get("settings").is_some() {
                     let prepared=freehand_native::session_route::PreparedSession::resolve(
                         &spec["settings"],&spec["selection"],&availability,origin)?;
-                    prepared.verify_model(&spec["body"])?;
+                    prepared.prepare_request(&mut body)?;
                     prepared.route
                 }else{
                     Route::plan(&spec["config"],&availability,origin)?
@@ -212,7 +213,7 @@ async fn app(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
                 };
                 let remaining=bounds.total.saturating_sub(started.elapsed());
                 if remaining.is_zero(){return Err(Failure{kind:"Timeout",message:"auth and request deadline exceeded".into(),status:None,code:None,retry_after:None});}
-                let response=transport.call(&credential,spec["session_id"].as_str(),spec["body"].clone(),Bounds{idle:bounds.idle,total:remaining},rx).await?;
+                let response=transport.call(&credential,spec["session_id"].as_str(),body,Bounds{idle:bounds.idle,total:remaining},rx).await?;
                 Ok::<_,Failure>(serde_json::json!({"route":route.metadata(),"refreshed":refreshed,"result":response}))
             }.await;
             drop(tx);

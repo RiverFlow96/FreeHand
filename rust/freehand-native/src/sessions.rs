@@ -35,16 +35,39 @@ pub fn valid_id(s: &str) -> bool {
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
 }
+fn snapshot_dir(parent: &Dir, name: &str) -> io::Result<Dir> {
+    let dir = parent.open_dir_nofollow(name)?;
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt;
+        if dir.dir_metadata()?.dev() != parent.dir_metadata()?.dev() {
+            return Err(invalid("snapshot directory crosses a device boundary"));
+        }
+    }
+    Ok(dir)
+}
 fn read_file(dir: &Dir, file: &str, max: u64) -> io::Result<(Vec<u8>, f64)> {
     if !dir.symlink_metadata(file)?.is_file() {
         return Err(invalid("not a regular snapshot file"));
     }
     let mut opts = OpenOptions::new();
     opts.read(true).follow(FollowSymlinks::No);
+    #[cfg(unix)]
+    {
+        use cap_std::fs::OpenOptionsExt;
+        opts.custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
+    }
     let f = dir.open_with(file, &opts)?;
     let info = f.metadata()?;
     if !info.is_file() || info.len() > max {
         return Err(invalid("snapshot file exceeds limit or is not regular"));
+    }
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt;
+        if info.nlink() != 1 || info.dev() != dir.dir_metadata()?.dev() {
+            return Err(invalid("snapshot file crosses its approved scope"));
+        }
     }
     let mtime = info
         .modified()?
@@ -187,12 +210,12 @@ impl Sessions {
             if !valid_id(&id) || !entry.file_type()?.is_dir() {
                 continue;
             }
-            let dir = root.open_dir_nofollow(&id)?;
+            let dir = snapshot_dir(&root, &id)?;
             let (data, session_ts) = optional_json(&dir, "session.json")?;
             if !data.is_object() || data["id"].as_str() != Some(&id) {
                 continue;
             }
-            let (meta, meta_ts) = match dir.open_dir_nofollow(".state") {
+            let (meta, meta_ts) = match snapshot_dir(&dir, ".state") {
                 Ok(d) => optional_json(&d, "meta.json")?,
                 Err(e) if e.kind() == io::ErrorKind::NotFound => (Value::Null, 0.0),
                 Err(e) => return Err(e),
@@ -248,7 +271,7 @@ impl Sessions {
     }
     pub fn state(&self, id: &str) -> io::Result<Value> {
         let row = self.get(id)?;
-        let dir = self.root.open_dir_nofollow(id)?;
+        let dir = snapshot_dir(&self.root, id)?;
         let (data, _) = optional_json(&dir, "transcript.json")?;
         let items = crate::inspect_history(data)
             .map_err(|_| invalid("transcript cannot be read"))?["items"]
@@ -461,7 +484,7 @@ impl Sessions {
                     .to_lowercase()
                     .contains(&needle)
             }) {
-                let dir = self.root.open_dir_nofollow(&row.id)?;
+                let dir = snapshot_dir(&self.root, &row.id)?;
                 let (raw, _) = optional_json(&dir, "transcript.json")?;
                 let items =
                     crate::inspect_history(raw).map_err(|_| invalid("Invalid transcript"))?;
@@ -546,17 +569,14 @@ impl Sessions {
             "webp" => "image/webp",
             _ => return Err(invalid("Invalid image name")),
         };
-        let dir = self
-            .root
-            .open_dir_nofollow(id)?
-            .open_dir_nofollow("images")?;
+        let dir = snapshot_dir(&snapshot_dir(&self.root, id)?, "images")?;
         let (bytes, _) = read_file(&dir, name, MAX_IMAGE)?;
         Ok((bytes, kind))
     }
     pub fn page(&self, id: &str, mode: &str, before: &str) -> io::Result<Value> {
         self.get(id)?;
-        let d = self.root.open_dir_nofollow(id)?;
-        let log = match d.open_dir_nofollow("log") {
+        let d = snapshot_dir(&self.root, id)?;
+        let log = match snapshot_dir(&d, "log") {
             Ok(l) => l,
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 return empty_history(before);
@@ -707,7 +727,7 @@ fn rewind(out: &mut Vec<Value>, starts: &mut Vec<usize>, n: i64, first: usize) {
     }
 }
 fn picture_names(d: &Dir) -> io::Result<BTreeMap<usize, String>> {
-    let dir = match d.open_dir_nofollow("images") {
+    let dir = match snapshot_dir(d, "images") {
         Ok(v) => v,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
         Err(e) => return Err(e),
@@ -915,7 +935,7 @@ fn tool(call: Value, result: Option<Value>, stopped: bool, log: &Dir) -> io::Res
         let mut body = String::new();
         if valid_id(basename)
             && path.replace('\\', "/").contains("/log/outputs/")
-            && let Ok(outputs) = log.open_dir_nofollow("outputs")
+            && let Ok(outputs) = snapshot_dir(log, "outputs")
             && let Some((raw, _)) = optional_file(&outputs, basename, MAX_JSON)?
         {
             let content = String::from_utf8_lossy(&raw);
