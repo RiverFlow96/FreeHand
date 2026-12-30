@@ -379,9 +379,7 @@ attachment, tool execution, queued turns, automatic login, or account switching
 is supported in this mode. The configured model and reasoning settings are
 pinned; the HTTP composer cannot override the connection or enable tools. Each
 submitted turn permits only one provider response. Tool calls returned despite
-the empty tool list are rejected, not executed. The current checkpoint is
-completed-response text, not live token streaming. Provider session affinity
-and caching are not enabled yet.
+the empty tool list are rejected, not executed. Checkpoint 33 initially supported completed-response text only; checkpoint 34 adds streaming and session affinity below.
 
 The independent test entry point `web-bound-fixture STATE AUTH` reads a JSON
 specification from stdin with an explicit selection, approved origin,
@@ -395,3 +393,45 @@ Run `python -m unittest bound_agent_contract` with the native binary compiled,
 `PYTHONPATH=src:rust/freehand-native/tests`, and the original Python runtime
 available to the independent test runner. The suite uses only loopback peers.
 No installed application, real account, quota or external project is modified.
+
+## Checkpoint 34 — bound streaming and native terminal
+
+Connected text now streams assistant-text deltas through the same transient
+Workbench SSE events as the offline agent. The immutable route owns a
+credential-filtered observer: an exact bearer echo is rejected even if split
+across deltas; a possible partial prefix stays buffered. Reasoning and tool
+arguments never enter the preview. A failed, cancelled, or interrupted turn
+clears transient text and does not replay a provider request. Only the final
+validated response is committed to history. No new user data is sent on restart.
+
+Each bound conversation has a private durable random UUID, allocated before
+its first provider call. It is reused as the original Responses
+`prompt_cache_key` and normalized `session_id` header unless the saved global
+cache preference is false. Existing bound conversations without this field
+upgrade lazily under their session lock. Different conversations use different
+UUIDs. The live idle timeout honors the saved bounded preference (default 300
+seconds, max 600 seconds) rather than the fixture's three seconds; the hard
+live deadline is 40 minutes. There is no automatic resend.
+
+The same bound actor supports a native terminal JSON-lines client:
+`freehand-native ask-connected-text STATE AUTH APPROVED_ORIGIN CONNECTION_OR_DASH --operator-approved-live [SESSION_ID]`.
+Read a UTF-8 prompt from stdin (max 100 KB); omit SESSION_ID for a fresh
+conversation. stdout emits a session ID, incremental preview updates, final
+assistant response and terminal outcome. Ctrl+C interrupts the active turn.
+Use the session ID to resume explicitly. It is still a text-only opt-in;
+sending live text can consume plan quota. No shell/project tools or login
+are available. The CLI does not output bearer/ticket URLs or raw terminal
+control sequences. This is a native noninteractive text client, not yet
+the full interactive TUI.
+
+For local contracts only,
+`freehand-native ask-bound-fixture STATE AUTH SPEC_JSON [SESSION_ID]`
+performs identical terminal operations against marked synthetic accounts and
+loopback TLS. No real account or system configuration is needed.
+
+The bound session state and terminal outcome include cumulative observed
+response usage from completed responses: input/output tokens, cached input and
+reasoning (subsets, not additions), and count of reported usage records. The
+synthetic mode remains unbillable. An interrupted or lost live call may still
+consume quota; this counter is not the provider's plan-usage meter or a cost
+estimate. Older conversations start counting at the upgrade, not retroactively.
