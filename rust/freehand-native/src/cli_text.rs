@@ -95,6 +95,14 @@ fn emit(event: &Value) -> io::Result<()> {
     out.flush()
 }
 
+/// Single status read using the same account-bound Workbench route. No turn
+/// is created, and the local server is dropped as soon as the result returns.
+pub async fn quota(server: NativeServer) -> io::Result<()> {
+    let client = LocalClient::new(&server)?;
+    let row = client.json("/api/workbench/limits", None).await?;
+    emit(&row)
+}
+
 /// One explicit prompt, with optional resumption of an existing conversation.
 /// stdout is a sequence of session, preview, assistant and terminal JSON events.
 pub async fn ask(server: NativeServer, session: Option<&str>, text: String) -> io::Result<()> {

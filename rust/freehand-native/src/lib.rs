@@ -822,7 +822,16 @@ pub async fn start_connected_text(
     connection: Option<String>,
     operator_approved: bool,
 ) -> io::Result<NativeServer> {
-    start_connected_mode(state, auth, origin, connection, None, operator_approved).await
+    start_connected_mode(
+        state,
+        auth,
+        origin,
+        connection,
+        None,
+        operator_approved,
+        None,
+    )
+    .await
 }
 /// Opt-in development mode: the operator selects an existing private project
 /// root; the agent can use only bounded text file operations within it.
@@ -841,6 +850,29 @@ pub async fn start_connected_workspace(
         connection,
         Some(workspace),
         operator_approved,
+        None,
+    )
+    .await
+}
+/// Separate explicit operator opt-in for a preselected local Codex account
+/// directory and executable. Does not contact the provider on startup.
+pub async fn start_connected_with_quota(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    workspace: Option<std::path::PathBuf>,
+    operator_approved: bool,
+    quota: quota::ApprovedQuota,
+) -> io::Result<NativeServer> {
+    start_connected_mode(
+        state,
+        auth,
+        origin,
+        connection,
+        workspace,
+        operator_approved,
+        Some(quota),
     )
     .await
 }
@@ -851,6 +883,7 @@ async fn start_connected_mode(
     connection: Option<String>,
     workspace: Option<std::path::PathBuf>,
     operator_approved: bool,
+    quota: Option<quota::ApprovedQuota>,
 ) -> io::Result<NativeServer> {
     if !operator_approved {
         return Err(io::Error::other(
@@ -867,7 +900,16 @@ async fn start_connected_mode(
             let pinned = legacy_store::LegacyStore::open(&auth)
                 .and_then(|store| store.bind(&selection, &origin))
                 .map_err(io::Error::other)?;
-            let agent = accounts::BoundAgent::live(pinned, true).map_err(io::Error::other)?;
+            let mut agent = accounts::BoundAgent::live(pinned, true).map_err(io::Error::other)?;
+            if let Some(quota) = quota {
+                for dir in [&state, &auth].into_iter().chain(workspace.iter()) {
+                    bound_paths(dir, quota.home())?;
+                    if quota.executable().starts_with(dir.canonicalize()?) {
+                        return Err(io::Error::other("approved Codex executable must be outside the agent's writable directories"));
+                    }
+                }
+                agent = agent.with_quota(quota).map_err(io::Error::other)?;
+            }
             if let Some(root) = workspace {
                 bound_paths(&state, &root)?;
                 bound_paths(&auth, &root)?;

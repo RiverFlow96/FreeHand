@@ -444,6 +444,23 @@ impl AuthLab {
         if !a.is_object() {
             return Err(config("unknown fixture account"));
         }
+        let email = a["email"].as_str().unwrap_or_default();
+        // Multiple registrations may share an email. The CLI has no stable
+        // OAuth registration ID in account/read; refuse ambiguous live matches.
+        if self.mode == StoreMode::Original
+            && (!email.is_ascii()
+                || email.trim().is_empty()
+                || data["accounts"].as_object().is_some_and(|accounts| {
+                    accounts.iter().any(|(id, other)| {
+                        id != subject
+                            && other["email"]
+                                .as_str()
+                                .is_some_and(|x| x.trim().eq_ignore_ascii_case(email.trim()))
+                    })
+                }))
+        {
+            return Ok(None);
+        }
         Ok(Some(QuotaIdentity {
             subject: subject.to_owned(),
             email: a["email"].as_str().unwrap_or_default().to_owned(),
@@ -1137,6 +1154,7 @@ pub(crate) struct BoundAgent {
     fixture: Option<Value>,
     binding: Value,
     workspace: Option<crate::bound_workspace::Workspace>,
+    quota: Option<crate::quota::ApprovedQuota>,
 }
 impl BoundAgent {
     fn new(session: BoundSession, fixture: Option<Value>) -> Result<Self> {
@@ -1170,6 +1188,7 @@ impl BoundAgent {
             fixture,
             binding,
             workspace: None,
+            quota: None,
         })
     }
     pub(crate) fn live(session: BoundSession, operator_approved: bool) -> Result<Self> {
@@ -1228,6 +1247,34 @@ impl BoundAgent {
         self.binding["workspace"] = workspace.binding();
         self.workspace = Some(workspace);
         Ok(self)
+    }
+    pub(crate) fn with_quota(mut self, quota: crate::quota::ApprovedQuota) -> Result<Self> {
+        if self.synthetic() {
+            return Err(config("live quota not permitted for synthetic mode"));
+        }
+        self.quota = Some(quota);
+        Ok(self)
+    }
+    pub(crate) async fn quota_row(
+        &self,
+        fresh: bool,
+        cancel: watch::Receiver<bool>,
+    ) -> Option<Value> {
+        let quota = self.quota.as_ref()?;
+        let subject = self.session.prepared.route.account.as_deref()?;
+        let mut row = quota
+            .read(
+                || self.session.store.quota_identity(Some(subject)),
+                fresh,
+                cancel,
+            )
+            .await;
+        row["service"] = json!(if self.workspace.is_some() {
+            "LIVE · ChatGPT approved workspace (quota may be used)"
+        } else {
+            "LIVE · ChatGPT text only (quota may be used)"
+        });
+        Some(row)
     }
     pub(crate) fn workspace(&self) -> Option<&crate::bound_workspace::Workspace> {
         self.workspace.as_ref()

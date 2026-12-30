@@ -720,6 +720,34 @@ pub(super) async fn handle(
             json!({"build":"native-lab","version":version(),"busy":false,"pid":std::process::id()}),
         ),
         "/api/workbench/limits" => {
+            if let Some(bound) = &f.bound {
+                let selected = bound.binding()["route"]["route"]["account"].as_str();
+                let requested = query
+                    .get("account")
+                    .filter(|s| !s.is_empty())
+                    .map(String::as_str);
+                let session = if let Some(sid) = query.get("session").filter(|s| !s.is_empty()) {
+                    let sid = sid.clone();
+                    result!(run(lab, move |l| l.quota_account(&sid)).await)
+                } else {
+                    selected.map(str::to_owned)
+                };
+                if selected != session.as_deref() || requested.is_some_and(|a| Some(a) != selected)
+                {
+                    return error(
+                        StatusCode::CONFLICT,
+                        "Quota belongs to the pinned account.",
+                        "error",
+                    );
+                }
+                let row = bound
+                    .quota_row(
+                        query.get("fresh").is_some_and(|v| v == "1"),
+                        f.closing.clone(),
+                    )
+                    .await;
+                return ok(json!({"items": row.into_iter().collect::<Vec<_>>()}));
+            }
             let Some(quota) = f.quota.as_ref() else {
                 return ok(json!({"items":[]}));
             };

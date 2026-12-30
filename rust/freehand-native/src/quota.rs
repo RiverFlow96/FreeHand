@@ -1,5 +1,5 @@
-//! Codex app-server quota read. The native lab starts only its own synthetic
-//! protocol peer. No real Codex account, auth directory or inference is opened.
+//! Codex app-server quota reads. Fixtures and explicitly approved live peers
+//! share a bounded driver; the account is verified before and after live reads.
 #![forbid(unsafe_code)]
 use crate::{
     accounts::{AuthLab, QuotaIdentity},
@@ -81,7 +81,7 @@ async fn response(
 async fn send(out: &mut (impl tokio::io::AsyncWrite + Unpin), v: Value) -> Result<()> {
     let bytes = serde_json::to_vec(&v).map_err(|_| err("quota request invalid"))?;
     if bytes.len() > MAX_LINE {
-        return Err(err("quota fixture input too large"));
+        return Err(err("quota request too large"));
     }
     out.write_all(&bytes)
         .await
@@ -93,11 +93,12 @@ async fn send(out: &mut (impl tokio::io::AsyncWrite + Unpin), v: Value) -> Resul
         .await
         .map_err(|_| err("quota peer flush failed"))
 }
-// Shared protocol driver accepts a preselected command, never a command from
-// Workbench. Real Codex activation is deferred to production authorization.
+// The shared driver accepts a preselected command, never a command from
+// Workbench. Only the explicit approved launch path can construct a live peer.
 async fn rpc(
     mut command: Command,
     fixture: Option<Value>,
+    expected: Option<&str>,
     timeout: Duration,
     mut cancel: watch::Receiver<bool>,
 ) -> Result<(Value, Value)> {
@@ -124,6 +125,7 @@ async fn rpc(
             .take()
             .ok_or(err("quota peer output unavailable"))?,
     );
+    let fixture_mode = fixture.is_some();
     let exchange = async {
         if let Some(spec) = fixture {
             send(&mut input, spec).await?;
@@ -137,16 +139,35 @@ async fn rpc(
         send(&mut input, json!({"method":"initialized"})).await?;
         send(
             &mut input,
-            json!({"id":1,"method":"account/read","params":{"refreshToken":true}}),
+            json!({"id":1,"method":"account/read","params":{"refreshToken":fixture_mode}}),
         )
         .await?;
         let identity = response(&mut output, 1, &mut budget).await?;
+        if expected.is_some_and(|email| !verified_identity(&identity, email)) {
+            return Ok((identity, json!({})));
+        }
         send(
             &mut input,
             json!({"id":2,"method":"account/rateLimits/read"}),
         )
         .await?;
         let limits = response(&mut output, 2, &mut budget).await?;
+        if let Some(expected) = expected {
+            send(
+                &mut input,
+                json!({"id":3,"method":"account/read","params":{"refreshToken":false}}),
+            )
+            .await?;
+            let last = response(&mut output, 3, &mut budget).await?;
+            if !verified_identity(&last, expected)
+                || last["result"]["account"]["planType"]
+                    != identity["result"]["account"]["planType"]
+                || last["result"]["account"]["workspaceName"]
+                    != identity["result"]["account"]["workspaceName"]
+            {
+                return Ok((json!({}), json!({})));
+            }
+        }
         Ok((identity, limits))
     };
     let result = tokio::select! {biased;_=cancel.wait_for(|v|*v)=>Err(err("quota check cancelled")),r=tokio::time::timeout(timeout,exchange)=>r.map_err(|_|err("quota peer timed out")).and_then(|x|x)};
@@ -203,7 +224,7 @@ async fn probe(
         .arg("__quota-fixture-child")
         .current_dir(cwd)
         .env_clear();
-    rpc(command, Some(spec.clone()), timeout, cancel).await
+    rpc(command, Some(spec.clone()), None, timeout, cancel).await
 }
 fn email(v: &Value) -> String {
     // A conservative boundary: Unicode addresses are unverified rather than
@@ -213,6 +234,18 @@ fn email(v: &Value) -> String {
         .filter(|s| s.is_ascii())
         .unwrap_or("")
         .to_ascii_lowercase()
+}
+fn verified_identity(identity: &Value, expected: &str) -> bool {
+    let account = &identity["result"]["account"];
+    let expected = email(&json!(expected));
+    !expected.is_empty()
+        && identity.get("error").is_none()
+        && account["type"] == "chatgpt"
+        // The documented RPC exposes email/plan/workspace, not the OAuth
+        // subject or registration. Restrict this display to personal plans.
+        && matches!(account["planType"].as_str(), Some("free" | "go" | "plus" | "pro" | "prolite" | "promax"))
+        && (account["workspaceName"].is_null() || account["workspaceName"] == "Personal")
+        && email(&account["email"]) == expected
 }
 fn detail(state: &str, message: &str) -> Value {
     json!({"id":"chatgpt","name":"ChatGPT quota fixture","service":SERVICE,"source":"Codex app-server fixture (not real quota)","fixture":true,"state":state,"detail":message,"checked":now()})
@@ -300,44 +333,188 @@ fn normalize(identity: &Value, reply: &Value, expected: &str) -> Value {
     out
 }
 
-/// Only a trusted future production caller may supply its approved local
-/// Codex executable and already-selected account email. No model calls, no
-/// credentials or CLI account records in the result. Never used by the lab.
-pub async fn read_approved_codex(
-    executable: &std::path::Path,
-    expected_email: &str,
-    timeout: Duration,
-    cancel: watch::Receiver<bool>,
-) -> Result<Value> {
-    if !executable.is_absolute()
-        || !executable.is_file()
-        || timeout.is_zero()
-        || timeout > Duration::from_secs(15)
-    {
-        return Err(err("invalid approved Codex executable or deadline"));
+/// Explicitly chosen executable and account directory. No ambient HOME scan,
+/// account switching, model request or credential transport through FreeHand.
+pub struct ApprovedQuota {
+    executable: PathBuf,
+    home: PathBuf,
+    #[cfg(unix)]
+    identity: (u64, u64, u64, u64),
+    cache: Mutex<Option<(QuotaIdentity, Hit)>>,
+}
+impl ApprovedQuota {
+    pub fn new(executable: PathBuf, home: PathBuf) -> Result<Self> {
+        #[cfg(unix)]
+        {
+            use cap_std::fs::MetadataExt as _;
+            use std::os::unix::fs::{MetadataExt, PermissionsExt};
+            if !executable.is_absolute() {
+                return Err(err("choose an absolute Codex executable"));
+            }
+            let executable = executable
+                .canonicalize()
+                .map_err(|_| err("Codex executable unavailable"))?;
+            let m = executable
+                .metadata()
+                .map_err(|_| err("Codex executable unavailable"))?;
+            let uid = rustix::process::getuid().as_raw();
+            if !m.is_file()
+                || m.permissions().mode() & 0o111 == 0
+                || m.permissions().mode() & 0o022 != 0
+                || (m.uid() != uid && m.uid() != 0)
+            {
+                return Err(err("Codex executable is not trusted"));
+            }
+            let d = crate::legacy_store::root(&home)?;
+            let h = d
+                .dir_metadata()
+                .map_err(|_| err("Codex directory unavailable"))?;
+            Ok(Self {
+                executable,
+                home,
+                identity: (m.dev(), m.ino(), h.dev(), h.ino()),
+                cache: Mutex::new(None),
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (executable, home);
+            Err(err("approved Codex quota requires Unix identity checks"))
+        }
     }
-    let mut cmd = Command::new(executable);
-    cmd.arg("app-server");
-    let mut row = match rpc(cmd, None, timeout, cancel).await {
-        Ok((identity, reply)) => normalize(&identity, &reply, expected_email),
-        Err(_) => detail("error", "Codex CLI quota check did not complete."),
-    };
+    pub(crate) fn home(&self) -> &std::path::Path {
+        &self.home
+    }
+    pub(crate) fn executable(&self) -> &std::path::Path {
+        &self.executable
+    }
+    fn unchanged(&self) -> bool {
+        #[cfg(unix)]
+        {
+            use cap_std::fs::MetadataExt as _;
+            use std::os::unix::fs::{MetadataExt, PermissionsExt};
+            let Ok(m) = self.executable.symlink_metadata() else {
+                return false;
+            };
+            let Ok(d) = crate::legacy_store::root(&self.home) else {
+                return false;
+            };
+            let Ok(h) = d.dir_metadata() else {
+                return false;
+            };
+            m.is_file()
+                && m.permissions().mode() & 0o022 == 0
+                && (m.dev(), m.ino(), h.dev(), h.ino()) == self.identity
+        }
+        #[cfg(not(unix))]
+        {
+            false
+        }
+    }
+
+    async fn probe(&self, expected: &str, cancel: watch::Receiver<bool>) -> Value {
+        if !self.unchanged() || email(&json!(expected)).is_empty() {
+            return live_detail(
+                "account_mismatch",
+                "Approved Codex paths or selected account unavailable.",
+            );
+        }
+        let mut cmd = Command::new(&self.executable);
+        // Only local account RPCs, not an inference or a forced token refresh.
+        // Codex owns its own account storage; FreeHand never copies its tokens.
+        cmd.arg("app-server")
+            .current_dir(&self.home)
+            .env_clear()
+            .env("HOME", &self.home)
+            .env("CODEX_HOME", &self.home)
+            .env("PATH", "/usr/bin:/bin");
+        let mut row = match rpc(cmd, None, Some(expected), Duration::from_secs(8), cancel).await {
+            Ok((identity, reply)) if verified_identity(&identity, expected) => {
+                let mut v = normalize(&identity, &reply, expected);
+                if v["state"] == "ok" {
+                    if v["plan"] != identity["result"]["account"]["planType"] {
+                        v = detail("account_mismatch", "");
+                    } else if let Some(windows) = v["windows"].as_array_mut() {
+                        windows.retain(|w| matches!(w["minutes"].as_u64(), Some(300 | 10080)));
+                        if windows.is_empty() {
+                            v = detail("error", "");
+                        }
+                    }
+                }
+                v
+            }
+            Ok(_) => detail("account_mismatch", ""),
+            Err(_) => detail("error", ""),
+        };
+        if !self.unchanged() {
+            row = detail("account_mismatch", "");
+        }
+        live_row(row)
+    }
+    pub(crate) async fn read(
+        &self,
+        identity: impl Fn() -> Result<Option<QuotaIdentity>>,
+        fresh: bool,
+        cancel: watch::Receiver<bool>,
+    ) -> Value {
+        let mut cache = self.cache.lock().await;
+        let Ok(Some(key)) = identity() else {
+            *cache = None;
+            return live_detail(
+                "account_mismatch",
+                "Selected FreeHand account is unavailable.",
+            );
+        };
+        if !key.ready || !self.unchanged() {
+            *cache = None;
+            return live_detail(
+                "account_mismatch",
+                "Selected FreeHand account or approved Codex paths unavailable.",
+            );
+        }
+        if !fresh
+            && let Some((old, hit)) = cache.as_ref()
+            && old == &key
+            && hit.at.elapsed() < CACHE
+        {
+            return hit.value.clone();
+        }
+        let mut row = self.probe(&key.email, cancel).await;
+        if !identity().is_ok_and(|v| v.as_ref() == Some(&key)) {
+            row = live_detail(
+                "account_mismatch",
+                "Selected FreeHand account changed during quota read.",
+            );
+        }
+        // No stale success on error, account mismatch or sign-out.
+        *cache = Some((
+            key,
+            Hit {
+                at: Instant::now(),
+                value: row.clone(),
+            },
+        ));
+        row
+    }
+}
+fn live_detail(state: &str, msg: &str) -> Value {
+    let mut row = live_row(detail(state, ""));
+    row["detail"] = json!(msg);
+    row
+}
+fn live_row(mut row: Value) -> Value {
     row["name"] = json!("ChatGPT");
     row["service"] = json!("ChatGPT plan");
     row["source"] = json!("Codex CLI");
-    if let Some(o) = row.as_object_mut() {
-        o.shift_remove("fixture");
-    }
+    row.as_object_mut().unwrap().shift_remove("fixture");
     row["manage"] = json!("https://chatgpt.com/settings/usage");
-    if row["state"] == "signed_out" {
-        row["login"] = json!("codex login");
-        row["detail"] = json!("Codex CLI is signed out.");
-    } else if row["state"] == "account_mismatch" {
-        row["detail"] = json!("Codex CLI could not verify the selected ChatGPT account.");
-    } else if row["state"] == "error" {
-        row["detail"] = json!("Codex CLI could not report account limits.");
-    }
-    Ok(row)
+    row["detail"] = json!(match row["state"].as_str().unwrap_or("") {
+        "ok" => "",
+        "account_mismatch" => "Codex CLI could not verify the selected ChatGPT account.",
+        "signed_out" => "Codex CLI is signed out.",
+        _ => "Codex CLI could not report account limits.",
+    });
+    row
 }
 
 struct Hit {
@@ -558,16 +735,20 @@ test "$#" = 1 && test "$1" = app-server
 read -r line; case "$line" in *'"method":"initialize"'*) ;; *) exit 11;; esac
 printf '%s\n' '{"id":0,"result":{}}'
 read -r line; case "$line" in *'"method":"initialized"'*) ;; *) exit 12;; esac
-read -r line; case "$line" in *'"method":"account/read"'*'"refreshToken":true'*) ;; *) exit 13;; esac
-printf '%s\n' '{"method":"noise"}' '{"id":1,"result":{"account":{"email":"fixture@example.invalid","secret":"never-return-this"}}}'
+read -r line; case "$line" in *'"method":"account/read"'*'"refreshToken":false'*) ;; *) exit 13;; esac
+printf '%s\n' '{"method":"noise"}' '{"id":1,"result":{"account":{"type":"chatgpt","planType":"plus","email":"fixture@example.invalid","secret":"never-return-this"}}}'
 read -r line; case "$line" in *'"method":"account/rateLimits/read"'*) ;; *) exit 14;; esac
 printf '%s\n' '{"id":2,"result":{"rateLimits":{"planType":"plus","primary":{"usedPercent":12,"windowDurationMins":300},"secondary":{"usedPercent":42,"windowDurationMins":10080}}}}'
+read -r line; case "$line" in *'"method":"account/read"'*'"refreshToken":false'*) ;; *) exit 15;; esac
+printf '%s\n' '{"id":3,"result":{"account":{"type":"chatgpt","planType":"plus","email":"fixture@example.invalid"}}}'
 "#).unwrap();
         std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o700)).unwrap();
         let (_tx, rx) = watch::channel(false);
-        let v = read_approved_codex(&exe, "fixture@example.invalid", Duration::from_secs(2), rx)
-            .await
-            .unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let v = ApprovedQuota::new(exe, dir.path().to_path_buf())
+            .unwrap()
+            .probe("fixture@example.invalid", rx)
+            .await;
         assert_eq!(v["state"], "ok");
         assert_eq!(v["service"], "ChatGPT plan");
         assert_eq!(v["windows"][0]["used_percent"], 12.0);
