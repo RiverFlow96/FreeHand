@@ -214,3 +214,15 @@ STATE AUTH MARKED_ROOT SPEC_JSON --headless-check verifies the actual Tauri
 entry point with a marked local TLS peer and synthetic root. The live mode
 cannot be launched with the automated headless-check flag. See the native
 README for limits and the shell isolation test restriction.
+
+### Personal ChatGPT plan quota
+
+Connected text/workspace previews accept the optional trailing arguments
+`--operator-approved-quota ABS_CODEX ABS_CODEX_HOME` in addition to their existing
+explicit live/workspace consent flags. Choose the trusted native Codex executable
+and its separate private, already-signed-in account directory. The current
+Workbench rings consume verified same-email personal-plan windows from Codex's
+account-only RPCs (no model call). Invalid/ambiguous account identity or missing
+limits remain unavailable. Without these arguments there is no live quota probe.
+Headless mode continues to reject all connected modes. See the native README for
+the status command and limitations. Native OAuth sign-in remains pending.
