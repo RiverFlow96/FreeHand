@@ -631,3 +631,50 @@ Final verification: 293/293 regression contracts with actual Tauri executable
 unit tests; locked builds and strict all-target Clippy both, isolated empty-HOME
 offline and demo-quota Tauri headless checks; no missing dynamic libraries or
 lockfile changes. No real provider, account, quota or physical GUI testing.
+
+## Checkpoint 41 — actual API-key provider binding and session actor
+
+Base d681f55fe64fe0ee2b19f8e30ef239a3e99c19bc. Separate explicit
+API-key launch modes (billable if user submits prompt): native
+web/ask/terminal-api-key-text, web/ask/terminal/acp-api-key-workspace;
+Tauri --api-key-text and --api-key-workspace. Require
+--operator-approved-api-key and workspace approval where relevant.
+Original --operator-approved-live plan mode remains ChatGPT only.
+No inference at startup, no ambient keys, no fallback, no authenticated
+dispatch in tests. Supports official API-key Responses, approved HTTPS
+OpenAI-compatible Chat and Anthropic Messages via existing LegacyStore,
+BoundSession, provider-specific exact builders, TLS and credential guard.
+Existing ChatGPT route/storage marker unchanged. New API binding includes
+provider name; per-session config and durable metadata pin protocol.
+Native live observer uses protected literal credential filtering for all
+three, input credentials prevented from entering the session, selected-key
+workspace result withheld. Quota only ChatGPT; missing usage in Chat or
+Anthropic not counted as reported, cache-write included as subset of input
+on new API modes; no invented billed costs. Credential tests all synthetic.
+
+Generalized durable begin/checkpoint/repair to protocol-specific calls,
+results and message shapes; unknown intent repair reports uncertainty
+without replay; old Responses fixture and ChatGPT scenarios retained.
+Actual Workbench/terminal/ACP tested, Tauri mode parser and marked desktop
+fixture tests. No live provider/account/network inference or physical GUI.
+API-key live preflight uses a reserved invalid domain and a fake private
+saved key, without submitting prompts.
+
+Next: prioritize real user workflow and remaining migration gap. ACP
+session/load must replay entire durable journal/history, no tools execute;
+existing `docs/acp.md` and original `acp.py` are reference, bounded pagination
+and truthful capabilities. Connected Workbench graphical account/settings
+navigation must not rebind a running actor; restart into explicit selected
+route only, stable Python/Electron unchanged. Safe production Bash requires
+an actually verified sandbox; cloud bwrap denied (do not bypass). Packaging,
+actual physical Wayland smoke, full replay and final compatibility review.
+Do not claim complete until cutover validated. Vertex, Azure, Bedrock, Copilot,
+advanced gateway options, richer ACP, full production shell remain unsupported
+in this Rust preview.
+
+Final verification: 304/304 full regression contracts (197.231 seconds, no
+skips), including 11 new bound API-key contracts and actual Tauri executable;
+28 native and 20 desktop unit tests; locked builds and strict all-target
+Clippy both; isolated empty-HOME offline/demo-quota desktop headless checks;
+no missing dynamic libraries or lockfile changes. Profile metadata credential
+guard is included in this final build; no actual model call or paid API use.
