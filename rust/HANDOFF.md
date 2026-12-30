@@ -407,3 +407,48 @@ all passed; actual offline and demo-quota headless also passed. Full suite
 started before the directory-lock refinement, which affects only the bound
 workspace capability. No physical GUI or mount/namespace creation test was
 performed. No lockfile changes. Direct commits only on feat/rust-migration.
+
+## Checkpoint 36 — approved personal plan quota (2026-12-30)
+
+Base f81b0d5dd07e54443123eb43b3164eea62949ca2. A new explicit launch option
+`--operator-approved-quota ABS_CODEX ABS_CODEX_HOME` is wired into the live
+connected text/workspace Workbench route and Tauri launch. Native terminal
+`quota-connected` reads the same route without opening a model turn. Executable
+and private Codex home are deliberate operator choices, separate from FreeHand
+auth, state and workspace; path identities are rechecked. No ambient API keys or
+HOME are passed to the subprocess. Initialization, account/read without forced
+refresh, account/rateLimits/read and account/read again are the only live
+protocol messages. If the first identity is unverified, no limits request occurs.
+The local account must be the same selected personal-plan email (Codex lacks a
+registration/subject ID in this RPC), with unique email in the FreeHand store.
+Nonpersonal workspaces, mismatched plan, changed identity/path, sign-out or failed
+requests report no windows. No cached success after verification failure.
+Bound sessions cannot request another account; 60-second cache with checked time.
+The existing rings and account-wide source labeling consume the returned
+5h/weekly windows; no model-specific quota is invented. Official schema:
+https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/v2/account.rs
+
+Live login is still required separately. Do not claim actual account parity from
+the synthetic stand-in: no real login, refresh, inference, quota or customer files
+were accessed. Next: make native OAuth a complete explicit operator flow with
+signature verification using OpenAI JWKS and verified issuer/audience/nonce/scopes.
+See https://developers.openai.com/siwc/token-sharing-open-source/sign-in and
+https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions.
+Reuse callback/PKCE/cancel/atomic store logic, but never accept the synthetic token
+validation in the production path. Protect id_token_hint from UI/logs and launch
+the approved system browser only by a human action. Preserve each registration;
+the original store's subject-keyed format cannot safely overwrite a different
+client ID for the same subject. Use signed synthetic JWKS and real wire contracts
+to test the production path without actual provider interaction. Continue TUI,
+ACP/providers, isolated Bash and Linux packaging/physical Wayland checks.
+
+Verification on final files: 27 native unit tests, 17 Tauri unit tests, locked
+builds, strict all-target Clippy in both crates, 22 targeted quota contracts
+(including synthetic app-server against the actual production launch/HTTP/CLI),
+28 bound workspace/text and original-store desktop contracts, actual offline
+and synthetic demo-quota Tauri headless checks with empty HOME. Full final
+regression: 260 contracts with actual Tauri binary supplied, all passed.
+The initial full run started while account verification/fixture schema were
+being edited and reported four failures in the old stand-in; the complete final
+rerun passed with no source changes during execution. No physical GUI test.
+No lockfile changes. Direct commits only to feat/rust-migration.
