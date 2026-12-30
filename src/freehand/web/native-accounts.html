@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Freehand — ChatGPT accounts</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/native-accounts.css">
+<script src="/native-accounts.js" defer></script>
+</head>
+<body class="native-account-page">
+<main class="account-shell">
+  <header class="account-brand">
+    <span class="logo">
+      <img class="on-light" src="/logo-on-light.svg" alt="Freehand">
+      <img class="on-dark" src="/logo-on-dark.svg" alt="Freehand">
+    </span>
+    <span id="mode" class="account-tag" hidden></span>
+  </header>
+  <section class="account-intro">
+    <p class="account-eyebrow">CONNECTIONS</p>
+    <h1>ChatGPT accounts</h1>
+    <p>Manage your signed-in accounts. Selecting an account applies to your next launch;
+       open conversations and pinned connections remain unchanged.</p>
+    <button id="add-account" class="account-primary" type="button" disabled>Continue with ChatGPT</button>
+  </section>
+  <section class="account-card" aria-labelledby="accounts-heading">
+    <div class="account-card-head">
+      <h2 id="accounts-heading">Saved accounts</h2>
+      <button id="refresh" class="account-button" type="button">Refresh</button>
+    </div>
+    <div id="account-list" class="account-list" aria-live="polite" aria-busy="true">
+      <p class="account-empty">Loading accounts…</p>
+    </div>
+  </section>
+  <section class="account-status-panel" aria-labelledby="activity-heading">
+    <h2 id="activity-heading">Account activity</h2>
+    <p id="account-status" role="status" aria-live="polite">Connecting to the local account manager…</p>
+    <button id="cancel-login" class="account-button" type="button" hidden>Cancel sign-in</button>
+  </section>
+  <p class="account-footnote">Credentials stay in the selected private Freehand directory.
+    Sign-in opens the system browser. Close this manager and relaunch Freehand to use your selection.</p>
+</main>
+<dialog id="logout-dialog" aria-labelledby="logout-title">
+  <h2 id="logout-title">Sign out of this account?</h2>
+  <p id="logout-account"></p>
+  <p>Freehand will attempt to revoke this registration and clear its local tokens.
+     Other accounts remain unchanged.</p>
+  <div class="account-dialog-actions">
+    <button id="logout-back" class="account-button" type="button">Cancel</button>
+    <button id="logout-confirm" class="account-button account-danger" type="button">Sign out</button>
+  </div>
+</dialog>
+</body>
+</html>
