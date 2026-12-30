@@ -27,13 +27,13 @@ pub fn read_prompt() -> io::Result<String> {
     Ok(text)
 }
 
-struct LocalClient {
+pub(crate) struct LocalClient {
     base: Url,
     token: Zeroizing<String>,
     client: Client,
 }
 impl LocalClient {
-    fn new(server: &NativeServer) -> io::Result<Self> {
+    pub(crate) fn new(server: &NativeServer) -> io::Result<Self> {
         let mut base =
             Url::parse(&server.address).map_err(|_| invalid("invalid local agent address"))?;
         if base.scheme() != "http" || base.host_str() != Some("127.0.0.1") || base.port().is_none()
@@ -64,7 +64,7 @@ impl LocalClient {
             .join(path)
             .map_err(|_| invalid("invalid native agent path"))
     }
-    async fn json(&self, path: &str, body: Option<Value>) -> io::Result<Value> {
+    pub(crate) async fn json(&self, path: &str, body: Option<Value>) -> io::Result<Value> {
         let url = self.url(path)?;
         let request = if let Some(body) = body {
             self.client.post(url).json(&body)
@@ -111,7 +111,10 @@ pub async fn ask(server: NativeServer, session: Option<&str>, text: String) -> i
     turn(&client, &id, text, emit).await
 }
 
-async fn conversation(client: &LocalClient, session: Option<&str>) -> io::Result<String> {
+pub(crate) async fn conversation(
+    client: &LocalClient,
+    session: Option<&str>,
+) -> io::Result<String> {
     Ok(if let Some(id) = session {
         if !valid_id(id) {
             return Err(invalid("invalid conversation ID"));
@@ -132,8 +135,19 @@ async fn turn(
     client: &LocalClient,
     id: &str,
     text: String,
-    mut sink: impl FnMut(&Value) -> io::Result<()>,
+    sink: impl FnMut(&Value) -> io::Result<()>,
 ) -> io::Result<()> {
+    turn_with_cancel(client, id, text, sink, tokio::signal::ctrl_c()).await
+}
+
+pub(crate) async fn turn_with_cancel(
+    client: &LocalClient,
+    id: &str,
+    text: String,
+    mut sink: impl FnMut(&Value) -> io::Result<()>,
+    cancel: impl std::future::Future<Output = io::Result<()>>,
+) -> io::Result<()> {
+    tokio::pin!(cancel);
     let prefix = format!("/api/sessions/{id}");
     let page = client.json(&prefix, None).await?;
     if page["state"]["busy"] == true || page["state"]["native_bound"] != true {
@@ -163,6 +177,14 @@ async fn turn(
         &json!({"type":"session","id":id,"mode":page["state"]["native_bound_mode"],
         "model":page["state"]["model"],"reasoning_effort":page["state"]["reasoning_effort"],"workspace":page["state"]["native_bound_workspace"]}),
     )?;
+    use futures_util::FutureExt;
+    if let Some(signal) = cancel.as_mut().now_or_never() {
+        signal?;
+        sink(
+            &json!({"type":"turn_end","status":"interrupted","summary":null,"observed_usage":null}),
+        )?;
+        return Ok(());
+    }
     client
         .json(
             &format!("{prefix}/message"),
@@ -176,7 +198,7 @@ async fn turn(
     loop {
         let chunk = tokio::select! {
             biased;
-            sig = tokio::signal::ctrl_c(), if !cancelled => {
+            sig = &mut cancel, if !cancelled => {
                 sig?;
                 cancelled = true;
                 client.json(&format!("{prefix}/interrupt"), Some(json!({}))).await?;
