@@ -525,5 +525,47 @@ this RPC); the UI identifies the source as Codex CLI and limits as account-wide.
 Cached snapshots expire after 60 seconds, and no previous success is substituted
 after a failed verification. Codex controls its own local account state; FreeHand
 never reads its tokens or sends them to a provider. This path is tested with a
-synthetic local executable, not real account quota. Interactive native login is
-a separate pending migration feature.
+synthetic local executable, not real account quota. Native account commands are described below; the graphical account manager remains pending.
+
+### Native account registration and selection (Linux preview)
+
+Use an existing owner-only FreeHand home directory selected by you. For a new
+installation create a separate private directory (`mkdir -m 700 /absolute/path`).
+The existing original `auth.json` schema is supported; no automatic migration
+or credential copying occurs.
+
+```sh
+freehand-native accounts-native /absolute/private/freehand
+freehand-native login-native /absolute/private/freehand --operator-approved-oauth --new-account
+freehand-native login-native /absolute/private/freehand --operator-approved-oauth --account SUBJECT
+freehand-native select-native /absolute/private/freehand --operator-approved-oauth SUBJECT
+freehand-native logout-native /absolute/private/freehand --operator-approved-oauth SUBJECT
+```
+
+Choose `SUBJECT` from the metadata-only account listing. Login opens your default
+system browser with the documented **Sign in with ChatGPT** authorization flow;
+complete the sign-in yourself or press Ctrl+C to cancel. The authorization URL
+is not printed. To keep retained ID tokens out of OS process arguments, the
+optional returning-account hints are omitted on the native browser flow; the
+account selector remains visible, and the returned verified identity must
+match the selected account. Login verifies RS256 using the official issuer's
+JWKS, issuer/audience/authorized party, expiry, issued-at, nonce and access-token
+hash when present. The implementation uses the already-resolved ring crypto
+library rather than a handwritten RSA primitive. No token is forwarded on
+redirect. The original host identifier and registration ID are retained.
+The subject-keyed legacy schema cannot contain two distinct registrations for
+one subject; such a second registration is refused without replacing the old one.
+A missing or withdrawn ChatGPT plan scope never inherits a previous grant.
+
+Selection changes only the store's active account; already bound sessions and
+explicit connection profiles remain pinned. Sign-out attempts revocation of
+the specified account only, then clears its local access/refresh/ID tokens,
+retaining registration/host metadata. `revoked:false` means the remote
+revocation was not confirmed; check ChatGPT Settings if needed.
+
+The live authorization origin is fixed. Tests use an explicitly marked, isolated
+signed fixture with generated RSA keys and TLS, not actual provider credentials.
+No live sign-in has been attempted in the migration lab. The existing UI account
+manager has not yet been connected to this native flow. See
+[official sign-in documentation](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+and [account lifecycle](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).

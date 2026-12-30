@@ -428,6 +428,7 @@ dependencies = [
  "provider-wire-rs",
  "reqwest",
  "responses-request-rs",
+ "ring",
  "rustix",
  "serde_json",
  "session-config-rs",
