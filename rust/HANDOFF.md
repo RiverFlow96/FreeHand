@@ -537,3 +537,54 @@ builds and strict all-target Clippy both; actual isolated empty-HOME offline/
 demo quota headless checks. No missing dynamic libraries and no lockfile
 changes. No physical GUI or real account/provider interaction. Only direct
 commits in feat/rust-migration.
+
+## Checkpoint 39 — interactive native terminal
+
+Base 0dab6b7120460de823ece3b9618fdda0937692ff. The one-shot JSONL
+terminal commands now share a per-turn event sink. New
+`terminal-connected-text` and `terminal-connected-workspace` retain the same
+approved native HTTP/SSE server and account binding across submitted prompts.
+A bounded line reader permits Ctrl+C while idle or during the active turn.
+Commands /help, /new, /resume ID, /sessions, /status, /quit, and EOF do not
+invoke models. In the append-only terminal, previews stream incrementally,
+matching durable final text is not printed twice, corrected final text
+supersedes previews, and cancelled/uncommitted preview is marked discarded.
+Tool names/status only; no arguments/output, raw tickets or credential material.
+Control characters escaped; no automatic turn retry after stream failure.
+Model/connection/workspace selection still explicit before launch. No
+new dependencies or changed lockfiles. This is a line-oriented terminal,
+not full parity with the original rich TUI.
+
+Six new real-process contracts exercise zero-request slash commands, bounded
+input, multi-turn context and resume/new, streamed response printed once,
+escaped control characters and Ctrl+C cancel/continue, idle Ctrl+C without
+EOF, and the bounded workspace tool loop. Old single-shot JSONL behavior and
+resume/interrupt contracts retained. All targeted contracts passed (24 run,
+2 desktop-only cases skipped in targeted run). No live account or quota.
+
+Next: ACP v1 adapter using the same LocalClient/turn machinery. Read
+`docs/acp.md`, `src/freehand/acp.py`, `src/freehand/acp_mcp.py` and
+`tests/test_acp.py`; consult official ACP v1 protocol. Keep an explicit
+approved workspace and account at startup; reject arbitrary client cwd,
+unsupported prompt blocks and MCP servers; expose only implemented
+capabilities. Bounded JSON-RPC newline framing, initialize, new/load as
+supported, prompt, notifications and cancel independent of blocked prompt.
+No new provider requests from handshake or list and no replay after loss.
+Independent protocol peer tests. Broader provider modes, production sandbox,
+account navigation inside connected Workbench and real Tauri packaging/
+Wayland still open.
+
+ACP reference for next stage: https://agentclientprotocol.com/protocol/v1/initialization
+and https://agentclientprotocol.com/protocol/v1/prompt-turn plus
+https://agentclientprotocol.com/protocol/v1/session-setup. ACP v1 baseline
+requires text AND resource_link prompt blocks (represent links inertly,
+never fetch them); optional richer blocks must be accurately advertised.
+Do not advertise loadSession until entire durable history can be replayed
+without executing tools. session/cancel must resolve the original prompt as
+cancelled after agent cleanup, with updates before its response.
+
+Final verification: 285 regression contracts passed with actual Tauri executable
+(183.143 seconds, no skips); 27 native and 19 desktop unit tests, locked
+builds and strict all-target Clippy both, actual Tauri empty-HOME offline and
+demo-quota headless checks; no missing dynamic libraries. No live inference,
+real account, or physical display testing. Six new terminal contracts.
