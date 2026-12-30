@@ -263,3 +263,46 @@ files or inference in the laboratory.
 both actual headless executable checks, locked builds and strict Clippy (native and
 desktop) passed. No graphical display was used; no inference or real accounts. No lockfile
 changes. The base of this stage is ddd82305373ca87a86b7e99c4c8b39d82ca4d502.
+
+Checkpoint 32C: the original-store route and account transaction are now one
+immutable BoundSession capability, tied to the retained directory descriptor.
+Both inspect-config entrypoints resolve the very same object without granting
+dispatch. AuthLab's refresh transaction (including original Python-compatible
+auth.lock and atomic private auth.json replacement) is shared internally by
+the original and synthetic modes. Only the chosen account or saved API-key
+name can supply a credential; changed active connection/account settings
+cannot reroute an already-bound session. Original mode rejects fixture tokens,
+fixture mode rejects non-fixture tokens, and the two refresh client modes cannot
+be interchanged. The original OAuth refresh target is fixed to auth.openai.com;
+the actual provider endpoint comes from the approved pinned route, not a
+subsequent request. Parsed auth/refresh values and replaced token values are
+wiped on release where managed (not a guarantee of locked memory).
+
+The marked auth-lab-call saved_config path invokes the new shared dispatch
+boundary, using its explicit numeric-loopback TLS CA and offline model only.
+The library exposes dispatch_live only to a future trusted application caller
+that supplies explicit operator approval; the current CLI/Tauri expose no
+live dispatch action. Wrong model, lack of approval and wrong store/transport
+mode are rejected before a provider operation. Original-schema unit tests
+use canary credentials and a compile-time test-only refresh response, never
+the network; production code has no injectable refresh reply. They cover
+concurrent refresh exactly once, pinned account despite switching defaults,
+terminal versus malformed responses, cancellation, scope withdrawal, key
+selection, marker rejection and preservation of unrelated account and schema
+fields. Existing TLS contracts exercise real loopback dispatch. No real
+credential store, login, quota or provider call was exercised.
+
+Next: wire BoundSession into the actual permitted Workbench session actor and
+native CLI/TUI entrypoint, with an explicit user-facing live-action permission
+gate and safe workspace tools; complete production OAuth login and quota
+wiring, replay, packaging and a graphical smoke test. No cutover or claim of
+production readiness until those gates are met. Base: 7343bd4ecaf3c450f542e9f471a3bf8e3d3964e7.
+
+32C verification: 27 Rust unit tests (five new original-mode tests), 230 of
+231 contract cases in the full standalone suite plus the separately run
+desktop-only preflight case (8/8 standalone + actual Tauri preflight), 14
+Tauri tests, native and desktop locked builds, strict all-target Clippy and
+both actual executable headless checks with empty temporary homes. ldd
+reported no missing libraries with the isolated Debian runtime overlay.
+No real provider, real credentials, account sign-in or physical GUI used.
+Both lockfiles unchanged.

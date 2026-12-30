@@ -122,3 +122,17 @@ no implicit ambient data are enforced. The synthetic TLS auth lab also reads
 saved config using the same reader and pins the account through refresh.
 Production credential acquisition, writes, OAuth, provider dispatch and the
 actual production Workbench launch remain gated. No provider expense.
+
+### Checkpoint 32C: immutable credential transaction
+
+`accounts.rs::BoundSession` is a private-state pinned capability produced by
+`LegacyStore::bind` (original) or `AuthLab::bind_saved` (marked fixture).
+The app-facing config preflight uses its metadata only; the existing
+saved-config mock TLS CLI operation goes through its shared transaction.
+Original and fixture token validation/refresh transport modes are isolated;
+original auth refresh uses the fixed official origin and existing Python
+lock/atomic storage schema. `dispatch_live` is an approval-gated library
+entrypoint, with no production CLI/Tauri caller yet. Unit tests exercise its
+original-mode transaction with test-compiled canned replies only, while the
+saved-config contract uses actual local TLS. Production UI/agent wiring,
+OAuth sign-in, quotas, permission tools, packaging and GUI parity remain open.
