@@ -164,3 +164,12 @@ CSV/TSV and raster previews are bounded; PDF/office downloads are allowed
 without rendering, and HTML/SVG preview as text. Images attached to a
 conversation stay in its isolated lab folder and reload with history.
 No external image URLs, project writes or model requests are made.
+
+### Original configuration preflight
+
+`freehand-tauri-fixture --inspect-config ABSOLUTE_PRIVATE_HOME APPROVED_HTTPS_ORIGIN [CONNECTION_ID]`
+performs the same read-only Unix preflight as the native CLI before any GUI or
+network initialization. It does not start an agent, log in, read ambient HOME
+or write account settings. Output contains only route metadata; existing
+preview launch modes are unchanged. Test with synthetic copies only. Actual
+production provider dispatch and graphical cutover are not yet enabled.
