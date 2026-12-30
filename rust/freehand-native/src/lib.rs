@@ -41,6 +41,7 @@ pub mod process_fixture;
 mod projects;
 pub mod provider;
 pub mod quota;
+pub mod session_route;
 pub mod sessions;
 mod settings;
 pub mod steering;
@@ -206,9 +207,27 @@ impl Fixture {
         })
     }
     fn issue(&self, scope: &str) -> io::Result<String> {
+        self.issue_held(scope, None)
+    }
+    fn issue_held(&self, scope: &str, held: Option<&String>) -> io::Result<String> {
         let mut tickets = self.tickets.lock().expect("ticket lock");
         let now = Instant::now();
         tickets.retain(|_, (_, expiry)| *expiry > now);
+        // A valid held ticket keeps already-rendered image and SSE URLs valid.
+        // Reuse a live ticket for the same scope on repeated authenticated opens.
+        let existing = held
+            .filter(|ticket| tickets.get(*ticket).is_some_and(|(s, _)| s == scope))
+            .cloned()
+            .or_else(|| {
+                tickets
+                    .iter()
+                    .find(|(_, (s, _))| s == scope)
+                    .map(|(t, _)| t.clone())
+            });
+        if let Some(value) = existing {
+            tickets.insert(value.clone(), (scope.to_owned(), now + TICKET_TTL));
+            return Ok(value);
+        }
         if tickets.len() >= 128 {
             return Err(io::Error::other("Too many active fixture tickets"));
         }
@@ -364,7 +383,7 @@ async fn handle(
             "not_implemented",
         );
     }
-    let issue = |scope: &str| match f.issue(scope) {
+    let issue = |scope: &str| match f.issue_held(scope, query.get("held")) {
         Ok(ticket) => ok(json!({"ticket":ticket,"expires_in":TICKET_TTL.as_secs()})),
         Err(_) => error(
             StatusCode::TOO_MANY_REQUESTS,
@@ -928,10 +947,27 @@ mod tests {
         fixture.tickets.lock().unwrap().get_mut(&session).unwrap().1 =
             Instant::now() - Duration::from_secs(1);
         assert!(!fixture.ticket(Some(&session), "/api/sessions/native-fixture/events"));
-        for _ in 0..128 {
-            fixture.issue("/api/workbench/bootstrap.js").unwrap();
+        let ticket = fixture.issue("/api/workbench/bootstrap.js").unwrap();
+        for _ in 0..130 {
+            assert_eq!(
+                fixture.issue("/api/workbench/bootstrap.js").unwrap(),
+                ticket
+            );
         }
-        assert!(fixture.issue("/api/workbench/bootstrap.js").is_err());
+        assert_eq!(
+            fixture
+                .issue_held("/api/workbench/bootstrap.js", Some(&ticket))
+                .unwrap(),
+            ticket
+        );
+        for i in 0..127 {
+            fixture.issue(&format!("/api/sessions/s{i}/")).unwrap();
+        }
+        assert!(fixture.issue("/api/sessions/overflow/").is_err());
+        assert_eq!(
+            fixture.issue("/api/workbench/bootstrap.js").unwrap(),
+            ticket
+        );
     }
 
     #[tokio::test]

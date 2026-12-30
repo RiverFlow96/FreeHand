@@ -56,6 +56,10 @@ function browser(render = false) {
     // what an overview that is shown goes on to draw
     pickerName: () => "", loadCommands() {}, prefetchModels() {}, queueMicrotask, dispatchEvent() {}, Event: class {},
   });
+  const clearStart = app.indexOf("function clearNativePreview()");
+  const clearEnd = app.indexOf("function nativePreview(", clearStart);
+  assert.ok(clearStart >= 0 && clearEnd > clearStart, "native preview cleanup missing");
+  vm.runInContext(app.slice(clearStart, clearEnd), context);
   vm.runInContext(app.slice(app.indexOf("const place ="), app.indexOf("const locationBody =")), context);
   vm.runInContext(app.slice(app.indexOf("const recall ="), app.indexOf("view.folded =")), context);
   vm.runInContext(app.slice(app.indexOf("async function loadOverview("), sessionStatus), context);

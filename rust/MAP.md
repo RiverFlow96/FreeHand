@@ -93,3 +93,21 @@ transient text when the authoritative assistant message arrives, and
 updates the existing tool card in place. Original history, usage and
 provider framing remain unchanged; real provider streaming requires
 production routing and a separate credential-safe observation policy.
+
+### Checkpoint 32A: session connection resolution
+
+`freehand-native/src/session_route.rs` resolves legacy flat and named saved
+connection metadata with explicit session selection, independent credential
+availability and origin approval. It reuses `accounts::Route` and the
+gated model list, catalog and effort helpers. `inspect-session-route` is
+read-only; `auth-lab-call` selects the same pinned route for actual mock
+HTTPS dispatch when passed config-shaped settings and selection. No real
+provider launch or credential store has been enabled.
+
+### Checkpoint 32A audit repair
+
+Snapshot scope enforcement in `sessions.rs`; bounded UI draft requests and storage
+in `lab_http.rs` and `lab.rs`; same-scope ticket reuse/renewal in `lib.rs` and
+`lab_http.rs`; pinned provider controls in `session_route.rs` and `main.rs`.
+Mixed revision ordering matches in Python `workbench_state.py`. Native HTTP/TLS
+contracts and the Python navigation harness cover the reproduced failures.

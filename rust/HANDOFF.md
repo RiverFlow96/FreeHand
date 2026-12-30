@@ -165,3 +165,61 @@ Checkpoint 31: actual native Workbench session SSE now receives incremental publ
 Verification: 20 Rust unit tests, 88 independent native contracts (5 streaming, 11 WS Workbench, 5 agent lab, 6 process, 5 workspace, 7 HTTP, 11 TLS, 25 WS transport, 4 Chat, 4 Anthropic, 5 Files), 14 original Python streaming/server regressions, 13 Tauri tests and 2 executable headless checks, 1 Node handler DOM-stub test: 138 checks passed. Rust Anything provider-wire and bash-format gates: 463 recorded and 208 held-out match; 16 changed-answer canaries. Strict native/Tauri all-target Clippy, locked builds with unchanged lockfiles, JS syntax and clean diff; no graphical Wayland test. Earlier failed TLS fallback test was due to the test peer reading its already-consumed request body again; corrected mock framing and all 11 passed on rerun. No live credentials/model or API cost.
 
 Next: prioritize an actual usable Rust/Tauri application launch and production-oriented native provider/account configuration routing, with explicit separated preview and real modes and safe handling of user auth. Use local mock replay plus original snapshots to validate end-to-end parity; no real credentials or real inference without authorization. Complete native primary CLI/TUI, original Workbench functionality gaps and packaging/lift. Avoid further detached fixtures unless they unblock concrete production parity.
+
+Checkpoint 32A: added an immutable native session connection resolver, shared by the new read-only
+`inspect-session-route` preflight and actual synthetic TLS account dispatch. It resolves legacy flat
+config and named connection profiles, honors the active profile's flat overrides (matching Python
+materialize), selects inactive profiles without inheriting active settings, and pins the chosen
+account, model, reasoning effort and approved HTTPS origin before acquiring a credential. Unknown or
+revoked profiles and unsupported advanced routing options fail closed; requests whose model differs
+from the pinned model are refused before any credential or provider operation. Catalog and effort
+normalization use existing gated Rust Anything ports. Synthetic TLS uses the pinned profile and
+proves the active Alice account remains unchanged when a turn sends Bob's fixture credential. There
+is no actual sign-in, quota consumption or credential access. No changes to the production CLI,
+Tauri launch or live user configuration stores; this is a routing foundation, not production cutover.
+The next step wires this resolver into an explicitly authorized native application mode and credential
+storage/refresh, then production agent dispatch and packaging. Advanced gateway/model options, other
+providers, production tool boundaries and live account tests remain open.
+
+Verification 32A (Linux, Rust 1.97.0): 20 native unit tests, 16 auth/TLS contracts, four session-route
+contracts (including 24 catalog/effort subcases against the Python originals), and six snapshot
+regression contracts: 46 tests passed. Native locked build and strict all-target Clippy passed, after
+a behavior-preserving fix of a pre-existing manual-multiple-of lint. No new dependencies or lockfile
+changes. Tauri build/graphical validation remains pending: this executor lacks GLib/GIO, GTK and
+WebKitGTK development pkg-config definitions. Do not merge or replace a stable installation solely
+on these native results. No actual model requests.
+
+Checkpoint 32A audit repair (30 December): all five reproduced findings from the offline migration audit
+now have regression coverage and fixes. Snapshot readers check descriptor link count and device on Unix
+and use nonblocking no-follow opens; directory traversal checks device identity. Workbench UI state
+accepts up to 16 MB per state request and bounds saved values to 24 MB (the native atomic file cap is
+32 MB). Same-scope live tickets are reused and renewed, preventing unnecessary session reloads and
+ticket exhaustion; cross-scope tokens remain invalid. The session route now uses the original
+provider request builders to pin reasoning, standard service tier and output-cap fields before
+credential access; inconsistent controls are rejected. The mixed whole-key versus per-entry revision
+defect is fixed in both native and Python persistence without dropping independent tab updates.
+The navigation fixture includes the real native preview cleanup helper. Tests: 221 native HTTP/TLS/
+WS/agent/session contract executions passed, 21 native Rust unit tests, 20 focused Python tests
+(including 17 navigation scenarios); locked native build and strict all-target Clippy pass. No
+new dependencies or lockfile changes. No real authentication or inference. Tauri metadata and
+headless parser can be audited independently; full Tauri desktop build/GUI validation is still
+pending due to missing Linux development packages. Keep the pull request a draft until this gate
+and further production-mode tests are complete.
+
+Checkpoint 32A desktop validation (30 December): the audited tree
+`1ae0f48dddc39336b01beb3b602e07d8a95c63f0` was built from the exact published commit
+`baa39b3792609990843f9ac15e781ca85acae179` using Rust 1.97.0 on Debian 13.
+Official signed Debian snapshot development packages were downloaded and extracted
+into a private sysroot, with existing exact SONAME links and missing official runtime
+packages in a separate overlay. No system installation or repository dependency changes.
+PKG_CONFIG_SYSROOT_DIR/PKG_CONFIG_PATH pointed at the extracted metadata. Actual
+`cargo build --locked --manifest-path desktop-tauri/Cargo.toml` passed; ldd reported no missing
+libraries. The real executable passed `--headless-check` (offline session and composer)
+and `--demo-quota --headless-check` (synthetic 5h/7d indicators), using an empty temporary
+home. The desktop test binary passed all 13 tests, including persistent sessions, project
+selection, attachments and quota. All-target Clippy with -D warnings also passed. No actual accounts or provider requests.
+GUI rendering on physical Hyprland/Wayland remains unverified: the cloud executor has
+no graphical display and denies creation of Unix-domain sockets. This checkpoint
+validates the desktop preview build and headless behavior, not replacement of the
+production Electron application. Real provider/credential and production-mode
+integration remain the next milestone.

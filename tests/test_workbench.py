@@ -342,6 +342,18 @@ def test_out_of_order_unload_writes_cannot_replace_newer_draft():
     assert json.loads(workbench_state.read()["freehand.drafts"]) == {"B": "other"}
 
 
+def test_mixed_revision_formats_do_not_restore_stale_drafts():
+    key = "freehand.drafts"
+    workbench_state.patch({key: {"a": "new"}}, "tab", 2)
+    workbench_state.patch({key: '{"a":"stale"}'}, "tab", 1)
+    assert json.loads(workbench_state.read()[key]) == {"a": "new"}
+    workbench_state.patch({key: None}, "tab", 3)
+    workbench_state.patch({key: {"b": "stale-new-entry"}}, "tab", 2)
+    assert key not in workbench_state.read()
+    workbench_state.patch({key: {"c": "other-client"}}, "other", 1)
+    assert json.loads(workbench_state.read()[key]) == {"c": "other-client"}
+
+
 def test_explicit_project_move_leaves_original_context_and_empty_folder(client, tmp_path):
     sid = create(client, True)
     c = client.hub.controller(sid)

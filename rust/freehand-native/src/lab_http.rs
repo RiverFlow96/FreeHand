@@ -2,6 +2,7 @@
 use super::*;
 use axum::body::to_bytes;
 const MAX_BODY: usize = 1_000_000;
+const MAX_UI_BODY: usize = 16_000_000;
 type Shared = Arc<std::sync::Mutex<lab::Lab>>;
 async fn run<T: Send + 'static>(
     lab: Shared,
@@ -297,7 +298,14 @@ pub(super) async fn handle(
             .and_then(|p| p.strip_suffix("/message"))
             .is_some_and(sessions::valid_id)
             && result!(run(lab.clone(), |l| Ok(l.project_mode())).await);
-        let bytes = match to_bytes(body, if project_message { 6_000_000 } else { MAX_BODY }).await {
+        let limit = if path == "/api/workbench/state" {
+            MAX_UI_BODY
+        } else if project_message {
+            6_000_000
+        } else {
+            MAX_BODY
+        };
+        let bytes = match to_bytes(body, limit).await {
             Ok(v) => v,
             Err(_) => {
                 return error(
@@ -763,7 +771,7 @@ pub(super) async fn handle(
                     "error",
                 );
             }
-            match f.issue(&scope) {
+            match f.issue_held(&scope, query.get("held")) {
                 Ok(ticket) => ok(json!({"ticket":ticket,"expires_in":TICKET_TTL.as_secs()})),
                 Err(_) => error(
                     StatusCode::TOO_MANY_REQUESTS,

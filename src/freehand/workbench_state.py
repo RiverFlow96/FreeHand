@@ -51,7 +51,7 @@ def patch(changes: dict[str, Any], client: str = "", seq: int = 0) -> dict[str, 
             db.execute("INSERT OR REPLACE INTO revisions VALUES (?, ?, ?)", (key, client, seq))
             return True
         for key, value in changes.items():
-            if not isinstance(key, str) or len(key) > 200 or not (key.startswith("freehand.") or key in KEYS):
+            if not isinstance(key, str) or len(key) > 200 or "\x1f" in key or not (key.startswith("freehand.") or key in KEYS):
                 raise ValueError("Unknown UI state key.")
             if isinstance(value, dict):
                 # Patch individual drafts, not the whole dictionary: two tabs can save different sessions safely.
@@ -62,16 +62,30 @@ def patch(changes: dict[str, Any], client: str = "", seq: int = 0) -> dict[str, 
                         merged = {}
                 except ValueError:
                     merged = {}
+                whole = db.execute("SELECT seq FROM revisions WHERE key = ? AND client = ?", (key, client)).fetchone()
+                if client and whole and whole[0] >= seq:
+                    continue
+                changed = False
                 for name, item in value.items():
+                    if not isinstance(name, str) or len(name) > 200 or "\x1f" in name:
+                        raise ValueError("Invalid draft entry key.")
                     if not newer(key + "\x1f" + name):
                         continue
+                    changed = True
                     if item is None:
                         merged.pop(name, None)
                     else:
                         merged[name] = item
+                if not changed:
+                    continue
                 value = json.dumps(merged, ensure_ascii=False)
-            elif not newer(key):
-                continue
+            else:
+                latest = db.execute(
+                    "SELECT MAX(seq) FROM revisions WHERE client = ? AND key >= ? AND key < ?",
+                    (client, key + "\x1f", key + "\x20"),
+                ).fetchone()[0]
+                if (client and latest is not None and latest >= seq) or not newer(key):
+                    continue
             if value is None:
                 db.execute("DELETE FROM ui WHERE key = ?", (key,))
             elif isinstance(value, str) and len(value.encode()) <= LIMIT:

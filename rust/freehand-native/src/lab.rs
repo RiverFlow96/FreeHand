@@ -2942,6 +2942,7 @@ impl Lab {
     pub fn save_ui(&self, body: &Value) -> io::Result<Value> {
         let changes = body["changes"]
             .as_object()
+            .filter(|o| o.len() <= 100)
             .ok_or_else(|| invalid("Invalid UI changes"))?;
         let client = body["client"]
             .as_str()
@@ -2981,6 +2982,13 @@ impl Lab {
                     .and_then(|s| serde_json::from_str::<Value>(s).ok())
                     .filter(Value::is_object)
                     .unwrap_or(json!({}));
+                if data["revisions"][k][client]
+                    .as_u64()
+                    .is_some_and(|old| old >= seq)
+                {
+                    continue;
+                }
+                let mut changed = false;
                 for (name, item) in patch {
                     if name.len() > 200 || name.contains('\u{1f}') {
                         return Err(invalid("Invalid UI entry key"));
@@ -2993,14 +3001,19 @@ impl Lab {
                     ) {
                         continue;
                     }
+                    changed = true;
                     if item.is_null() {
                         old.as_object_mut().unwrap().remove(name);
                     } else {
                         old[name] = item.clone();
                     }
                 }
-                data["values"][k] = json!(old.to_string());
-            } else if newer(&mut data["revisions"], k, client, seq) {
+                if changed {
+                    data["values"][k] = json!(old.to_string());
+                }
+            } else if !newer_entry_exists(&data["revisions"], k, client, seq)
+                && newer(&mut data["revisions"], k, client, seq)
+            {
                 if v.is_null() {
                     data["values"].as_object_mut().unwrap().remove(k);
                 } else if v.is_string() {
@@ -3010,9 +3023,29 @@ impl Lab {
                 }
             }
         }
+        let total = data["values"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|v| v.as_str().map_or(0, str::len))
+            .sum::<usize>();
+        if total > 24_000_000 {
+            return Err(io::Error::new(
+                io::ErrorKind::FileTooLarge,
+                "Saved drafts exceed native storage budget",
+            ));
+        }
         write_json(&self.root, "ui.json", &data)?;
         Ok(json!({"ok":true}))
     }
+}
+fn newer_entry_exists(revisions: &Value, key: &str, client: &str, seq: u64) -> bool {
+    let prefix = format!("{key}\u{1f}");
+    revisions.as_object().is_some_and(|entries| {
+        entries.iter().any(|(k, v)| {
+            k.starts_with(&prefix) && v[client].as_u64().is_some_and(|old| old >= seq)
+        })
+    })
 }
 fn newer(revisions: &mut Value, key: &str, client: &str, seq: u64) -> bool {
     if revisions[key][client]

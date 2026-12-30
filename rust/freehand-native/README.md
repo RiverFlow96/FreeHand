@@ -324,3 +324,17 @@ restart the incomplete assistant preview is discarded; durable tool intent
 and completed results remain. These previews are not persisted as model
 context. Assistant preview is capped at 128 KiB and the recent tool preview
 at 6000 bytes. The installed stable Electron/Python app is unchanged.
+
+## Session connection routing preflight (checkpoint 32A)
+
+`freehand-native inspect-session-route` reads a bounded JSON object from stdin:
+`settings` (config.json-shaped, no credentials), `selection` (optional
+connection_id, model and reasoning_effort), `availability` (non-secret
+account IDs and key variable names only), and `approved_origin` (explicit
+HTTPS origin). It resolves a pinned route without reading any account or
+environment file, performing I/O to providers, or changing settings.
+Active profile flat values override stale active profile copies; inactive
+profiles remain independent. Unsupported advanced options and missing
+credentials are rejected. This is not a production login command.
+`auth-lab-call` accepts the same settings/selection fields in its fixture
+spec and verifies the model matches before fetching synthetic credentials.
