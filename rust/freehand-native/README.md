@@ -360,3 +360,38 @@ TLS. The library's original-store live entrypoint requires explicit operator
 approval and is not exposed by the native CLI or Tauri yet. It does not allow
 a subsequent request to override the endpoint, selected account or model.
 Original and synthetic stores/refresh transports are deliberately distinct.
+
+## Checkpoint 33 — pinned connected text actor (opt-in)
+
+The native Workbench can now launch a separate, explicitly approved text-only
+ChatGPT Responses session using a saved FreeHand connection on Unix. The
+default is still offline. Both commands require **existing, distinct,
+owner-only absolute directories** for conversations and original authentication.
+Use a fresh conversation directory; it is permanently marked with the selected
+provider, model, account, mode, and authentication directory identity. An
+offline lab or a different connection cannot adopt its history.
+
+The live entry point is
+`web-connected-text STATE AUTH APPROVED_HTTPS_ORIGIN CONNECTION_ID_OR_DASH --operator-approved-live`.
+This is a manual operator action: sending text may use the selected ChatGPT
+plan quota. Startup does not contact the provider. No project, shell, file
+attachment, tool execution, queued turns, automatic login, or account switching
+is supported in this mode. The configured model and reasoning settings are
+pinned; the HTTP composer cannot override the connection or enable tools. Each
+submitted turn permits only one provider response. Tool calls returned despite
+the empty tool list are rejected, not executed. The current checkpoint is
+completed-response text, not live token streaming. Provider session affinity
+and caching are not enabled yet.
+
+The independent test entry point `web-bound-fixture STATE AUTH` reads a JSON
+specification from stdin with an explicit selection, approved origin,
+provider_base/provider_origin, refresh_base/refresh_origin and CA certificate.
+It accepts only a marked synthetic account directory and numeric-loopback TLS
+peers, and the offline-fixture model. It exercises the identical pinned actor,
+durable checkpoints, account refresh and restart without actual credentials or
+inference. Production mode cannot use the synthetic store.
+
+Run `python -m unittest bound_agent_contract` with the native binary compiled,
+`PYTHONPATH=src:rust/freehand-native/tests`, and the original Python runtime
+available to the independent test runner. The suite uses only loopback peers.
+No installed application, real account, quota or external project is modified.
