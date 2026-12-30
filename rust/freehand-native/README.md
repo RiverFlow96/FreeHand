@@ -600,3 +600,37 @@ and state machine. The synthetic callback URL is available only through the
 private test fixture handoff, never the renderer. Browser DOM interactions are
 tested with an independent Node test harness; physical Linux desktop rendering
 and real ChatGPT consent remain unverified in the migration environment.
+
+## Interactive connected terminal (checkpoint 39)
+
+The terminal uses the same pinned native server as the Workbench for every
+prompt, rather than starting a server per message. No provider request is
+sent until a nonempty non-command line is entered. Choose an explicit private
+state/auth directory, connection and approved HTTPS origin:
+
+    freehand-native terminal-connected-text ABS_STATE ABS_AUTH APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-live
+    freehand-native terminal-connected-workspace ABS_STATE ABS_AUTH ABS_ROOT APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-live --operator-approved-workspace
+
+Same workspace capability and account binding as the corresponding one-shot
+commands; no shell execution, ambient configuration, or automatic sign-in.
+Single-line prompts (100,000 UTF-8 bytes), `/help`, `/new` (lazy new session),
+`/sessions` (up to 100 visible IDs), `/resume ID`, `/status`, `/quit` and EOF.
+Ctrl+C interrupts the active turn, or exits while waiting for input. This is
+an append-only terminal, not the original full-screen rich TUI: transient
+text that fails to commit is explicitly marked discarded, and a durable
+answer supersedes a differing transient preview. Normal streamed replies
+are printed once. Tool names/status only; no arguments, output, event
+tickets or credentials. Control characters in server data are escaped.
+Counters report observed session usage, not quota estimates.
+
+After a failed or disconnected turn the client exits rather than submitting
+another prompt or replaying an ambiguous operation. Restart and explicitly
+resume after checking the durable conversation. The original JSONL ask
+commands share the same per-turn event stream and retain their output shape.
+
+Tests: marked TLS fixtures `terminal-bound-fixture ABS_STATE ABS_AUTH SPEC_FILE`
+and `terminal-bound-workspace-fixture ABS_STATE ABS_AUTH ABS_MARKED_ROOT SPEC_FILE`
+use the same real terminal loop. No provider requests from slash commands;
+multi-turn context, new/resume, streamed answer once, escaped control sequences,
+interrupt/continue and workspace tool visibility are covered by independent
+process contracts. No real account or quota is used by these tests.
