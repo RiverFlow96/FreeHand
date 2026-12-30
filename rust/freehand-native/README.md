@@ -435,3 +435,59 @@ reasoning (subsets, not additions), and count of reported usage records. The
 synthetic mode remains unbillable. An interrupted or lost live call may still
 consume quota; this counter is not the provider's plan-usage meter or a cost
 estimate. Older conversations start counting at the upgrade, not retroactively.
+
+## Checkpoint 35 — explicitly approved development workspace
+
+The connected actor now has a **separate** Linux workspace mode. Text-only
+launches remain unchanged and reject all tools. Workspace mode requires the
+operator to select an existing, absolute, owner-only root, separate from
+conversation storage and authentication. No automatic chmod, workspace
+adoption, or startup mutation of the selected project is performed. The
+root's device/inode is part of the durable connection binding. A directory
+descriptor lock serializes native runtimes; path and mount identities are
+checked again for operations. Existing nested visible directories are
+supported, but directory creation, deletion, hidden files, symlinks,
+hardlinks, mount crossings and unrecognized file types are refused.
+
+Manual opt-in Workbench launch:
+
+    freehand-native web-connected-workspace STATE AUTH ROOT APPROVED_ORIGIN CONNECTION_OR_DASH --operator-approved-live --operator-approved-workspace
+
+For a terminal JSON-lines turn, replace web-connected-workspace with
+ask-connected-workspace, optionally append an existing SESSION_ID, and
+provide the prompt on stdin. Account/model, root and permissions are fixed
+before dispatch. This mode may consume plan quota and may send explicitly
+requested permitted file contents to the selected provider. Use a dedicated
+private workspace copy if the project contains sensitive material or other
+concurrent editors. The selected account's literal access and refresh
+credentials are refused in tool inputs/results; blocked credential and
+internal filenames are never exposed. This is not a guarantee against other
+arbitrary secrets in user-provided source files.
+
+The sole tool workspace_files permits listing a directory, reading a UTF-8
+file, creating a new file without clobbering, or replacing a file after a
+matching SHA-256 read. Files are bounded to 64 KiB, directories to 512 entries,
+and paths to 12 visible relative components. Replacement uses an atomic
+exchange and checks the preserved prior entry; concurrent modification
+fails or is reported as an unknown outcome with previous data preserved.
+Native runtimes cannot share the workspace lock. A local editor that does
+not honor the lock can still race; do not edit the same file simultaneously.
+Each turn has at most eight provider responses, seven single-tool rounds,
+a whole-turn deadline and durable intent/result checkpoints. No tool can
+run after the last usable provider round; cancellation or process loss
+never repeats an earlier mutation. An operation already underway may
+have completed.
+
+Tests use web-bound-workspace-fixture STATE AUTH MARKED_ROOT with synthetic
+TLS JSON specification on stdin, or ask-bound-workspace-fixture STATE AUTH
+MARKED_ROOT SPEC_JSON [SESSION_ID] with a prompt on stdin. The synthetic root
+requires an owner-owned .native-bound-workspace-fixture marker containing
+exactly "native synthetic workspace" and one newline; a live launch refuses it.
+Neither mode can overlap auth/session directories. A different root cannot
+reopen existing bound conversations.
+
+Shell/Bash remains disabled in this mode: the cloud's Bubblewrap probe
+failed creating the isolated network namespace's NETLINK_ROUTE socket
+(Operation not permitted). No fallback to unsandboxed execution was added,
+and no claims about real shell execution or the user's physical Linux are
+made. Actual provider/account and plan quota were not exercised.
