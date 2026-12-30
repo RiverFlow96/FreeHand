@@ -84,6 +84,27 @@ class AccountContract(unittest.TestCase):
         self.assertEqual([x[1]["authorization"] for x in p.requests],["Bearer fixture-access-a","Bearer fixture-access-b"])
         self.assertEqual(self.read()["active"],"alice")
 
+    def test_pinned_saved_connection_routes_actual_tls_request(self):
+        self.init(); p=self.provider(); o=self.oauth()
+        spec=self.spec(p,o)
+        spec["settings"]={
+            "provider":"openai-responses","auth":"chatgpt","chatgpt_account":"alice",
+            "model":"offline-fixture","active_connection":"alice-profile",
+            "connections":{
+                "alice-profile":{"name":"Alice","config":{}},
+                "bob-profile":{"name":"Bob","config":{
+                    "provider":"openai-responses","auth":"chatgpt",
+                    "chatgpt_account":"bob","model":"offline-fixture"}}}}
+        spec["selection"]={"connection_id":"bob-profile"}
+        actual=self.call(spec)
+        self.assertEqual(actual["route"]["account"],"bob")
+        self.assertEqual(p.requests[0][1]["authorization"],"Bearer fixture-access-b")
+        self.assertEqual(self.read()["active"],"alice")
+        spec["selection"]["model"]="a-different-model"
+        self.call(spec,ok=False)
+        self.assertEqual(len(p.requests),1)
+        self.assertFalse(o.requests)
+
     def test_expired_account_rotates_only_selected_record(self):
         before=self.init(True);p=self.provider();o=self.oauth()
         out=self.call(self.spec(p,o))
