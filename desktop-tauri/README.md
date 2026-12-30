@@ -225,4 +225,19 @@ Workbench rings consume verified same-email personal-plan windows from Codex's
 account-only RPCs (no model call). Invalid/ambiguous account identity or missing
 limits remain unavailable. Without these arguments there is no live quota probe.
 Headless mode continues to reject all connected modes. See the native README for
-the status command and limitations. Native OAuth sign-in remains pending.
+the status command and limitations. Native account commands are described below; graphical sign-in remains pending.
+
+### Native account commands
+
+The Tauri preview executable also exposes `--accounts-native ABS_AUTH`,
+`--login-native ABS_AUTH --operator-approved-oauth --new-account`,
+`--login-native ABS_AUTH --operator-approved-oauth --account SUBJECT`,
+`--select-native ABS_AUTH --operator-approved-oauth SUBJECT`, and
+`--logout-native ABS_AUTH --operator-approved-oauth SUBJECT`.
+These call the same native Rust account flow as the terminal executable, before
+initializing the graphical Workbench. They are explicit operator actions, not
+automatic login on startup. On Linux the login command opens the default
+system browser; select the correct ChatGPT account and consent there.
+The signed local TLS tests use generated RSA keys; no real account has been
+accessed. The graphical account picker and in-app login/consent workflow still
+need their native runtime integration. See the native README for limits.
