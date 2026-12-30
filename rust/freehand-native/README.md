@@ -634,3 +634,43 @@ use the same real terminal loop. No provider requests from slash commands;
 multi-turn context, new/resume, streamed answer once, escaped control sequences,
 interrupt/continue and workspace tool visibility are covered by independent
 process contracts. No real account or quota is used by these tests.
+
+## Restricted native ACP v1 (checkpoint 40)
+
+An external ACP client can start the native agent as a stdio subprocess:
+
+    freehand-native acp-connected-workspace ABS_STATE ABS_AUTH ABS_ROOT APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-live --operator-approved-workspace
+
+The connection uses the existing explicit, immutable bound workspace/account
+route. Supply the exact approved absolute root as `cwd` in `session/new`, with
+an empty `mcpServers` array. It never adopts a root or credential supplied by
+the external client, nor launches client MCP processes.
+
+This preview supports `initialize`, `session/new`, `session/prompt`,
+`session/cancel`, and streaming `session/update`. UTF-8 text and resource
+links are supported; links are inert text references, not fetched. Session
+creation/handshake perform no inference. Up to 64 session IDs per process
+and four concurrent prompts in distinct sessions; another prompt in a busy
+session is rejected. Model/tool updates are ordered; tool arguments/output
+are omitted. Tool calls have unique per-process IDs and terminal statuses.
+Matching streamed and durable text is emitted once; uncommitted or
+superseded preview text is marked rather than repeated silently. Cancellation
+returns `cancelled` after cleanup, with success `end_turn` or bounded error
+otherwise. Cancel/EOF affect active turns without repeating a request.
+A failed ambiguous session is quarantined from further prompts in that ACP
+process. Input is bounded to 1 MiB JSON lines, prompt 100,000 bytes, with
+bounded reader/writer queues. Broken output or EOF cancels outstanding work.
+
+Unsupported features are not advertised: load/replay, images, embedded
+resources, audio, MCP registration, client filesystem/terminal delegation,
+model selection, gateways, authentication flows and custom system prompts.
+Use the original Python ACP for those capabilities until migrated. This is
+not full protocol parity.
+
+The fixture command `acp-bound-workspace-fixture ABS_STATE ABS_AUTH ABS_MARKED_ROOT SPEC_FILE`
+is for independent offline TLS tests only, with the same marked workspace
+and marked auth restrictions as the other native fixtures. No real model or
+quota is used. Protocol references:
+https://agentclientprotocol.com/protocol/v1/initialization,
+https://agentclientprotocol.com/protocol/v1/prompt-turn,
+https://agentclientprotocol.com/protocol/v1/session-setup.
