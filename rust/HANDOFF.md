@@ -588,3 +588,46 @@ Final verification: 285 regression contracts passed with actual Tauri executable
 builds and strict all-target Clippy both, actual Tauri empty-HOME offline and
 demo-quota headless checks; no missing dynamic libraries. No live inference,
 real account, or physical display testing. Six new terminal contracts.
+
+## Checkpoint 40 — restricted native ACP v1
+
+Base eb7e465681b90217230f25b3f546dfd1cf83ad1e. Explicit commands
+`acp-connected-workspace ABS_STATE ABS_AUTH ABS_ROOT APPROVED_ORIGIN CONNECTION_OR_- --operator-approved-live --operator-approved-workspace`
+and marked `acp-bound-workspace-fixture`. Reuses LocalClient, durable native
+server and one-turn event sink. External cancellation shared with the terminal
+via a pinned future; early cancellation before POST avoids a new turn, in-flight
+submission is not retried, active interruption waits for terminal/idle. JSON-RPC
+v1 initialize/new/prompt/cancel and session/update; bounded stdin and stdout
+queues, four concurrent session turns, busy and duplicate request ID rejection,
+text/resource_link inert references, only approved cwd and empty MCP list.
+No model request for handshake/new, exact account pinned, private arguments
+and raw output not projected, tool call IDs paired, incremental assistant
+chunks and durable final dedupe, cancellation response follows updates.
+EOF cleanup cancels active turns; failed ambiguous session cannot submit again.
+No arbitrary client root/MCP/system prompt/settings or new dependencies.
+Explicitly unsupported: loadSession (entire history replay not yet migrated),
+attachments, client-supplied MCP, client terminal/fs, richer ACP capabilities
+and full provider parity. Original Python ACP remains available.
+
+Eight subprocess contracts on independent marked TLS workspace/auth exercise
+validation/no inference, inert links, actual workspace tools + continuation,
+stream once, independent/concurrent sessions, busy/duplicate ID, cancel one
+and continue, EOF cleanup closed stdout and oversized frame rejection. Existing JSONL and
+interactive terminal contracts retained.
+
+Next: production-origin-bound API-key Chat Completions and Anthropic native
+actor integration using existing reviewed transport/builders and explicit
+operator-selected profile + private auth/config. Preserve model-facing
+protocol and existing account isolation; no live request in tests, no paid
+API. Extend actual Workbench, terminal and ACP route, with synthetic TLS
+fixtures and explicit model/profile. ACP replay (complete history, no
+execution) and optional MCP/attachment capabilities remain open. In-session
+account navigation, genuine sandboxed Bash (fail closed until available),
+packaging/Wayland and install smoke must still be finished. No claim of full
+migration.
+
+Final verification: 293/293 regression contracts with actual Tauri executable
+(no skips, 194.137 seconds), including 8 ACP contracts. 27 native and 19 Tauri
+unit tests; locked builds and strict all-target Clippy both, isolated empty-HOME
+offline and demo-quota Tauri headless checks; no missing dynamic libraries or
+lockfile changes. No real provider, account, quota or physical GUI testing.
