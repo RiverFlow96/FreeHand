@@ -89,8 +89,8 @@ def test_web_serves_the_same_brand_assets_that_ship_on_disk():
 
 def test_readme_shows_real_fixture_promotional_artwork_and_preserves_upstream_attribution():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    urls = re.findall(r'src="(docs/brand/threadcrest-(?:overview|features)\.png)"', readme)
-    assert set(urls) == {"docs/brand/threadcrest-overview.png", "docs/brand/threadcrest-features.png"}
+    urls = re.findall(r'src="(docs/brand/threadcrest-(?:overview|features)-crest\.png)"', readme)
+    assert set(urls) == {"docs/brand/threadcrest-overview-crest.png", "docs/brand/threadcrest-features-crest.png"}
     assert "# Threadcrest" in readme
     assert "https://github.com/microsoft/FreeHand" in readme
     assert "not affiliated with" in readme

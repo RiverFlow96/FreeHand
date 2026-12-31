@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/threadcrest-overview.png" alt="Threadcrest — an AI development workbench" width="100%">
+  <img src="docs/brand/threadcrest-overview-crest.png" alt="Threadcrest — an AI development workbench" width="100%">
 </p>
 
 # Threadcrest
@@ -14,7 +14,7 @@ An independent, local-first AI development workbench for organizing coding conve
 ## Features
 
 <p align="center">
-  <img src="docs/brand/threadcrest-features.png" alt="Threadcrest: multi-session workspace, Git graph, plan usage, accounts and previews" width="100%">
+  <img src="docs/brand/threadcrest-features-crest.png" alt="Threadcrest: multi-session workspace, Git graph, plan usage, accounts and previews" width="100%">
 </p>
 
 | Capability | What it does |
