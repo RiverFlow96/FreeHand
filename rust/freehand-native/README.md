@@ -760,3 +760,76 @@ prepared command. Automatic in-app restart is not yet implemented.
 
 The original standalone account-manager and marked synthetic mode remain
 available. No new dependencies or general shell execution were introduced.
+
+## Opt-in isolated Bash (checkpoint 44, target-host verification required)
+
+Linux-only, explicit approval. A current distro-provided, non-setuid,
+root-owned `/usr/bin/bwrap` with `--bind-fd`, the namespace restrictions
+used below, plus `/usr/bin/bash` and `/usr/bin/prlimit` are required.
+The existing safe file-only and text-only modes are unchanged.
+
+Run the standalone benign self-test on the target machine **before**
+connecting a provider:
+
+```sh
+cargo build --locked --manifest-path rust/freehand-native/Cargo.toml
+rust/freehand-native/target/debug/freehand-native sandbox-check --operator-approved-sandbox
+```
+
+It prints `"status":"verified"` only if the actual sandbox passed all
+gates: new user/PID/mount/network/IPC/UTS/cgroup namespaces, no capabilities
+or new privileges, no inherited extra FDs or selected ambient environment,
+read-only system runtime, a fresh tmpfs, project-only write, inaccessible
+outside canary, background process termination and forced timeout. It
+uses a fresh temporary synthetic tree, no provider requests, project or
+actual account. Each connected Bash startup repeats the same gate; missing
+or unsupported bwrap, denied namespaces, or failed checks refuse startup.
+No unsafe fallback or weakened isolation flags.
+
+For a real ChatGPT-connected session after the self-test:
+
+```sh
+freehand-native terminal-connected-shell ABS_STATE ABS_AUTH ABS_PROJECT APPROVED_ORIGIN CONNECTION_OR_- \
+  --operator-approved-live --operator-approved-workspace --operator-approved-sandbox
+```
+
+`web-connected-shell`, `ask-connected-shell` (optional existing exact
+session ID), and `acp-connected-shell` are available under the same
+approvals. The analogous `*-api-key-shell` commands instead require
+`--operator-approved-api-key` (provider may bill). State, auth and
+project must be separate private directories, with the native executable
+outside the writable project; the shell binding cannot be silently
+opened as a different capability. The model gets only the new `bash`
+tool: cwd /workspace, 30s default / 120s max, bounded captured text,
+no detached work or networking. Durable tool intent/result uses the
+existing transaction and interrupted/execution-uncertain results are
+not re-executed on resume.
+
+The child is a single-threaded internal exec path, not a web or arbitrary
+process launcher: validates exact device/inode/mount and root-owned
+tool identity, scans project entries for nested mounts, hardlinks, shared
+writable files, special files/sockets and foreign owners, passes only the
+approved directory descriptor to Bubblewrap, clears the environment,
+binds the root read-write at /workspace, binds distro runtime read-only
+and does not mount host auth, state, home, /etc, /run or host /tmp. The
+shell uses no profile and limited file/CPU/address space/process/open FD
+resources. The startup handshake distinguishes entered sandbox from
+unconfirmed execution. No additional crate dependency.
+
+Use a dedicated trusted, private checkout with no secrets, no host
+IPC endpoints, no hardlinks to external files, no nested mounts and no
+concurrent local-user mutation. Shell can modify and read **all** files
+inside the explicitly approved project, including hidden files: do
+not approve a private home or a directory with credentials. This is a
+local sandbox using the installed kernel and Bubblewrap, not a VM or
+total CPU/memory/disk quota; it cannot defend against a hostile local
+operator or kernel vulnerability. Network-dependent builds and
+persistent background services are intentionally unsupported.
+
+The actual namespace self-test has **not run successfully in the cloud**:
+a previous benign namespace probe was denied by that environment.
+The local build and deterministic launch/approval/refusal tests do not
+establish runtime confinement. The required target-host self-test is a
+blocking condition for actual model-controlled execution.
+Primary reference: https://github.com/containers/bubblewrap/blob/main/bwrap.xml
+and https://github.com/containers/bubblewrap/blob/main/bubblewrap.c .
