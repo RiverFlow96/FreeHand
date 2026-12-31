@@ -858,7 +858,7 @@ The review is read-only; adoption verifies the exact snapshot and destination,
 writes a staged isolated offline lab, then atomically publishes without
 overwriting an existing destination. No model calls occur. A receipt identifies
 the new session ID, which is intentionally different from the source ID.
-Message timestamps are normalized to import time, and usage is not carried into
+Legacy reasoning items and recognized harness status lines are discarded, not transferred. Message timestamps are normalized to import time, and usage is not carried into
 the new lab. User-visible text can itself contain sensitive information; choose
 the snapshot carefully. Unsupported roles, context, attached images, tool
 activity, edits, incomplete or divergent journals, and running sessions fail

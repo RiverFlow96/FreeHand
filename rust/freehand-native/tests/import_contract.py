@@ -43,7 +43,9 @@ class ImportContract(unittest.TestCase):
     def make_history(self):
         self.items = [
             {"role":"user","content":[{"type":"input_text","text":"Hola, ¿qué tal?"}]},
+            {"type":"reasoning","id":"synthetic-reasoning","summary":[{"type":"summary_text","text":"not-copied"}]},
             {"type":"message","role":"assistant","content":[{"type":"output_text","text":"¡Muy bien!"}]},
+            {"type":"message","role":"developer","content":[{"type":"input_text","text":"[harness] turn 1 | context 1 tokens | total in 1 (0 cached) out 1 | 0.1 min elapsed"}]},
             {"role":"user","content":"Second message"},
             {"role":"assistant","content":"Second reply"}
         ]

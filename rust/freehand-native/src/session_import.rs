@@ -22,7 +22,7 @@ fn text(v: &Value, role: &str) -> io::Result<String> {
             return Err(reject("only plain text messages are supported"));
         }
         let kind = a[0]["type"].as_str();
-        if !matches!((role, kind), ("user", Some("input_text" | "text")) | ("assistant", Some("output_text" | "text"))) {
+        if !matches!((role, kind), ("user" | "developer", Some("input_text" | "text")) | ("assistant", Some("output_text" | "text"))) {
             return Err(reject("non-text transcript block"));
         }
         a[0]["text"].as_str().ok_or_else(|| reject("invalid message text"))?.to_owned()
@@ -73,12 +73,34 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
     let data = parse(session)?;
     let m = parse(meta)?;
     if data["id"] != id || !matches!(m["status"].as_str(), Some("idle" | "replied"))
-        || m["transcript_edit_pending"] == true || m["native_active_turn"] == true
+        || !matches!(m["transcript_edit_pending"], Value::Null | Value::Bool(false))
+        || !matches!(m["native_active_turn"], Value::Null | Value::Bool(false))
         || m["transcript_sha"].as_str() != Some(&format!("{:x}", Sha256::digest(transcript))) {
         return Err(reject("snapshot identity, finalized status or transcript digest mismatch"));
     }
     let tx = parse(transcript)?;
-    let items = tx["items"].as_array().ok_or_else(|| reject("missing transcript items"))?;
+    let raw_items = tx["items"].as_array().ok_or_else(|| reject("missing transcript items"))?;
+    let mut items = Vec::new();
+    for item in raw_items {
+        // Legacy responses can contain model reasoning and harness status-line
+        // notes even in purely conversational sessions. Never adopt either.
+        if item["type"] == "reasoning" && item["role"].is_null() {
+            continue;
+        }
+        if matches!(item["role"].as_str(), Some("developer" | "user")) {
+            let role = item["role"].as_str().unwrap_or("");
+            if let Ok(note) = text(&item["content"], role)
+                && note.starts_with("[harness] turn ")
+                && note.contains(" | context ")
+                && note.contains(" tokens | total in ")
+                && note.ends_with(" min elapsed")
+                && !note.contains('\n')
+            {
+                continue;
+            }
+        }
+        items.push(item);
+    }
     if items.is_empty() || items.len() % 2 != 0 || items.len() > MAX_TURNS * 2 {
         return Err(reject("invalid or oversized turn sequence"));
     }
@@ -106,7 +128,7 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
     for raw in  journal[..journal.len()-1].split(|b| *b == b'\n') {
         let v = parse(raw)?;
         match v["kind"].as_str() {
-            Some("user") if v["images"].as_u64().unwrap_or(0) == 0
+            Some("user") if (v["images"].is_null() || v["images"].as_u64() == Some(0))
                 && v["queued"] != true && v["steered"] != true && v["context_only"] != true =>
                 visible.push(("user",text(&v["text"],"user")?)),
             Some("assistant") => visible.push(("assistant",text(&v["text"],"assistant")?)),
