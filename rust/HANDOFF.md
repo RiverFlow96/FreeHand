@@ -789,3 +789,38 @@ child invocation and refusal of a live shell headless fixture; new unit
 tests cover fixed sandbox argv, unsafe project entry rejection, bounded
 inputs and approval gates. Actual successful namespace isolation and
 Wayland remain target-host tests, not established by these results.
+
+## Checkpoint 45 — independent native candidate and detached offline adoption
+
+The stable Python/Electron launcher remains unchanged. Native release
+packaging is opt-in and independent; the manual CI workflow builds from
+locked Rust manifests, runs synthetic contracts, checks the candidate archive,
+and uploads an artifact without publishing a release.
+
+Added a Linux-only, explicitly marked detached-snapshot adoption workflow:
+read-only plan with SHA-256 confirmation of source, session and destination;
+validated bounded plain-text message pairs cross-checked against independently
+stored journal and transcript; no original-home discovery, account/config
+read, provider binding, or model call. Legacy reasoning and recognized status
+notes are not transferred. Create a fresh staged offline lab and atomically
+publish without replacing an existing destination. The adopted session can
+reopen and continue offline; timestamps are normalized, and source files are
+unchanged. Unsupported tool/image histories, edits, active or incomplete
+sessions and paths outside the selected snapshot fail closed. The protocol is
+documented in the native README. Do not mark an original or running store.
+
+Fresh build after workspace reset: Rust 1.101.0, release backend locked build
+completed in 3m27s, no dynamic-library omissions. Release executable SHA-256:
+`cbcac55864a363210ae4590513e7209430ef231b0fae48940421700b5f2e0e3f`.
+45/45 targeted contracts passed against that executable (5 adoption, 7 lab,
+6 HTTP fixture, 6 session, 4 session-route, 11 WebSocket lab, 6 lab settings).
+6/6 Python packaging/verifier tests passed separately. Prior 312/312 full
+contracts and the actual desktop debug build were measured before the
+workspace reset, not rerun against this release backend. The optimized
+Tauri executable, physical Wayland window, and actual namespace isolation
+remain unverified. No real model, actual account or subscription quota used.
+
+Outstanding: richer history import and UI, model settings/drafts, real
+account/provider UI and safe relaunch, PTY/MCP/project/write workflows,
+native full GUI host acceptance, and complete package/upgrade tests. Retain
+the default stable launcher until the acceptance checklist passes.

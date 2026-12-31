@@ -368,10 +368,13 @@ confinement. A failure must not be worked around by weakening the sandbox.
 - [ ] Real host Bubblewrap namespace self-test; isolated Bash is networkless
       and cannot run arbitrary host or detached services. Design safe networked
       build delegation and full interactive terminal parity separately.
-- [ ] Migrate existing conversation history, model settings and drafts with
-      an explicit, reversible state adoption path. Native currently reads an
-      explicit snapshot or writes a separate lab/bound state, not legacy home
-      adoption; never copy credentials or overwrite original sessions.
+- [ ] Finish existing conversation history migration with the explicit Linux
+      detached-snapshot CLI adoption path documented in
+      [native runtime README](../rust/freehand-native/README.md#explicit-offline-history-adoption-linux).
+      It imports finalized plain-text pairs into fresh offline state only,
+      without credentials or provider bindings. Tool-bearing and image history,
+      original timestamps, model settings, draft migration, and user-facing
+      adoption UI remain open; never overwrite original sessions.
 - [ ] Complete account/provider workflow (automatic checked relaunch, broader
       provider/gateway coverage, account/model switching and full UI parity).
       Current live routes are opt-in, origin/model/account-bound and tested

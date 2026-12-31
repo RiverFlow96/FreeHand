@@ -99,7 +99,7 @@ class ImportContract(unittest.TestCase):
         self.assertNotIn("never-copy",(native/"session.json").read_text())
         self.assertEqual(json.loads((native/".state/meta.json").read_text())["model_calls"],0)
         # Exercise actual browser backend entry point twice, no use of real providers.
-        for _ in range(2):
+        for attempt in range(2):
             proc = subprocess.Popen([BIN,"web-lab",str(self.dest)],env=self.env,cwd=self.home,
                                     stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             try:
@@ -113,9 +113,23 @@ class ImportContract(unittest.TestCase):
                 self.assertEqual(res.status,200,raw)
                 self.assertIn("Second reply",json.dumps(json.loads(raw)))
                 conn.close()
+                if attempt == 1:
+                    conn = http.client.HTTPConnection(addr.hostname, addr.port, timeout=10)
+                    conn.request("POST", f"/api/sessions/{new_id}/message",
+                                 body=json.dumps({"text":"Continue offline","mode":"steer"}),
+                                 headers={"Authorization":"Bearer "+parse_qs(addr.query)["token"][0],
+                                          "Content-Type":"application/json"})
+                    res=conn.getresponse()
+                    self.assertEqual(res.status,200,res.read())
+                    conn.close()
             finally:
                 proc.terminate()
                 proc.communicate(timeout=10)
+        continued=json.loads((native/"transcript.json").read_text())["items"]
+        self.assertEqual(continued[-2]["content"],"Continue offline")
+        self.assertEqual(continued[-1]["content"],"Offline fixture response: Continue offline")
+        self.assertEqual(json.loads((native/".state/meta.json").read_text())["model_calls"],0)
+        self.assertEqual(prior,self.source_hashes())
         self.adopt(plan["digest"],ok=False)
 
     def test_reject_digest_change(self):
