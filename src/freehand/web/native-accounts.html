@@ -22,7 +22,7 @@
   <section class="account-intro">
     <p class="account-eyebrow">CONNECTIONS</p>
     <h1>ChatGPT accounts</h1>
-    <p>Manage your signed-in accounts. Selecting an account applies to your next launch;
+    <p>Manage your signed-in accounts. Selecting an account changes the default for connections that use it;
        open conversations and pinned connections remain unchanged.</p>
     <button id="add-account" class="account-primary" type="button" disabled>Continue with ChatGPT</button>
   </section>
@@ -33,6 +33,23 @@
     </div>
     <div id="account-list" class="account-list" aria-live="polite" aria-busy="true">
       <p class="account-empty">Loading accounts…</p>
+    </div>
+  </section>
+  <section id="connected-launch" class="account-card" hidden aria-labelledby="next-connection-heading">
+    <div class="account-card-head"><h2 id="next-connection-heading">Next connection</h2></div>
+    <div class="account-connection-form">
+      <p class="account-connection-summary" id="pinned-connection"></p>
+      <p>Agent turns are paused while this window is open. Changing the default account does not change the pinned connection.</p>
+      <label>Saved profile<select id="next-profile" disabled></select></label>
+      <p id="profile-route" class="account-connection-summary"></p>
+      <label>New private state directory<input id="next-state" placeholder="/absolute/path/to/new-empty-state" maxlength="2048" autocomplete="off"></label>
+      <p>Choose an existing empty owner-only directory. The current conversation directory will not be reused.</p>
+      <button id="prepare-launch" type="button" class="account-button" disabled>Prepare next launch</button>
+      <div id="next-result" class="account-launch-result" hidden>
+        <p>Close this manager and the connected FreeHand window, then run this command to start the selected connection without changing the old conversations.</p>
+        <textarea id="launch-command" readonly rows="4" aria-label="Prepared launch command"></textarea>
+        <button id="select-command" type="button" class="account-button">Select command to copy</button>
+      </div>
     </div>
   </section>
   <section class="account-status-panel" aria-labelledby="activity-heading">

@@ -41,3 +41,11 @@ body.native-account-page { min-height: 100vh; height: auto; overflow: auto; back
 #logout-account { font-weight: 600; color: var(--ink) !important; }
 @media (max-width: 620px) { .account-shell { padding: 24px 16px; } .account-brand { margin-bottom: 28px; }
   .account-row { grid-template-columns: 1fr; gap: 12px; } .account-actions { justify-content: flex-start; } }
+.account-connection-form { display: grid; gap: 12px; padding: 16px; }
+.account-connection-form label { display: grid; gap: 5px; }
+.account-connection-form input, .account-connection-form select, .account-connection-form textarea {
+  width: 100%; border: 1px solid var(--hair); background: var(--raised); color: var(--ink);
+  padding: 10px; border-radius: var(--radius-m); font: inherit; }
+.account-connection-summary { color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.account-launch-result { display: grid; gap: 8px; }
+.account-launch-result[hidden] { display: none; }
