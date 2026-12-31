@@ -7,7 +7,7 @@
 **One workspace. Many threads.**
 An independent, local-first AI development workbench for organizing coding conversations, inspecting changes and keeping your development tools close.
 
-[Features](#features) · [Install from source](#install-from-source) · [Rust preview](#rust--tauri-preview) · [Compatibility](#compatibility) · [License](#license-and-attribution)
+[Website](https://riverflow96.github.io/Threadcrest/) · [Features](#features) · [Install from source](#install-from-source) · [Rust preview](#rust--tauri-preview) · [Compatibility](#compatibility) · [License](#license-and-attribution)
 
 > **Version 0.3.0 (source).** Threadcrest is an independent fork of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). The repository includes the experimental Rust/Tauri migration. The original Python/Electron architecture remains available. See the migration handoff before adopting the native preview for real work.
 
