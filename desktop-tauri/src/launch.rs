@@ -65,6 +65,7 @@ pub struct Launch {
     pub mode: Mode,
     pub smoke: Option<Duration>,
     pub headless: bool,
+    pub expected_route: Option<String>,
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
@@ -133,6 +134,21 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
             rest.first().cloned(),
         ));
     }
+    let expected_route = if let Some(i) = args.iter().position(|a| a == "--expect-route") {
+        let digest = args
+            .get(i + 1)
+            .filter(|d| {
+                d.len() == 64
+                    && d.bytes()
+                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            })
+            .ok_or("invalid prepared route fingerprint")?
+            .clone();
+        args.drain(i..=i + 1);
+        Some(digest)
+    } else {
+        None
+    };
     let headless = if let Some(i) = args.iter().position(|a| a == "--headless-check") {
         args.remove(i);
         true
@@ -334,7 +350,21 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
     {
         return Err("headless check accepts only temporary synthetic modes".into());
     }
+    if expected_route.is_some()
+        && !matches!(
+            mode,
+            Mode::ConnectedText(..)
+                | Mode::ConnectedWorkspace(..)
+                | Mode::ConnectedApiKey(..)
+                | Mode::ConnectedQuota(..)
+        )
+    {
+        return Err(
+            "prepared route only applies to an explicitly approved connected launch".into(),
+        );
+    }
     Ok(Command::Run(Launch {
+        expected_route,
         mode,
         smoke,
         headless,
@@ -469,6 +499,7 @@ mod tests {
                 mode: Mode::Scratch,
                 smoke: None,
                 headless: false,
+                expected_route: None,
             }))
         );
         assert!(matches!(

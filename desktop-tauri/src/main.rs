@@ -22,13 +22,90 @@ struct Runtime {
     server: Mutex<Option<freehand_native::NativeServer>>,
     _session_tmp: Option<TempDir>,
     _webview_tmp: TempDir,
+    account_manager: Mutex<Option<(freehand_native::NativeServer, TempDir)>>,
+    account_context: Option<freehand_native::accounts::oauth::manager::LaunchContext>,
 }
 impl Runtime {
+    fn close_accounts(&self) {
+        if let Ok(mut manager) = self.account_manager.lock() {
+            manager.take();
+        }
+    }
     fn stop(&self) {
+        self.close_accounts();
         if let Ok(mut server) = self.server.lock() {
             server.take();
         }
     }
+}
+fn account_context(
+    mode: &Mode,
+) -> Option<freehand_native::accounts::oauth::manager::LaunchContext> {
+    use freehand_native::accounts::oauth::manager::LaunchContext;
+    let (state, auth, origin, workspace, api_key, quota) = match mode {
+        Mode::ConnectedText(s, a, o, _) => (s, a, o, None, false, None),
+        Mode::ConnectedWorkspace(s, a, w, o, _) => (s, a, o, Some(w.clone()), false, None),
+        Mode::ConnectedApiKey(s, a, o, _, w) => (s, a, o, w.clone(), true, None),
+        Mode::ConnectedQuota(s, a, o, _, w, e, h) => {
+            (s, a, o, w.clone(), false, Some((e.clone(), h.clone())))
+        }
+        _ => return None,
+    };
+    Some(LaunchContext {
+        executable: std::env::current_exe().ok()?,
+        state: state.clone(),
+        auth: auth.clone(),
+        origin: origin.clone(),
+        workspace,
+        api_key,
+        quota,
+    })
+}
+fn open_account_window(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(window) = app.get_webview_window("connected-accounts") {
+        window.set_focus()?;
+        return Ok(());
+    }
+    let runtime = app.state::<Runtime>();
+    let context = runtime
+        .account_context
+        .clone()
+        .ok_or_else(|| io::Error::other("Connected account manager unavailable"))?;
+    let mut manager = runtime
+        .account_manager
+        .lock()
+        .map_err(|_| io::Error::other("Account window unavailable"))?;
+    if manager.is_some() {
+        return Err(io::Error::other("Wait for the previous account window to close").into());
+    }
+    let server = runtime
+        .server
+        .lock()
+        .map_err(|_| io::Error::other("Agent unavailable"))?;
+    let source = server
+        .as_ref()
+        .ok_or_else(|| io::Error::other("Agent unavailable"))?;
+    let account_server = tauri::async_runtime::block_on(source.open_connected_accounts(context))?;
+    drop(server);
+    let address: tauri::Url = account_server.address.parse()?;
+    let origin = address.origin();
+    let profile = private_temp("freehand-connected-accounts-")?;
+    let window =
+        WebviewWindowBuilder::new(app, "connected-accounts", WebviewUrl::External(address))
+            .title("FreeHand — Accounts and next connection")
+            .inner_size(800.0, 760.0)
+            .min_inner_size(460.0, 500.0)
+            .data_directory(profile.path().to_path_buf())
+            .devtools(false)
+            .on_navigation(move |url| {
+                url.origin() == origin && url.username().is_empty() && url.password().is_none()
+            })
+            .on_new_window(|_, _| NewWindowResponse::Deny)
+            .on_permission_request(|_, _| PermissionResponse::Deny)
+            .build()?;
+    *manager = Some((account_server, profile));
+    window.set_focus()?;
+    Ok(())
 }
 fn private_temp(prefix: &str) -> io::Result<TempDir> {
     let mut builder = tempfile::Builder::new();
@@ -76,6 +153,36 @@ fn fixture_spec(path: &Path) -> io::Result<serde_json::Value> {
         return Err(io::Error::other("fixture JSON too large"));
     }
     serde_json::from_slice(&raw).map_err(io::Error::other)
+}
+async fn start_expected(
+    mode: Mode,
+    expected: Option<String>,
+) -> io::Result<(freehand_native::NativeServer, Option<TempDir>)> {
+    let Some(expected) = expected else {
+        return start(mode).await;
+    };
+    let (state, auth, origin, connection, workspace, api_key, quota) = match mode {
+        Mode::ConnectedText(s, a, o, c) => (s, a, o, c, None, false, None),
+        Mode::ConnectedWorkspace(s, a, w, o, c) => (s, a, o, c, Some(w), false, None),
+        Mode::ConnectedApiKey(s, a, o, c, w) => (s, a, o, c, w, true, None),
+        Mode::ConnectedQuota(s, a, o, c, w, e, h) => (
+            s,
+            a,
+            o,
+            c,
+            w,
+            false,
+            Some(freehand_native::quota::ApprovedQuota::new(e, h).map_err(io::Error::other)?),
+        ),
+        _ => return Err(io::Error::other("Prepared route requires connected mode")),
+    };
+    Ok((
+        freehand_native::start_connected_checked(
+            state, auth, origin, connection, workspace, true, api_key, quota, expected,
+        )
+        .await?,
+        None,
+    ))
 }
 async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<TempDir>)> {
     match mode {
@@ -223,7 +330,7 @@ fn request_json(
     let method = if body.is_some() { "POST" } else { "GET" };
     write!(
         conn,
-        "{method} {path} HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{data}",
+        "{method} {path} HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\nOrigin: http://{host}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{data}",
         data.len()
     )?;
     let mut raw = Vec::new();
@@ -412,9 +519,37 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Mode::AccountManager(..) | Mode::AccountManagerFixture(..)
     );
     let smoke = launch.smoke;
+    let next_connection = account_context(&launch.mode);
     let app = tauri::Builder::default()
+        .on_menu_event(|app, event| {
+            if event.id() == "connected-accounts"
+                && let Err(e) = open_account_window(app)
+            {
+                // Never render raw provider/auth errors or prompt text.
+                eprintln!("Account manager unavailable: {e}");
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_title(
+                        "FreeHand — Finish active tasks or close the existing account manager",
+                    );
+                }
+            }
+        })
         .setup(move |app| {
-            let (server, session_tmp) = tauri::async_runtime::block_on(start(launch.mode))?;
+            if next_connection.is_some() {
+                use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+                let accounts = MenuItemBuilder::with_id(
+                    "connected-accounts",
+                    "Manage accounts and next connection…",
+                )
+                .accelerator("Ctrl+Shift+A")
+                .build(app)?;
+                let submenu = SubmenuBuilder::new(app, "Connections")
+                    .item(&accounts)
+                    .build()?;
+                app.set_menu(MenuBuilder::new(app).item(&submenu).build()?)?;
+            }
+            let (server, session_tmp) =
+                tauri::async_runtime::block_on(start_expected(launch.mode, launch.expected_route))?;
             let address: tauri::Url = server.address.parse()?;
             let origin = address.origin();
             let page_origin = origin.clone();
@@ -426,10 +561,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 server: Mutex::new(Some(server)),
                 _session_tmp: session_tmp,
                 _webview_tmp: webview_tmp,
+                account_manager: Mutex::new(None),
+                account_context: next_connection,
             });
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
                 .title(if account_manager {
                     "FreeHand — ChatGPT accounts"
+                } else if app.state::<Runtime>().account_context.is_some() {
+                    "FreeHand — Connected Rust preview"
                 } else {
                     "FreeHand — Rust preview (offline)"
                 })
@@ -464,6 +603,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build(tauri::generate_context!())?;
     app.run(|handle, event| {
+        if matches!(&event, RunEvent::WindowEvent {label,event:tauri::WindowEvent::Destroyed,..} if label=="connected-accounts")
+            && let Some(runtime)=handle.try_state::<Runtime>()
+        {
+            runtime.close_accounts();
+            if let Some(main)=handle.get_webview_window("main") {
+                let _=main.set_title("FreeHand — Connected Rust preview");
+            }
+        }
+
         if matches!(event, RunEvent::Exit)
             && let Some(runtime) = handle.try_state::<Runtime>()
         {
@@ -489,6 +637,143 @@ mod tests {
         body: Option<serde_json::Value>,
     ) -> serde_json::Value {
         request_json(server, path, body).unwrap()
+    }
+    #[cfg(unix)]
+    #[test]
+    fn connected_manager_pauses_actor_and_prepares_checked_new_profile() {
+        use serde_json::json;
+        use std::os::unix::fs::PermissionsExt;
+        let auth = private_temp("freehand-accounts-auth-").unwrap();
+        let state = private_temp("freehand-accounts-state-").unwrap();
+        let next = private_temp("freehand-accounts-next-").unwrap();
+        let put = |name: &str, data: serde_json::Value| {
+            let p = auth.path().join(name);
+            std::fs::write(&p, data.to_string()).unwrap();
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600)).unwrap();
+        };
+        let record = |email: &str, k: &str| json!({"email":email,"refresh_token":format!("not-a-real-token-{k}"),"plan_usage":true});
+        put(
+            "auth.json",
+            json!({"active":"bob","accounts":{"alice":record("alice@example.invalid","a"),"bob":record("bob@example.invalid","b")}}),
+        );
+        let profile = |subject: &str| json!({"provider":"openai-responses","auth":"chatgpt","chatgpt_account":subject,"model":"gpt-6.3-astra"});
+        let cfg = |alice: &str| {
+            json!({"provider":"openai-responses","auth":"chatgpt","chatgpt_account":"bob","model":"gpt-6.3-astra",
+            "active_connection":"bob-profile","connections":{"bob-profile":{"name":"Bob","config":profile("bob")},"alice-profile":{"name":"Alice","config":profile(alice)}}})
+        };
+        put("config.json", cfg("alice"));
+        let mode = Mode::ConnectedText(
+            state.path().into(),
+            auth.path().into(),
+            "https://api.openai.com".into(),
+            Some("bob-profile".into()),
+        );
+        let ctx = account_context(&mode).unwrap();
+        let (server, _) = tauri::async_runtime::block_on(start(mode)).unwrap();
+        let id = request(&server, "/api/sessions", Some(json!({})))["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let manager =
+            tauri::async_runtime::block_on(server.open_connected_accounts(ctx.clone())).unwrap();
+        assert!(tauri::async_runtime::block_on(server.open_connected_accounts(ctx)).is_err());
+        assert_eq!(
+            request(&server, "/api/state", None)["native_accounts_paused"],
+            true
+        );
+        assert!(request_json(&server, "/api/sessions", Some(json!({}))).is_err());
+        assert!(
+            request_json(
+                &server,
+                &format!("/api/sessions/{id}/message"),
+                Some(json!({"text":"must not run"}))
+            )
+            .is_err()
+        );
+        let info = request(&manager, "/api/accounts", None);
+        assert_eq!(info["connected"]["current"]["route"]["account"], "bob");
+        assert!(!info.to_string().contains("not-a-real-token"));
+        request(
+            &manager,
+            "/api/accounts/action",
+            Some(json!({"action":"select","subject":"alice"})),
+        );
+        for _ in 0..100 {
+            if request(&manager, "/api/accounts", None)["operation"]["status"] == "done" {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(request(&manager, "/api/accounts", None)["active"], "alice");
+        assert_eq!(
+            request(&server, "/api/state", None)["chatgpt_account"],
+            "bob"
+        );
+        let wrong = json!({"profile":"alice-profile","state":state.path()});
+        assert!(request_json(&manager, "/api/accounts/prepare", Some(wrong)).is_err());
+        let plan = request(
+            &manager,
+            "/api/accounts/prepare",
+            Some(json!({"profile":"alice-profile","state":next.path()})),
+        );
+        assert_eq!(plan["route"]["route"]["account"], "alice");
+        assert!(!plan.to_string().contains("not-a-real-token"));
+        assert_eq!(std::fs::read_dir(next.path()).unwrap().count(), 0);
+        let args = plan["arguments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .skip(1)
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        let Command::Run(prepared) = launch::parse(args).unwrap() else {
+            panic!("invalid prepared command")
+        };
+        assert!(prepared.expected_route.is_some());
+        drop(manager);
+        for _ in 0..100 {
+            if request(&server, "/api/state", None)["native_accounts_paused"] == false {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(
+            request(&server, "/api/state", None)["native_accounts_paused"],
+            false
+        );
+        put("config.json", cfg("bob"));
+        assert!(
+            tauri::async_runtime::block_on(start_expected(prepared.mode, prepared.expected_route))
+                .is_err()
+        );
+        assert_eq!(std::fs::read_dir(next.path()).unwrap().count(), 0);
+        put("config.json", cfg("alice"));
+        let args = plan["arguments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .skip(1)
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        let Command::Run(prepared) = launch::parse(args).unwrap() else {
+            panic!("invalid prepared command")
+        };
+        let (another, _) =
+            tauri::async_runtime::block_on(start_expected(prepared.mode, prepared.expected_route))
+                .unwrap();
+        assert_eq!(
+            request(&another, "/api/state", None)["chatgpt_account"],
+            "alice"
+        );
+        assert_eq!(
+            request(&server, "/api/state", None)["chatgpt_account"],
+            "bob"
+        );
+        assert_eq!(
+            request(&server, &format!("/api/sessions/{id}"), None)["state"]["chatgpt_account"],
+            "bob"
+        );
+        assert!(state.path().join("sessions").join(id).is_dir());
     }
     #[test]
     fn temporary_desktop_launch_has_writable_offline_composer() {
