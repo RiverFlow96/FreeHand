@@ -80,6 +80,18 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "../LICENSE",
+        "to": "licenses/LICENSE"
+      },
+      {
+        "from": "../THIRD_PARTY_NOTICES.md",
+        "to": "licenses/THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "../docs/brand/wordmark-font-license.txt",
+        "to": "licenses/wordmark-font-license.txt"
       }
     ],
     "publish": [

@@ -87,9 +87,9 @@ def test_a_turn_run_by_another_process_is_followed_and_what_is_sent_meanwhile_st
         assert page.eval("document.getElementById('composer').classList.contains('busy')")
         assert page.eval("Boolean(document.querySelector('.turn.live'))")              # Working, with its time
         assert page.eval("document.title").startswith("● ")
-        assert "another Freehand window or terminal" in page.eval("$('hint').textContent")
+        assert "another Threadcrest window or terminal" in page.eval("$('hint').textContent")
         send(page, "me too")
-        page.wait_for("$('notice').textContent.includes('another Freehand window or terminal')")
+        page.wait_for("$('notice').textContent.includes('another Threadcrest window or terminal')")
         assert page.eval("document.getElementById('input').value") == "me too"          # kept, not dropped
         page.wait_for(f"{IDLE} && document.body.innerText.includes('answered in the terminal')", timeout=20)
         page.wait_for("$('notice').hidden")                     # "send it once that turn is done": it is

@@ -291,7 +291,7 @@ def test_doctor_and_gc_run_offline_and_clean_expected_artifacts(tmp_path, isolat
 
     cli.main(["doctor"])
     doc_out = capsys.readouterr().out
-    assert "Freehand" in doc_out and "git" in doc_out and "disk" in doc_out
+    assert "Threadcrest" in doc_out and "git" in doc_out and "disk" in doc_out
 
     assert cli.main(["gc", "--dry-run"]) == 0
     dry_out = capsys.readouterr().out

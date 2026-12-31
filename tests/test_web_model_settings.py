@@ -327,7 +327,7 @@ def test_model_configuration_has_chinese_labels_without_translating_model_ids(cl
     chrome_page.wait_for("document.querySelector('.svc-current')?.textContent.includes('需要密钥')")
     assert chrome_page.eval("document.querySelector('[aria-label=默认模型]').value") == "my-model-id"
     chrome_page.wait_for("document.querySelector('.page-head p').textContent === "
-                         "'新会话使用的模型，以及 Freehand 如何连接它。已打开的会话保持不变。'")
+                         "'新会话使用的模型，以及 Threadcrest 如何连接它。已打开的会话保持不变。'")
     # the page's words are put into Chinese as it draws, a moment after it is there
     chrome_page.wait_for("document.querySelector('[data-section=models] summary').textContent === '接口与认证'")
     chrome_page.wait_for("Boolean(document.querySelector('[data-section=models] [aria-label=认证方式]'))")

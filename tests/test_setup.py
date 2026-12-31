@@ -128,7 +128,7 @@ def test_a_message_without_credentials_is_kept_in_the_input_and_nothing_is_sent(
     drv = Driver(d, tmp_path)
     auth.Store().set_api_key("OPENAI_API_KEY", None)
     drv.send("hello there\r")
-    wait_until(lambda: drv.app.asking == "Set up Freehand", what="the ways to sign in")
+    wait_until(lambda: drv.app.asking == "Set up Threadcrest", what="the ways to sign in")
     drv.send("\x1b")                                                          # not now
     wait_until(lambda: drv.app.prompt.app.is_running and drv.app.prompt.buffer.text == "hello there",
                what="the message back in the input")
