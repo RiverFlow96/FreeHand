@@ -1153,6 +1153,7 @@ pub(crate) struct BoundAgent {
     fixture: Option<Value>,
     binding: Value,
     workspace: Option<crate::bound_workspace::Workspace>,
+    shell: Option<crate::sandbox::Sandbox>,
     quota: Option<crate::quota::ApprovedQuota>,
 }
 impl BoundAgent {
@@ -1196,6 +1197,7 @@ impl BoundAgent {
             fixture,
             binding,
             workspace: None,
+            shell: None,
             quota: None,
         };
         // A malformed profile must not place the credential itself in public
@@ -1308,7 +1310,9 @@ impl BoundAgent {
                 cancel,
             )
             .await;
-        row["service"] = json!(if self.workspace.is_some() {
+        row["service"] = json!(if self.shell.is_some() {
+            "LIVE · ChatGPT isolated Bash (quota may be used)"
+        } else if self.workspace.is_some() {
             "LIVE · ChatGPT approved workspace (quota may be used)"
         } else {
             "LIVE · ChatGPT text only (quota may be used)"
@@ -1325,6 +1329,20 @@ impl BoundAgent {
             dir: self.session.store.dir.try_clone().map_err(storage)?,
             mode: StoreMode::Original,
         })
+    }
+    pub(crate) fn with_shell(mut self, sandbox: crate::sandbox::Sandbox) -> std::io::Result<Self> {
+        if self.synthetic() || self.workspace.is_none() {
+            return Err(std::io::Error::other(
+                "Shell requires an explicit live workspace",
+            ));
+        }
+        sandbox.preflight(self.workspace.as_ref().expect("verified workspace"))?;
+        self.binding["sandbox"] = sandbox.binding();
+        self.shell = Some(sandbox);
+        Ok(self)
+    }
+    pub(crate) fn shell(&self) -> Option<&crate::sandbox::Sandbox> {
+        self.shell.as_ref()
     }
     pub(crate) fn workspace(&self) -> Option<&crate::bound_workspace::Workspace> {
         self.workspace.as_ref()

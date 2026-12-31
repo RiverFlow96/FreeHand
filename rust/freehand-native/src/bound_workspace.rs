@@ -208,6 +208,10 @@ mod linux {
             }
             Ok(())
         }
+        pub(crate) fn shell_identity(&self) -> io::Result<Value> {
+            self.verify_root()?;
+            Ok(json!({"dev":self.id.0,"ino":self.id.1,"mount":self.mount}))
+        }
         fn directory(&self, parts: &[&str]) -> io::Result<Dir> {
             self.verify_root()?;
             let mut dir = self.dir.try_clone()?;

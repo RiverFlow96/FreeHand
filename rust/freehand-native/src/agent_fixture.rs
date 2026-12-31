@@ -198,7 +198,10 @@ fn body(
     bound: Option<&crate::accounts::BoundAgent>,
     bound_workspace: bool,
 ) -> Result<Value> {
-    let instructions = if bound_workspace {
+    let isolated_shell = bound.is_some_and(|a| a.shell().is_some());
+    let instructions = if isolated_shell {
+        "Use bash to work within the explicitly approved project mounted at /workspace. Commands run inside a fresh Linux sandbox with no network, host home or credentials. Background work ends with the command; run builds and tests within its timeout."
+    } else if bound_workspace {
         "Use workspace_files to work within the explicitly approved project root. Read before replacing, using the returned SHA-256. No shell or paths outside the root."
     } else if bound.is_some() {
         "Answer the user's message. This native session is text-only; no tools, files, shell or workspace access are available."
@@ -211,7 +214,11 @@ fn body(
     };
     let mut wire = items.to_vec();
     let model = bound.map(|a| a.model()).unwrap_or("offline-fixture");
-    let tools = if bound_workspace {
+    let tools = if isolated_shell {
+        vec![json!({"type":"function","name":crate::sandbox::TOOL,
+            "description":"Run a Bash command in /workspace within an isolated Linux sandbox. Returns bounded combined stdout+stderr and status. Default timeout 30 seconds, maximum 120 seconds. No networking or detached jobs; host data is not mounted.",
+            "parameters":crate::sandbox::schema()})]
+    } else if bound_workspace {
         vec![
             json!({"type":"function","name":crate::bound_workspace::TOOL,
             "description":"List visible directories and read, create or SHA-256-checked replace bounded UTF-8 files in the approved workspace. No shell.",
@@ -641,9 +648,14 @@ async fn run_agent(
             && !calls.is_empty()
         {
             if agent.workspace().is_none()
-                || calls
-                    .iter()
-                    .any(|c| c["name"] != crate::bound_workspace::TOOL)
+                || calls.iter().any(|c| {
+                    c["name"]
+                        != if agent.shell().is_some() {
+                            crate::sandbox::TOOL
+                        } else {
+                            crate::bound_workspace::TOOL
+                        }
+                })
             {
                 failure = Some(
                     Failure::new(
@@ -761,7 +773,25 @@ async fn run_agent(
                 )
             } else if let AgentTransport::Bound(agent, _) = &transport {
                 if let Some(workspace) = agent.workspace() {
-                    match workspace.tool(&args) {
+                    if let Some(shell) = agent.shell() {
+                        match shell.run(workspace, &args, cancel.clone()).await {
+                            Ok(v) => {
+                                let executed = v["executed"] == true;
+                                process_record = json!({"status":v["status"],"exit_code":v["exit_code"],"duration_ms":v["duration_ms"],"observed_bytes":v["observed_bytes"]});
+                                let error = v["error"] == true;
+                                execution_unknown = executed && v["status"] != "exited";
+                                match agent.check_selected_value(&v){
+                                    Ok(())=>(v["result"].as_str().unwrap_or("Isolated Bash result unavailable").to_owned(),error,executed),
+                                    Err(_)=>("isolated Bash result withheld: selected account credential material or unavailable account".into(),true,executed)
+                                }
+                            }
+                            Err(_) => {
+                                execution_unknown = true;
+                                ("isolated Bash failed; effects may have occurred; inspect workspace before retrying".into(),true,false)
+                            }
+                        }
+                    } else {
+                        match workspace.tool(&args) {
                         Ok(v) => match agent.check_selected_value(&v) {
                             Ok(()) => (v.to_string(), false, true),
                             Err(_) => ("workspace result withheld: selected account credential material or unavailable account".into(), true, true),
@@ -771,6 +801,7 @@ async fn run_agent(
                                 e.to_string().starts_with("mutation may have occurred");
                             (format!("workspace_files: {e}"), true, false)
                         }
+                    }
                     }
                 } else {
                     ("tool unavailable".into(), true, false)

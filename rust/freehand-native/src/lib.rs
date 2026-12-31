@@ -44,6 +44,7 @@ pub mod process_fixture;
 mod projects;
 pub mod provider;
 pub mod quota;
+pub mod sandbox;
 pub mod session_route;
 pub mod sessions;
 mod settings;
@@ -1052,6 +1053,73 @@ async fn start_connected_mode(
     .map_err(io::Error::other)??;
     start_bound_agent(state, agent).await
 }
+/// Separate new explicit shell mode. The sandbox verifies its actual kernel
+/// boundaries in a disposable synthetic workspace before any provider actor
+/// can start. The old text/workspace paths do not change.
+#[allow(clippy::too_many_arguments)]
+pub async fn start_connected_shell(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    workspace: std::path::PathBuf,
+    api_key: bool,
+    operator_approved: bool,
+    shell_approved: bool,
+    expected_route: Option<String>,
+    quota: Option<quota::ApprovedQuota>,
+) -> io::Result<NativeServer> {
+    if !operator_approved || !shell_approved {
+        return Err(io::Error::other(
+            "Explicit account and isolated Bash approval required",
+        ));
+    }
+    // No actual model, auth refresh or project mutation during the smoke test.
+    let sandbox = sandbox::Sandbox::verified().await?;
+    let agent = tokio::task::spawn_blocking({
+        let state = state.clone();
+        move || {
+            bound_paths(&state, &auth)?;
+            bound_paths(&state, &workspace)?;
+            bound_paths(&auth, &workspace)?;
+            let selection = connection
+                .map(|id| json!({"connection_id":id}))
+                .unwrap_or(json!({}));
+            let pinned = legacy_store::LegacyStore::open(&auth)
+                .and_then(|s| s.bind(&selection, &origin))
+                .map_err(io::Error::other)?;
+            if expected_route
+                .as_ref()
+                .is_some_and(|d| d != &route_fingerprint(&pinned.metadata()))
+            {
+                return Err(io::Error::other(
+                    "Prepared connection changed; prepare another launch",
+                ));
+            }
+            let mut agent = if api_key {
+                accounts::BoundAgent::live_key(pinned, true)
+            } else {
+                accounts::BoundAgent::live(pinned, true)
+            }
+            .map_err(io::Error::other)?;
+            if let Some(quota) = quota {
+                for dir in [&state, &auth, &workspace] {
+                    bound_paths(dir, quota.home())?;
+                    if quota.executable().starts_with(dir.canonicalize()?) {
+                        return Err(io::Error::other(
+                            "Quota executable must be outside writable project",
+                        ));
+                    }
+                }
+                agent = agent.with_quota(quota).map_err(io::Error::other)?;
+            }
+            agent.with_workspace(&workspace)?.with_shell(sandbox)
+        }
+    })
+    .await
+    .map_err(io::Error::other)??;
+    start_bound_agent(state, agent).await
+}
 /// Same actor and pinned request path, but only marked auth fixtures and
 /// numeric-loopback TLS peers. No real account or provider is accepted.
 pub async fn start_bound_fixture(
@@ -1256,6 +1324,27 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn isolated_shell_refuses_missing_approval_before_probe() {
+        for (live, shell) in [(false, true), (true, false), (false, false)] {
+            let r = start_connected_shell(
+                "/missing-state".into(),
+                "/missing-auth".into(),
+                "https://api.openai.com".into(),
+                None,
+                "/missing-project".into(),
+                false,
+                live,
+                shell,
+                None,
+                None,
+            )
+            .await;
+            assert!(
+                matches!(r,Err(e) if e.to_string().contains("Explicit account and isolated Bash approval"))
+            );
+        }
+    }
     #[test]
     fn tickets_expire_and_cannot_change_scope() {
         let (_tx, closing) = watch::channel(false);

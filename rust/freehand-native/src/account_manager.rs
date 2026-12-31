@@ -21,6 +21,7 @@ pub struct LaunchContext {
     pub origin: String,
     pub workspace: Option<std::path::PathBuf>,
     pub api_key: bool,
+    pub shell: bool,
     pub quota: Option<(std::path::PathBuf, std::path::PathBuf)>,
 }
 struct Connected {
@@ -136,11 +137,22 @@ impl Connected {
         };
         let l = &self.launch;
         let mut args = vec![strpath(&l.executable)?];
-        let flag = match (l.api_key, &l.workspace) {
-            (true, Some(_)) => "--api-key-workspace",
-            (true, None) => "--api-key-text",
-            (false, Some(_)) => "--connected-workspace",
-            (false, None) => "--connected-text",
+        let flag = if l.shell {
+            if l.workspace.is_none() {
+                return Err(config("Isolated Bash requires workspace"));
+            }
+            if l.api_key {
+                "--api-key-shell"
+            } else {
+                "--connected-shell"
+            }
+        } else {
+            match (l.api_key, &l.workspace) {
+                (true, Some(_)) => "--api-key-workspace",
+                (true, None) => "--api-key-text",
+                (false, Some(_)) => "--connected-workspace",
+                (false, None) => "--connected-text",
+            }
         };
         if l.api_key && l.quota.is_some() {
             return Err(config("unsupported launcher mode"));
@@ -177,6 +189,9 @@ impl Connected {
         );
         if l.workspace.is_some() {
             args.push("--operator-approved-workspace".into());
+        }
+        if l.shell {
+            args.push("--operator-approved-sandbox".into());
         }
         if let Some((exe, home)) = &l.quota {
             args.extend([
@@ -676,7 +691,8 @@ pub(crate) async fn connected(
             ));
         }
     }
-    if launch.api_key == bound.is_chatgpt()
+    if launch.shell != bound.shell().is_some()
+        || launch.api_key == bound.is_chatgpt()
         || launch
             .workspace
             .as_ref()

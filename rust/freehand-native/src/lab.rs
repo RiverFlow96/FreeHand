@@ -1871,6 +1871,13 @@ impl Lab {
     }
     fn offline_service(&self) -> &str {
         if let Some(binding) = &self.bound {
+            if binding["sandbox"].is_object() {
+                return if binding["route"]["route"]["kind"] == "api_key" {
+                    "LIVE · API-key isolated Bash (provider may bill)"
+                } else {
+                    "LIVE · ChatGPT isolated Bash (quota may be used)"
+                };
+            }
             match (
                 binding["mode"].as_str(),
                 binding["workspace"].is_object(),
@@ -1910,6 +1917,9 @@ impl Lab {
             state["reasoning_effort"] = binding["route"]["reasoning_effort"].clone();
             state["native_bound_mode"] = binding["mode"].clone();
             state["native_bound"] = json!(true);
+            if binding["sandbox"].is_object() {
+                state["native_bound_sandbox"] = binding["sandbox"].clone();
+            }
             state["native_accounts_paused"] = json!(self.accounts_paused);
             if binding["workspace"].is_object() {
                 state["native_bound_workspace"] = binding["workspace"].clone();
@@ -2042,6 +2052,9 @@ impl Lab {
                 cfg["native_bound_mode"] = binding["mode"].clone();
                 if binding["workspace"].is_object() {
                     cfg["native_bound_workspace"] = binding["workspace"].clone();
+                }
+                if binding["sandbox"].is_object() {
+                    cfg["native_bound_sandbox"] = binding["sandbox"].clone();
                 }
             }
             if self.projects.is_some() {
@@ -2446,6 +2459,7 @@ impl Lab {
             if cfg["native_bound_route"] != binding["route"]
                 || cfg["native_bound_mode"] != binding["mode"]
                 || cfg["native_bound_workspace"] != binding["workspace"]
+                || cfg["native_bound_sandbox"] != binding["sandbox"]
             {
                 return Err(invalid(
                     "session connection is not the approved bound route",
@@ -2624,6 +2638,9 @@ impl Lab {
                 if binding["workspace"].is_object() {
                     pending["meta"]["native_bound_workspace"] = binding["workspace"].clone();
                 }
+                if binding["sandbox"].is_object() {
+                    pending["meta"]["native_bound_sandbox"] = binding["sandbox"].clone();
+                }
                 if binding["mode"] == "live" {
                     pending["meta"]["model_calls"] = json!(
                         pending["meta"]["native_bound_usage"]["observed_responses"]
@@ -2712,6 +2729,18 @@ impl Lab {
                         return Err(invalid("tool pending ID mismatch"));
                     }
                     meta["native_pending_call"] = Value::Null;
+                    if meta["native_bound_sandbox"].is_object()
+                        && r["tool"] == "bash"
+                        && r["executed"] == true
+                    {
+                        meta["bash_calls"] = json!(
+                            meta["bash_calls"]
+                                .as_u64()
+                                .unwrap_or(0)
+                                .checked_add(1)
+                                .ok_or_else(|| invalid("Bash call count overflow"))?
+                        );
+                    }
                 }
                 _ => return Err(invalid("unexpected checkpoint phase")),
             }
@@ -3107,6 +3136,7 @@ impl Lab {
             || cfg["native_bound_route"] != binding["route"]
             || cfg["native_bound_mode"] != binding["mode"]
             || cfg["native_bound_workspace"] != binding["workspace"]
+            || cfg["native_bound_sandbox"] != binding["sandbox"]
             || cfg["provider"] != p.name()
             || cfg["model"] != binding["route"]["model"]
             || cfg["chatgpt_account"] != binding["route"]["route"]["account"]
@@ -3134,6 +3164,7 @@ impl Lab {
         if meta["turn"] != 0
             && (meta["native_bound_mode"] != binding["mode"]
                 || meta["native_bound_workspace"] != binding["workspace"]
+                || meta["native_bound_sandbox"] != binding["sandbox"]
                 || bound_protocol(&meta["native_bound_provider"])? != p)
         {
             return Err(invalid("Session metadata mismatch"));
