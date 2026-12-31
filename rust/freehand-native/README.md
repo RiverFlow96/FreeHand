@@ -733,3 +733,30 @@ store preflight was exercised with a fake key and a reserved invalid domain,
 without submitting a prompt. Advanced gateway controls, other provider
 families, switching a live session's provider, MCP, arbitrary Bash, richer ACP
 capabilities and installed-app GUI validation remain pending.
+
+## Connected desktop account management (checkpoint 43)
+
+In an explicitly approved live desktop launch, **Connections → Manage accounts
+and next connection** (Ctrl+Shift+A) opens a separate local account window on
+its own authorized origin and isolated WebView profile. The existing pinned
+actor pauses atomically only when idle; creation and prompt dispatch are
+refused until the last account-manager operation exits. The manager retains
+the actor's exact auth directory descriptor; a replaced directory fails
+closed. Sign-in requires the human's explicit button and browser approval.
+Default-account selection does not change an explicitly pinned profile.
+No HTTP endpoint on the agent server opens the manager.
+
+The new connection planner shows the actual current route, available saved
+profiles under the already approved origin and authentication mode, and the
+resolved next account/model. Supply a separate existing empty owner-only
+state directory. Preparing is read-only: it does not start a provider,
+change the default profile, adopt another store, create files or overwrite
+conversations. The window produces a safely quoted POSIX launch command
+(including the explicit account/profile selection, mode, workspace and quota
+approvals and a route fingerprint). The actual Rust startup validates the
+fingerprint against the bound route before opening storage or dispatching;
+changed profiles fail closed. Close the old desktop app before using the
+prepared command. Automatic in-app restart is not yet implemented.
+
+The original standalone account-manager and marked synthetic mode remain
+available. No new dependencies or general shell execution were introduced.
