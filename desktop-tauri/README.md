@@ -314,3 +314,74 @@ shell capability in the next-launch planner. See the native README for
 requirements, no-network and timeout limits, and the required real target
 host isolation self-test. No unsandboxed fallback. Real Wayland package
 and successful target-host execution remain unverified.
+
+## Independent native candidate and target-host acceptance
+
+The Python/Electron desktop remains the default until safe production parity
+is demonstrated. The manual **Native preview candidate** GitHub Actions job
+builds locked Rust 1.101.0 Linux x86_64 release binaries, executes the offline
+contracts and virtual X11 smoke, packages them, and verifies a disposable
+local installation. It uploads an artifact only; it never publishes a release.
+
+Build the same candidate locally after installing the documented prerequisites:
+
+```bash
+cargo +1.101.0 build --locked --release --manifest-path rust/freehand-native/Cargo.toml
+cargo +1.101.0 build --locked --release --manifest-path desktop-tauri/Cargo.toml
+uv sync --locked --extra dev
+uv run --no-sync python desktop-tauri/run-native-contracts.py \
+  --native-bin rust/freehand-native/target/release/freehand-native \
+  --desktop-bin desktop-tauri/target/release/freehand-tauri-fixture
+uv run --no-sync python desktop-tauri/package-native.py \
+  --native-bin rust/freehand-native/target/release/freehand-native \
+  --desktop-bin desktop-tauri/target/release/freehand-tauri-fixture \
+  --output-dir /tmp/threadcrest-native-candidate
+```
+
+When receiving a trusted candidate, verify the external SHA-256 before
+extracting, then run `bash install-local.sh` from its archive directory
+as the normal desktop user. The installer verifies the payload, matching
+versions and both real offline startup checks. A separate **Threadcrest
+Native Preview** launcher opens a private offline lab under
+`~/.local/share/threadcrest-native-preview`. The command aliases are
+`threadcrest-native-preview` and `threadcrest-native-cli`. Your stable
+Threadcrest application and `~/.freehand` sessions are not modified.
+
+On EndeavourOS with Hyprland, explicitly verify the actual native window and
+sandbox using the installer-supplied verifier:
+
+```bash
+GDK_BACKEND=wayland bash "$HOME/.local/opt/threadcrest-native-preview/0.3.0/verify-local.sh" \
+  --binary "$HOME/.local/bin/threadcrest-native-preview" --require-window --require-sandbox
+```
+
+This uses disposable synthetic data, no real provider, no legacy session store.
+The real namespace self-test must pass before attempting connected Bash.
+The Xvfb validation is not a physical Wayland test or proof of namespace
+confinement. A failure must not be worked around by weakening the sandbox.
+
+### Concrete production gaps before default cutover
+
+- [ ] Verify the locked optimized build, independent installation, upgrade and
+      physical Wayland interaction; include actual keyboard, drag, scroll,
+      notifications, file/terminal and window lifecycle.
+- [ ] Real host Bubblewrap namespace self-test; isolated Bash is networkless
+      and cannot run arbitrary host or detached services. Design safe networked
+      build delegation and full interactive terminal parity separately.
+- [ ] Migrate existing conversation history, model settings and drafts with
+      an explicit, reversible state adoption path. Native currently reads an
+      explicit snapshot or writes a separate lab/bound state, not legacy home
+      adoption; never copy credentials or overwrite original sessions.
+- [ ] Complete account/provider workflow (automatic checked relaunch, broader
+      provider/gateway coverage, account/model switching and full UI parity).
+      Current live routes are opt-in, origin/model/account-bound and tested
+      with synthetic peers; no live subscription proof.
+- [ ] Complete integrated PTY, MCP, project slash commands, rich image/file
+      submission, and Git write/worktree actions; native graph is currently
+      read-only and linked worktrees remain unsupported. Native ACP lacks
+      session/list, images, MCP, client FS/terminal delegation and model
+      selection. Keep using the stable implementation for unsupported actions.
+- [ ] Verify cancellation/restart and storage parity against real-shaped
+      private fixtures, then agree explicitly before switching the default
+      launcher or removing the stable backend. No silent fallback to a less
+      constrained runtime.
