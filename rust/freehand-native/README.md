@@ -833,3 +833,34 @@ establish runtime confinement. The required target-host self-test is a
 blocking condition for actual model-controlled execution.
 Primary reference: https://github.com/containers/bubblewrap/blob/main/bwrap.xml
 and https://github.com/containers/bubblewrap/blob/main/bubblewrap.c .
+
+### Explicit offline history adoption (Linux)
+
+The native runtime does **not** open the installed legacy profile or copy auth,
+configuration, project/worktree paths, tool output files, or provider bindings.
+For a closed, finalized **plain-text-only** conversation, prepare a private,
+detached snapshot by copying only the selected session's `session.json`,
+`transcript.json`, `.state/meta.json`, and `log/journal.jsonl`. The snapshot
+root must be owner-only, contain the session ID subdirectory, and have a regular
+marker file `.threadcrest-detached-snapshot-v1` containing exactly
+`detached finalized session snapshot\n` (newline terminated). Do not mark the
+original or active profile. The destination must not exist; create its parent
+with mode 0700. Use absolute paths:
+
+```sh
+freehand-native plan-import-snapshot "$snapshot" "$session_id" "$new_lab"
+# Review the counts and digest, then explicitly approve that snapshot:
+freehand-native import-snapshot "$snapshot" "$session_id" "$new_lab" "$reviewed_digest" --operator-approved-import
+freehand-native web-lab "$new_lab"
+```
+
+The review is read-only; adoption verifies the exact snapshot and destination,
+writes a staged isolated offline lab, then atomically publishes without
+overwriting an existing destination. No model calls occur. A receipt identifies
+the new session ID, which is intentionally different from the source ID.
+Message timestamps are normalized to import time, and usage is not carried into
+the new lab. User-visible text can itself contain sensitive information; choose
+the snapshot carefully. Unsupported roles, context, attached images, tool
+activity, edits, incomplete or divergent journals, and running sessions fail
+closed. This is not yet a general history conversion, account migration, or
+live-workspace resume; it is safe adoption of a deliberately narrow subset.

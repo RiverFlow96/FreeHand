@@ -81,6 +81,32 @@ fn read_file(dir: &Dir, file: &str, max: u64) -> io::Result<(Vec<u8>, f64)> {
     }
     Ok((raw, mtime))
 }
+/// Explicitly selected detached snapshot. Never enumerate other sessions
+/// or read configuration, credentials, tool output files, or project paths.
+pub(crate) fn import_files(root: &Dir, id: &str) -> io::Result<[Vec<u8>; 4]> {
+    if !valid_id(id) {
+        return Err(invalid("invalid snapshot session ID"));
+    }
+    let session = snapshot_dir(root, id)?;
+    let state = snapshot_dir(&session, ".state")?;
+    let log = snapshot_dir(&session, "log")?;
+    // An unresolved native transaction is not an importable session.
+    for name in ["native-turn.pending.json", "native-agent-turn.json"] {
+        match state.symlink_metadata(name) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+            _ => return Err(invalid("snapshot has unresolved native state")),
+        }
+    }
+    Ok([
+        read_file(&session, "session.json", 256_000)?.0,
+        read_file(&state, "meta.json", 256_000)?.0,
+        read_file(&session, "transcript.json", 8_000_000)?.0,
+        read_file(&log, "journal.jsonl", 8_000_000)?.0,
+    ])
+}
+pub(crate) fn import_marker(root: &Dir) -> io::Result<Vec<u8>> {
+    Ok(read_file(root, ".threadcrest-detached-snapshot-v1", 64)?.0)
+}
 fn optional_file(dir: &Dir, file: &str, max: u64) -> io::Result<Option<(Vec<u8>, f64)>> {
     match read_file(dir, file, max) {
         Ok(v) => Ok(Some(v)),

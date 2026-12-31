@@ -47,6 +47,7 @@ pub mod quota;
 pub mod sandbox;
 pub mod session_route;
 pub mod sessions;
+pub mod session_import;
 mod settings;
 pub mod steering;
 pub mod transport;
