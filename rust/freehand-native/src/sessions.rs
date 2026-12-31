@@ -877,6 +877,7 @@ fn render(
                 rewind(&mut out, &mut starts, int(&ev["users"]), first);
                 continue;
             }
+            "imported_tool" => crate::history_import::tool_view(&ev)?,
             "tool_call" => {
                 if ev["tool"] == "finish" {
                     let args = args(&ev)?;

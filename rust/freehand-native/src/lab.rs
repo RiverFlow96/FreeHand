@@ -2977,6 +2977,64 @@ impl Lab {
         self.streams.remove(id); // disconnect stale subscribers; reconnect sees committed snapshot and idle.
         // No new durable sequence is allocated on a failed transaction. The next GET/hello reports idle.
     }
+    /// Only the explicit offline snapshot adopter calls this method; there
+    /// is no HTTP/model entry point. Journal tool metadata stays inert and is
+    /// never added as a function call/output to the provider transcript.
+    pub(crate) fn submit_imported_turn(
+        &mut self,
+        id: &str,
+        turn: &crate::history_import::ImportedTurn,
+    ) -> io::Result<()> {
+        use crate::history_import::ImportedEvent;
+        if self.bound.is_some() || self.active.contains_key(id) || !valid_id(id)
+            || turn.user.is_empty() || turn.user.trim() != turn.user || turn.user.len() > MAX_TEXT
+        {
+            return Err(invalid("history adoption requires an idle offline session"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if fetch(&d, "session.json")?["id"] != id
+            || fetch(&d, "config.json")?["provider"] != "offline-fixture"
+        {
+            return Err(invalid("invalid history adoption session"));
+        }
+        let _guard = session_lock(&d)?;
+        recover(&d)?;
+        let Some(ImportedEvent::Assistant(final_answer)) = turn.events.last() else {
+            return Err(invalid("history adoption turn must end with an assistant reply"));
+        };
+        let kept = turn.events.iter().filter_map(|e| match e {
+            ImportedEvent::Assistant(s) => Some(json!({"role":"assistant","content":s})),
+            ImportedEvent::Tool(_) => None,
+        }).collect::<Vec<_>>();
+        let reply = json!({"response":{"status":"completed","usage":null},
+            "digest":{"text":final_answer,"calls":[],"kept":kept}});
+        let (mut pending, _, _, at) = prepare_turn(&d, &turn.user, Some(&reply))?;
+        let turn_no = pending["meta"]["turn"].clone();
+        let mut records = vec![json!({"kind":"user","ts":at,"turn":turn_no,"text":turn.user,"images":0})];
+        for event in &turn.events {
+            records.push(match event {
+                ImportedEvent::Assistant(s) => json!({"kind":"assistant","ts":at,"turn":turn_no,"text":s}),
+                ImportedEvent::Tool(tool) => tool.record(at, &turn_no),
+            });
+        }
+        records.push(json!({"kind":"turn_end","ts":at,"turn":turn_no,"status":"replied","summary":""}));
+        pending["suffix"] = json!(records.iter().map(|r| format!("{r}\n")).collect::<String>());
+        let prior = self.seq(id)?;
+        let next = prior.checked_add(turn.events.len() as u64 + 3)
+            .ok_or_else(|| invalid("history adoption cursor overflow"))?;
+        pending["meta"]["native_event_seq"] = json!(next);
+        let imported = pending["meta"]["native_imported_tools"].as_u64().unwrap_or(0)
+            .checked_add(turn.tool_count() as u64)
+            .ok_or_else(|| invalid("history adoption tool counter overflow"))?;
+        pending["meta"]["native_imported_tools"] = json!(imported);
+        let state = d.open_dir_nofollow(".state")?;
+        write_json(&state, PENDING, &pending)?;
+        recover(&d)?;
+        // Adoption happens privately before publication; no subscribers exist.
+        self.streams.insert(id.to_owned(), Events::new(next));
+        Ok(())
+    }
+
     pub fn submit(&mut self, id: &str, message: &str) -> io::Result<()> {
         self.submit_with(id, message, None)
     }

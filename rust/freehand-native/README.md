@@ -838,7 +838,8 @@ and https://github.com/containers/bubblewrap/blob/main/bubblewrap.c .
 
 The native runtime does **not** open the installed legacy profile or copy auth,
 configuration, project/worktree paths, tool output files, or provider bindings.
-For a closed, finalized **plain-text-only** conversation, prepare a private,
+For a closed, finalized conversation with visible text and supported completed
+historical tools, prepare a private,
 detached snapshot by copying only the selected session's `session.json`,
 `transcript.json`, `.state/meta.json`, and `log/journal.jsonl`. The snapshot
 root must be owner-only, contain the session ID subdirectory, and have a regular
@@ -860,8 +861,8 @@ overwriting an existing destination. No model calls occur. A receipt identifies
 the new session ID, which is intentionally different from the source ID.
 Legacy reasoning items and recognized harness status lines are discarded, not transferred. Message timestamps are normalized to import time, and usage is not carried into
 the new lab. User-visible text can itself contain sensitive information; choose
-the snapshot carefully. Unsupported roles, context, attached images, tool
-activity, edits, incomplete or divergent journals, and running sessions fail
+the snapshot carefully. Unsupported roles, context, attached images, unknown
+tools, edits, incomplete or divergent journals, and running sessions fail
 closed. This is not yet a general history conversion, account migration, or
 live-workspace resume; it is safe adoption of a deliberately narrow subset.
 
@@ -869,8 +870,9 @@ live-workspace resume; it is safe adoption of a deliberately narrow subset.
 
 Use the same detached snapshot marker and store each selected conversation in its
 own session-ID directory with the four files above. Give explicit IDs; unselected
-directories are not enumerated. Up to 16 sessions, 1,024 total turns and 8 MB of
-visible text can be imported in a single private offline lab.
+directories are not enumerated. Up to 16 sessions, 1,024 total turns,
+4,096 historical tool records and 8 MB of visible text can be imported
+in a single private offline lab.
 
 ```sh
 freehand-native plan-import-sessions "$snapshot" "$new_lab" "$session_id" "$another_session_id"
@@ -915,3 +917,32 @@ saved composer draft associated with the new session ID. It can be edited or
 deleted, and remains separate from the journal/transcript. No draft is submitted,
 queued, or sent to a provider during import. Draft text may contain sensitive
 information; place only content you chose to migrate in the private snapshot.
+
+#### Completed historical tool records (redacted)
+
+Finalized **Responses-shaped** transcripts with completed Bash invocations
+and answered/skipped `request_user_input` calls are now supported. The importer
+cross-checks ordered call IDs, arguments, assistant messages and paired results
+between the transcript and journal. Bash exit code, timeout state and duration
+must match the original runtime's terminal marker. Question results must match
+exactly; unresolved questions and incomplete or orphaned pairs are refused.
+Unknown, invalid or unsupported tool representations fail closed (including
+Chat/Anthropic tool encodings, tool errors without the original completion
+record, outputs exceeding the validation bound, and context rewinds).
+
+Only safe metadata survives: tool type, historical completion status, Bash
+exit code and duration. **Original arguments, command text, tool output,
+question text/answers, call IDs and any path are not copied or displayed.**
+No legacy log output files are read. The Workbench shows redacted historical
+cards in their original order among visible assistant text. These records
+are isolated journal metadata, not provider function calls: they cannot be
+replayed. Import leaves real model/command counters at zero and may continue
+with deterministic offline replies. The review receipt reports the historical
+tool count and confirms raw tool contents are excluded. Review again after
+upgrading (new digest domain).
+
+This is not a secret detector for visible conversational messages or drafts:
+those explicitly selected texts can contain sensitive material. Review the
+snapshot before adoption. The importer does not transfer an actual credential
+store, live configuration, tool output archive, project capability, model
+reasoning, usage, or provider state.

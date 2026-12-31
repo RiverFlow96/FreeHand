@@ -49,3 +49,38 @@ assert.equal(view.tool.output.textContent,"stdoutstderr");
 show({type:"native_tool_preview",text:"reconnect"});
 assert.equal(view.tool.output.textContent,"reconnect");
 console.log("Native Workbench live preview: inert text, reconnect replacement, final de-duplication and tool output verified");
+
+// Actual Workbench historical tool card renderer: imported statuses and text
+// must use the same inert text nodes as a normal completed tool.
+class CardNode {
+  constructor(tag, cls="", value="") {
+    this.tag=tag;this.className=cls;this.textContent=value;this.children=[];
+    this.dataset={};this.flags=new Set();
+    this.classList={contains:k=>this.flags.has(k),add:k=>this.flags.add(k),
+      remove:k=>this.flags.delete(k),toggle:(k,on)=>on?this.flags.add(k):this.flags.delete(k)};
+  }
+  append(...children){this.children.push(...children);}
+  setAttribute(k,v){this[k]=v;}
+  set innerHTML(_){throw new Error("imported tool card must not use HTML insertion");}
+}
+const cardStart=source.indexOf("function toolDescription(args)");
+const cardEnd=source.indexOf("// A turn that is over",cardStart);
+assert(cardStart>=0 && cardEnd>cardStart);
+const cards=eval("(()=>{const el=(tag,cls,text)=>new CardNode(tag,cls,text);"
+  +"const icon=()=>new CardNode('icon');const step=()=>{const n=new CardNode('details');"
+  +"n.parentNode=new CardNode('details');n.flags.add('running');return n;};"
+  +source.slice(cardStart,cardEnd)+";return {addTool,endTool};})()");
+const bash=cards.addTool("bash",{description:"Imported historical Bash (arguments omitted)"});
+cards.endTool(bash,{done:true,ok:false,status:"Historical · exit 7 · 0.1s",
+  output:"Original command and output withheld. No command was run during adoption."});
+assert.equal(bash.command,"bash");
+assert.equal(bash.status.textContent,"Historical · exit 7 · 0.1s");
+assert.equal(bash.output.textContent,"Original command and output withheld. No command was run during adoption.");
+assert.equal(bash.box.children[0].children[0].textContent,"Imported historical Bash (arguments omitted)");
+assert(!bash.box.classList.contains("running") && bash.box.classList.contains("failed"));
+const question=cards.addTool("request_user_input",{questions:[{title:"Imported historical question"}]});
+cards.endTool(question,{done:true,ok:true,status:"Historical · answered",output:"Original question and answer withheld."});
+assert.equal(question.box.children[0].children[0].textContent,"Imported historical question");
+assert.equal(question.status.textContent,"Historical · answered");
+assert(!question.box.classList.contains("running")&&!question.box.classList.contains("failed"));
+console.log("Native Workbench imported tool cards: historical status and inert redacted text verified");

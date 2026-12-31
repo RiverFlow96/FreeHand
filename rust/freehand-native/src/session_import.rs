@@ -1,7 +1,11 @@
 //! Explicit, offline and intentionally narrow adoption of finalized history.
 //! The source is a manually detached snapshot; credentials, configuration,
 //! workspace bindings, tool traces, and provider state are never transferred.
-use crate::{lab::Lab, legacy_store, sessions};
+use crate::{
+    history_import::{self, ImportedTurn},
+    lab::Lab,
+    legacy_store, sessions,
+};
 use cap_std::fs::Dir;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -11,42 +15,13 @@ use std::{
 };
 
 const MARKER: &[u8] = b"detached finalized session snapshot\n";
-const MAX_TURNS: usize = 256;
-const MAX_TEXT: usize = 128_000;
 const MAX_DRAFT_TEXT: usize = 128_000;
 const MAX_BATCH_SESSIONS: usize = 16;
 const MAX_BATCH_TURNS: usize = 1024;
 const MAX_BATCH_TEXT: usize = 8_000_000;
+const MAX_BATCH_TOOLS: usize = 4096;
 fn reject(reason: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, reason)
-}
-fn text(v: &Value, role: &str) -> io::Result<String> {
-    let value = if let Some(s) = v.as_str() {
-        s.to_owned()
-    } else {
-        let a = v
-            .as_array()
-            .ok_or_else(|| reject("unsupported transcript content"))?;
-        if a.len() != 1 {
-            return Err(reject("only plain text messages are supported"));
-        }
-        let kind = a[0]["type"].as_str();
-        if !matches!(
-            (role, kind),
-            ("user" | "developer", Some("input_text" | "text"))
-                | ("assistant", Some("output_text" | "text"))
-        ) {
-            return Err(reject("non-text transcript block"));
-        }
-        a[0]["text"]
-            .as_str()
-            .ok_or_else(|| reject("invalid message text"))?
-            .to_owned()
-    };
-    if value.trim().is_empty() || value.len() > MAX_TEXT || value.contains("<context>") {
-        return Err(reject("empty, oversized or context-bearing message"));
-    }
-    Ok(value)
 }
 /// Only the original Workbench's exported text field is transferable. An
 /// attachment cannot be silently discarded or interpreted as a path or URL.
@@ -82,14 +57,18 @@ struct Plan {
     hash: String,
     title: Option<String>,
     draft: Option<String>,
-    turns: Vec<(String, String)>,
+    turns: Vec<ImportedTurn>,
     parent: Dir,
     parent_path: std::path::PathBuf,
     leaf: std::ffi::OsString,
 }
 impl Plan {
     fn text_bytes(&self) -> usize {
-        self.turns.iter().map(|(u, a)| u.len() + a.len()).sum()
+        self.turns.iter().map(ImportedTurn::text_bytes).sum()
+    }
+
+    fn tool_count(&self) -> usize {
+        self.turns.iter().map(ImportedTurn::tool_count).sum()
     }
 
     fn draft_bytes(&self) -> usize {
@@ -99,10 +78,11 @@ impl Plan {
     fn summary(&self) -> Value {
         json!({"schema":1,"source_session":self.source_id,"digest":self.hash,
             "turns":self.turns.len(),"text_bytes":self.text_bytes(),"custom_title":self.title.is_some(),
+            "historical_tools":self.tool_count(),"raw_tool_contents_imported":false,
             "draft_present":self.draft.is_some(),"draft_bytes":self.draft_bytes(),
             "mode":"offline_history_only","provider_bound":false,"model_calls":0,
             "timestamps":"normalized_to_import_time",
-            "note":"Visible message text, titles and exported drafts may contain sensitive information. No account, tool or workspace state is imported."})
+            "note":"Visible message text, titles and exported drafts may contain sensitive information. Tool arguments, outputs, original paths and credentials are not adopted."})
     }
 }
 fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
@@ -172,99 +152,9 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
         _ => return Err(reject("unsupported custom session title")),
     };
     let tx = parse(transcript)?;
-    let raw_items = tx["items"]
-        .as_array()
-        .ok_or_else(|| reject("missing transcript items"))?;
-    let mut items = Vec::new();
-    for item in raw_items {
-        // Legacy responses can contain model reasoning and harness status-line
-        // notes even in purely conversational sessions. Never adopt either.
-        if item["type"] == "reasoning" && item["role"].is_null() {
-            continue;
-        }
-        if matches!(item["role"].as_str(), Some("developer" | "user")) {
-            let role = item["role"].as_str().unwrap_or("");
-            if let Ok(note) = text(&item["content"], role)
-                && note.starts_with("[harness] turn ")
-                && note.contains(" | context ")
-                && note.contains(" tokens | total in ")
-                && note.ends_with(" min elapsed")
-                && !note.contains('\n')
-            {
-                continue;
-            }
-        }
-        items.push(item);
-    }
-    if items.is_empty() || items.len() % 2 != 0 || items.len() > MAX_TURNS * 2 {
-        return Err(reject("invalid or oversized turn sequence"));
-    }
-    let mut turns = Vec::new();
-    for pair in items.as_chunks::<2>().0 {
-        for (item, role) in pair.iter().zip(["user", "assistant"]) {
-            if item["role"] != role
-                || item.get("type").is_some_and(|x| x != "message")
-                || item
-                    .get("tool_calls")
-                    .is_some_and(|x| !x.is_null() && x.as_array().is_none_or(|a| !a.is_empty()))
-            {
-                return Err(reject("history contains unsupported roles or tool calls"));
-            }
-        }
-        let u = text(&pair[0]["content"], "user")?;
-        let a = text(&pair[1]["content"], "assistant")?;
-        if u.trim() != u {
-            return Err(reject("message whitespace cannot be losslessly committed"));
-        }
-        turns.push((u, a));
-    }
-    // Journal cross-check rejects queued/steered, edited, interrupted, image,
-    // tool-bearing, and incomplete histories instead of silently dropping them.
-    if !journal.ends_with(b"\n") {
-        return Err(reject("journal has an incomplete trailing record"));
-    }
-    let mut visible = Vec::new();
-    for raw in journal[..journal.len() - 1].split(|b| *b == b'\n') {
-        let v = parse(raw)?;
-        match v["kind"].as_str() {
-            Some("user")
-                if (v["images"].is_null() || v["images"].as_u64() == Some(0))
-                    && v["queued"] != true
-                    && v["steered"] != true
-                    && v["context_only"] != true =>
-            {
-                visible.push(("user", text(&v["text"], "user")?))
-            }
-            Some("assistant") => visible.push(("assistant", text(&v["text"], "assistant")?)),
-            // These are not copied and are allowed only as noncontent telemetry.
-            Some("model_call") if v["status"] == "completed" && v["purpose"].is_null() => (),
-            Some("reasoning") => (),
-            Some("turn_end" | "finish")
-                if matches!(v["status"].as_str(), Some("replied" | "done")) => {}
-            _ => {
-                return Err(reject(
-                    "journal contains unsupported or unfinished activity",
-                ));
-            }
-        }
-        if visible.len() > MAX_TURNS * 2 {
-            return Err(reject("too many journal messages"));
-        }
-    }
-    let expected = turns
-        .iter()
-        .flat_map(|(u, a)| [("user", u), ("assistant", a)])
-        .collect::<Vec<_>>();
-    if visible.len() != expected.len()
-        || visible
-            .iter()
-            .zip(expected)
-            .any(|((r, t), (er, et))| *r != er || t != et)
-    {
-        return Err(reject("journal and transcript message sequences differ"));
-    }
+    let turns = history_import::parse(&tx, journal)?;
     let mut hash = Sha256::new();
-    hash.update(b"threadcrest-offline-import-v3");
+    hash.update(b"threadcrest-offline-import-v4");
     for bytes in [
         source.as_os_str().as_encoded_bytes(),
         id.as_bytes(),
@@ -314,12 +204,14 @@ impl BatchPlan {
             "total_sessions": self.plans.len(),
             "total_turns": self.plans.iter().map(|p| p.turns.len()).sum::<usize>(),
             "total_text_bytes": self.plans.iter().map(Plan::text_bytes).sum::<usize>(),
+            "total_historical_tools": self.plans.iter().map(Plan::tool_count).sum::<usize>(),
+            "raw_tool_contents_imported": false,
             "total_draft_bytes": self.plans.iter().map(Plan::draft_bytes).sum::<usize>(),
             "mode": "offline_history_only",
             "provider_bound": false,
             "model_calls": 0,
             "timestamps": "normalized_to_import_time",
-            "note": "Selected visible messages, valid custom titles and explicit text drafts are imported together; projects, flags, settings and credentials are not imported."
+            "note": "Selected visible messages, redacted historical tool records, valid custom titles and explicit text drafts are imported together; projects, flags, settings and credentials are not imported."
         })
     }
 }
@@ -336,13 +228,15 @@ fn prepare_batch(source: &Path, ids: &[String], dest: &Path) -> io::Result<Batch
     let mut plans = Vec::with_capacity(sorted.len());
     let mut turns = 0;
     let mut bytes = 0;
+    let mut tools = 0;
     let mut hash = Sha256::new();
     hash.update(b"threadcrest-offline-batch-import-v1");
     for id in &sorted {
         let p = prepare(source, id, dest)?;
         turns += p.turns.len();
         bytes += p.text_bytes();
-        if turns > MAX_BATCH_TURNS || bytes > MAX_BATCH_TEXT {
+        tools += p.tool_count();
+        if turns > MAX_BATCH_TURNS || bytes > MAX_BATCH_TEXT || tools > MAX_BATCH_TOOLS {
             return Err(reject("selected sessions exceed the batch history limit"));
         }
         hash.update(p.hash.as_bytes());
@@ -361,15 +255,8 @@ pub fn plan_batch(source: &Path, ids: &[String], dest: &Path) -> io::Result<Valu
 #[cfg(target_os = "linux")]
 fn write_session(lab: &mut Lab, p: &Plan) -> io::Result<String> {
     let id = lab.create()?;
-    for (u, a) in &p.turns {
-        lab.submit_response(
-            &id,
-            u,
-            &json!({
-                "response": {"status": "completed", "usage": null},
-                "digest": {"calls": [], "text": a, "kept": [{"role":"assistant","content":a}]}
-            }),
-        )?;
+    for turn in &p.turns {
+        lab.submit_imported_turn(&id, turn)?;
     }
     if let Some(title) = &p.title {
         lab.edit_session_metadata(&id, "title", &json!({"title": title}))?;

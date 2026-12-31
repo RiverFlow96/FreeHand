@@ -887,3 +887,38 @@ Symlink/hardlink, nonempty attachment arrays, extra fields, invalid format,
 oversized inputs and unexpected control characters rejected. No real account,
 inference or subscription quota. Tauri optimized package/Wayland not verified
 in this environment. Keep production stable unchanged.
+
+## Checkpoint 48 — completed historical tool metadata adoption
+
+Recover exact ba43f08 previous candidate, keeping the original stable branch.
+A bounded native parser now joins finalized Responses-shaped transcript calls
+and outputs by ordered call IDs, cross-checks tool name and semantic arguments
+against journal order, and verifies original Bash terminal status, duration
+and exit result. Completed answered/skipped request_user_input receipts are
+cross-checked by digest. Unsupported tools, provider-specific tool structures
+not yet supported, unknown/duplicate/orphan IDs, malformed arguments, missing
+results, unresolved questions, divergent metadata, edits/rewinds and oversized
+histories reject. Batch/turn/tool/event limits bound processing.
+
+Never reopen log/output files or retain tool arguments, stdout/stderr,
+questions/answers, original tool IDs or paths. Safe typed status metadata is
+written through the existing native durable redo mechanism into a distinct
+imported_tool journal record. Provider transcript gets only visible message
+text, not replayable call/output objects. The existing Workbench renderer
+projects completed historical tool cards using inert fixed text and bounded
+status fields in their original order. Historical counts are separate from
+actual tool/model counters (zero during import). New digest domain requires
+fresh review. Raw tool text, image history, Chat/Anthropic tool history and
+adoption into live execution remain intentionally unsupported.
+
+Verification after cloud re-provision: Rust 1.101.0, native locked debug
+build, 33/33 unit tests, 57/57 selected independent contracts including 17
+adoption (four new: original Python runtime synthetic two Bash calls with
+exit 0/7, safe question metadata, forged/missing/unbound pairs and inconsistent
+Bash status), 6/6 pytest package/verifier checks and actual app.js historical
+tool card renderer DOM-stub contract. Strict all-target Clippy clean.
+The real original runtime fixture ran benign commands in its own synthetic
+workspace, then import/reopen/continue did not execute them again; raw markers
+and original paths were absent from every adopted state file. No real
+credentials/model/provider requests, usage quota, or stable state touched.
+Tauri optimized/physical Wayland not verified in this environment.

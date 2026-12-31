@@ -274,6 +274,182 @@ finally:
                           "pregunta real dos", "respuesta real dos"])
         self.assertEqual(before, self.source_hashes())
 
+    def test_real_python_tool_history_reopens_without_replay_or_raw_contents(self):
+        code = """
+from pathlib import Path
+import sys
+from fakes import FakeResponses, make_session, load_runtime, say, call
+srv = FakeResponses([
+    [say("Voy a comprobar."), call("bash", 1, command="printf 'SYNTHETIC_PRIVATE_ARGUMENT' > marker.txt; printf 'SYNTHETIC_PRIVATE_OUTPUT'"),
+     call("bash", 2, command="printf 'SYNTHETIC_SECOND_OUTPUT'; exit 7")],
+    [say("Comprobación terminada.")]])
+try:
+    h = make_session(Path(sys.argv[1]), srv.url, api_key="fixture-only")
+    a = load_runtime(h).Agent(h)
+    a.start()
+    assert a.submit("Comprueba dos herramientas") == ("replied", "Comprobación terminada.")
+    assert len(srv.requests) == 2
+finally:
+    srv.close()
+"""
+        fixture_root = self.root / "original-tool-runtime"
+        env = {"HOME": str(self.home), "FREEHAND_HOME": str(self.home),
+               "USERPROFILE": str(self.home), "PATH": os.defpath, "LANG": "C.UTF-8",
+               "NO_PROXY": "127.0.0.1", "PYTHONPATH": str(ROOT / "tests"),
+               "PYTHONPYCACHEPREFIX": str(self.root / "pycache")}
+        result = subprocess.run([sys.executable, "-c", code, str(fixture_root)], env=env,
+                                cwd=self.root, capture_output=True, text=True, timeout=40)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        marker = fixture_root / "work" / "marker.txt"
+        self.assertEqual(marker.read_text(), "SYNTHETIC_PRIVATE_ARGUMENT")
+        marker.unlink()
+        for name in ["transcript.json", ".state/meta.json", "log/journal.jsonl"]:
+            shutil.copyfile(fixture_root / "session" / name, self.folder / name)
+        # The legacy tool-result field names a file outside the detached snapshot.
+        # No output directory or file has to be present to import its metadata.
+        transcript_before = self.tx.read_text()
+        self.assertIn("SYNTHETIC_PRIVATE_OUTPUT", transcript_before)
+        self.assertIn("SYNTHETIC_PRIVATE_ARGUMENT", transcript_before)
+        source_before = self.source_hashes()
+        plan = self.plan()
+        self.assertEqual(plan["historical_tools"], 2)
+        self.assertFalse(plan["raw_tool_contents_imported"])
+        self.assertNotIn("SYNTHETIC_", json.dumps(plan))
+        adopted = self.adopt(plan["digest"])
+        sid = adopted["native_session"]
+        native = self.dest / "sessions" / sid
+        self.assertFalse(marker.exists())
+        for file in self.dest.rglob("*"):
+            if file.is_file():
+                self.assertNotIn(b"SYNTHETIC_", file.read_bytes(), str(file))
+                self.assertNotIn(str(fixture_root).encode(), file.read_bytes(), str(file))
+        events = [json.loads(line) for line in (native/"log/journal.jsonl").read_text().splitlines()]
+        tools = [x for x in events if x["kind"] == "imported_tool"]
+        self.assertEqual([x["exit_code"] for x in tools], [0, 7])
+        self.assertFalse(any(e["kind"] in ("tool_call", "tool_result") for e in events))
+        items = json.loads((native/"transcript.json").read_text())["items"]
+        self.assertEqual([i["content"] for i in items],
+                         ["Comprueba dos herramientas", "Voy a comprobar.", "Comprobación terminada."])
+        meta = json.loads((native/".state/meta.json").read_text())
+        self.assertEqual(meta["native_imported_tools"], 2)
+        self.assertEqual(meta["model_calls"], 0)
+        self.assertEqual(meta["bash_calls"], 0)
+        for attempt in range(2):
+            proc = subprocess.Popen([BIN, "web-lab", str(self.dest)], env=self.env, cwd=self.home,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                addr = urlsplit(proc.stdout.readline().strip())
+                self.assertEqual(addr.hostname, "127.0.0.1")
+                conn = http.client.HTTPConnection(addr.hostname, addr.port, timeout=10)
+                headers = {"Authorization": "Bearer " + parse_qs(addr.query)["token"][0],
+                           "Content-Type": "application/json"}
+                try:
+                    conn.request("GET", f"/api/sessions/{sid}?history=recent", headers=headers)
+                    res = conn.getresponse()
+                    self.assertEqual(res.status, 200)
+                    history = json.loads(res.read())["history"]
+                    cards = [x for x in history if x["type"] == "tool"]
+                    self.assertEqual([x["name"] for x in cards], ["bash", "bash"])
+                    self.assertEqual([x["ok"] for x in cards], [True, False])
+                    self.assertIn("Historical · exit 0", cards[0]["status"])
+                    self.assertIn("Historical · exit 7", cards[1]["status"])
+                    self.assertTrue(all("No command was run" in x["output"] for x in cards))
+                    self.assertNotIn("SYNTHETIC_", json.dumps(history))
+                    if attempt == 1:
+                        conn.request("POST", f"/api/sessions/{sid}/message", headers=headers,
+                                     body=json.dumps({"text": "Continue offline", "mode": "steer"}))
+                        res = conn.getresponse()
+                        self.assertEqual(res.status, 200, res.read())
+                finally:
+                    conn.close()
+            finally:
+                proc.terminate()
+                proc.communicate(timeout=10)
+        self.assertFalse(marker.exists())
+        self.assertEqual(source_before, self.source_hashes())
+        continued = json.loads((native/"transcript.json").read_text())["items"]
+        self.assertEqual(continued[-1]["content"], "Offline fixture response: Continue offline")
+
+    def rich_question(self):
+        args = {"questions": [{"title": "PRIVATE_QUESTION", "question": "PRIVATE_TEXT"}]}
+        result = json.dumps({"status": "answered", "request_id": "PRIVATE_RECEIPT",
+                             "answers": [{"question": "PRIVATE_TEXT", "answer": "PRIVATE_ANSWER"}]})
+        items = [{"role": "user", "content": "Ask safely"},
+                 {"type": "function_call", "name": "request_user_input", "call_id": "fixture-question",
+                  "arguments": json.dumps(args)},
+                 {"type": "function_call_output", "call_id": "fixture-question", "output": result},
+                 {"role": "assistant", "content": "Done"}]
+        events = [{"kind": "user", "text": "Ask safely"},
+                  {"kind": "tool_call", "tool": "request_user_input", "args": json.dumps(args)},
+                  {"kind": "tool_result", "tool": "request_user_input", "result": result},
+                  {"kind": "assistant", "text": "Done"}]
+        return items, events
+
+    def store_rich_history(self, items, events):
+        self.put(self.tx, {"items": items})
+        self.rehash()
+        self.journal.write_text("\n".join(json.dumps(e) for e in events)+"\n")
+
+    def test_question_status_is_preserved_without_disclosure(self):
+        items, events = self.rich_question()
+        self.store_rich_history(items, events)
+        plan = self.plan()
+        self.assertEqual(plan["historical_tools"], 1)
+        receipt = self.adopt(plan["digest"])
+        session = self.dest/"sessions"/receipt["native_session"]
+        historical = [json.loads(l) for l in (session/"log/journal.jsonl").read_text().splitlines()
+                      if '"imported_tool"' in l]
+        self.assertEqual(len(historical), 1)
+        self.assertEqual(historical[0]["status"], "answered")
+        self.assertNotIn("PRIVATE_", (session/"transcript.json").read_text())
+        self.assertNotIn("PRIVATE_", (session/"log/journal.jsonl").read_text())
+
+    def test_inconsistent_tool_pairs_and_unfinished_history_refused(self):
+        from copy import deepcopy
+        items, events = self.rich_question()
+        variants = []
+        bad = deepcopy(items); bad[2]["call_id"] = "wrong"; variants.append((bad, events))
+        bad = deepcopy(items); bad.insert(2, deepcopy(bad[1])); variants.append((bad, events))
+        bad = deepcopy(items); bad[1]["name"] = "unknown_tool"; variants.append((bad, events))
+        bad = deepcopy(events); bad[1]["args"] = "{}"; variants.append((items, bad))
+        bad = deepcopy(events); bad[2]["result"] = '{"status":"skipped"}'; variants.append((items, bad))
+        bad = deepcopy(events); bad.pop(2); variants.append((items, bad))
+        bad = deepcopy(items); bad.pop(2); variants.append((bad, events))
+        bad = deepcopy(items); bad[2]["output"] = '{"status":"pending"}'
+        journals = deepcopy(events); journals[2]["result"] = bad[2]["output"]; variants.append((bad, journals))
+        bad = deepcopy(events); bad[2]["tool"] = "bash"; variants.append((items, bad))
+        for bad_items, bad_events in variants:
+            with self.subTest(items=len(bad_items), events=len(bad_events)):
+                self.store_rich_history(bad_items, bad_events)
+                self.run_cmd("plan-import-snapshot", ok=False)
+        self.assertFalse(self.dest.exists())
+
+    def test_bash_result_status_must_match_journal_and_be_bounded(self):
+        args = json.dumps({"command":"SYNTHETIC_PRIVATE_ARGUMENT"})
+        items = [{"role":"user","content":"Run sample"},
+                 {"type":"function_call","name":"bash","call_id":"bash-a","arguments":args},
+                 {"type":"function_call_output","call_id":"bash-a","output":"private\n[exit 0, 0.1s]"},
+                 {"role":"assistant","content":"Done"}]
+        events = [{"kind":"user","text":"Run sample"},
+                  {"kind":"tool_call","tool":"bash","args":args},
+                  {"kind":"tool_result","tool":"bash","exit_code":0,"killed":False,"duration_s":0.1,
+                   "output":"/outside/should-not-be-read"},
+                  {"kind":"assistant","text":"Done"}]
+        self.store_rich_history(items, events)
+        self.assertEqual(self.plan()["historical_tools"], 1)
+        result = events[2]
+        for key, value in [("exit_code", 1), ("killed", True), ("duration_s", 0.2),
+                           ("duration_s", 100000.0), ("exit_code", 2**40)]:
+            original = result[key]
+            result[key] = value
+            self.store_rich_history(items, events)
+            self.run_cmd("plan-import-snapshot", ok=False)
+            result[key] = original
+        items[2]["output"] = "no terminal marker"
+        self.store_rich_history(items, events)
+        self.run_cmd("plan-import-snapshot", ok=False)
+        self.assertFalse(self.dest.exists())
+
     def second_snapshot(self):
         second = "20261202-093000-bbcdef"
         folder = self.source / second
