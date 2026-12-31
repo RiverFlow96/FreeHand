@@ -864,3 +864,27 @@ the snapshot carefully. Unsupported roles, context, attached images, tool
 activity, edits, incomplete or divergent journals, and running sessions fail
 closed. This is not yet a general history conversion, account migration, or
 live-workspace resume; it is safe adoption of a deliberately narrow subset.
+
+#### Adopt several selected sessions together
+
+Use the same detached snapshot marker and store each selected conversation in its
+own session-ID directory with the four files above. Give explicit IDs; unselected
+directories are not enumerated. Up to 16 sessions, 1,024 total turns and 8 MB of
+visible text can be imported in a single private offline lab.
+
+```sh
+freehand-native plan-import-sessions "$snapshot" "$new_lab" "$session_id" "$another_session_id"
+# Review all counts and the batch digest before approval.
+freehand-native import-sessions "$snapshot" "$new_lab" "$reviewed_digest" \
+  --operator-approved-import "$session_id" "$another_session_id"
+freehand-native web-lab "$new_lab"
+```
+
+The selection is order-independent and duplicate IDs are rejected. Any changed,
+missing or unsupported selected history invalidates the whole import. No partial
+lab is published. The receipt maps each original ID to its new native ID. Both
+single and batch adoption now preserve valid explicit conversation titles
+(1–200 characters, without edge whitespace or control characters). Archived
+and pinned flags, projects, timestamps, configuration, credentials, and usage
+remain outside the adoption scope. No provider or model is invoked. Like single
+adoption, this is Linux-only and never replaces a stable profile.

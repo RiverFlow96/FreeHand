@@ -4,11 +4,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
+import sys
 import unittest
 from urllib.parse import urlsplit, parse_qs
 import http.client
-from contract import BIN
+from contract import BIN, ROOT
 
 
 class ImportContract(unittest.TestCase):
@@ -95,6 +97,7 @@ class ImportContract(unittest.TestCase):
         native = self.dest / "sessions" / new_id
         items = json.loads((native/"transcript.json").read_text())["items"]
         self.assertEqual([i["content"] for i in items],["Hola, ¿qué tal?","¡Muy bien!","Second message","Second reply"])
+        self.assertEqual(json.loads((native/"session.json").read_text())["title"], "not-adopted")
         self.assertFalse((self.dest/"auth.json").exists())
         self.assertNotIn("never-copy",(native/"session.json").read_text())
         self.assertEqual(json.loads((native/".state/meta.json").read_text())["model_calls"],0)
@@ -131,6 +134,158 @@ class ImportContract(unittest.TestCase):
         self.assertEqual(json.loads((native/".state/meta.json").read_text())["model_calls"],0)
         self.assertEqual(prior,self.source_hashes())
         self.adopt(plan["digest"],ok=False)
+
+    def test_original_runtime_transcript_and_journal(self):
+        # Generate the snapshot bytes with the original runtime against its
+        # own synthetic local Responses server, not a hand-written transcript.
+        code = """
+from pathlib import Path
+import sys
+from fakes import FakeResponses, make_session, load_runtime, say
+srv = FakeResponses([[say("respuesta real uno")], [say("respuesta real dos")]])
+try:
+    h = make_session(Path(sys.argv[1]), srv.url, api_key="fixture-only")
+    a = load_runtime(h).Agent(h)
+    a.start()
+    assert a.submit("pregunta real uno") == ("replied", "respuesta real uno")
+    assert a.submit("pregunta real dos") == ("replied", "respuesta real dos")
+    assert len(srv.requests) == 2
+finally:
+    srv.close()
+"""
+        fixture_root = self.root / "original-runtime"
+        env = {"HOME": str(self.home), "FREEHAND_HOME": str(self.home),
+               "USERPROFILE": str(self.home), "PATH": os.defpath, "LANG": "C.UTF-8",
+               "NO_PROXY": "127.0.0.1", "PYTHONPATH": str(ROOT / "tests"),
+               "PYTHONPYCACHEPREFIX": str(self.root / "pycache")}
+        result = subprocess.run([sys.executable, "-c", code, str(fixture_root)], env=env,
+                                cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ["transcript.json", ".state/meta.json", "log/journal.jsonl"]:
+            shutil.copyfile(fixture_root / "session" / name, self.folder / name)
+        before = self.source_hashes()
+        plan = self.plan()
+        self.assertEqual(plan["turns"], 2)
+        result = self.adopt(plan["digest"])
+        native = self.dest / "sessions" / result["native_session"]
+        items = json.loads((native / "transcript.json").read_text())["items"]
+        self.assertEqual([item["content"] for item in items],
+                         ["pregunta real uno", "respuesta real uno",
+                          "pregunta real dos", "respuesta real dos"])
+        self.assertEqual(before, self.source_hashes())
+
+    def second_snapshot(self):
+        second = "20261202-093000-bbcdef"
+        folder = self.source / second
+        shutil.copytree(self.folder, folder)
+        self.put(folder / "session.json", {
+            "id": second, "title": "Diseño y pruebas", "pinned": True,
+            "project": "/never-open", "native_account": "never-copy",
+        })
+        return second, folder
+
+    def batch_cmd(self, command, ids, *args, ok=True):
+        p = subprocess.run([BIN, command, str(self.source), str(self.dest), *args, *ids],
+                           env=self.env, cwd=self.home, capture_output=True, text=True, timeout=20)
+        self.assertEqual(p.returncode == 0, ok, p.stderr)
+        return json.loads(p.stdout) if ok else p
+
+    def test_batch_import_all_selected_into_one_lab(self):
+        second, _ = self.second_snapshot()
+        # Invalid unselected directory must not be opened.
+        (self.source / "20261203-010000-cccccc").mkdir()
+        original = self.source_hashes()
+        plan = self.batch_cmd("plan-import-sessions", [second, self.sid])
+        self.assertEqual(plan["total_sessions"], 2)
+        self.assertEqual(plan["total_turns"], 4)
+        self.assertEqual(plan["model_calls"], 0)
+        self.assertEqual(plan, self.batch_cmd("plan-import-sessions", [self.sid, second]))
+        self.assertFalse(self.dest.exists())
+        receipt = self.batch_cmd("import-sessions", [self.sid, second], plan["digest"],
+                                 "--operator-approved-import")
+        self.assertEqual(receipt["digest"], plan["digest"])
+        self.assertEqual(self.dest.stat().st_mode & 0o777, 0o700)
+        mapping = {x["source_session"]: x["native_session"] for x in receipt["adopted_sessions"]}
+        self.assertEqual(set(mapping), {self.sid, second})
+        self.assertEqual(len(set(mapping.values())), 2)
+        self.assertEqual(receipt, json.loads((self.dest / "native-import-receipt.json").read_text()))
+        self.assertEqual(original, self.source_hashes())
+        self.assertFalse((self.dest / "auth.json").exists())
+        for source, title in [(self.sid, "not-adopted"), (second, "Diseño y pruebas")]:
+            native = self.dest / "sessions" / mapping[source]
+            meta = json.loads((native / "session.json").read_text())
+            self.assertEqual(meta["title"], title)
+            self.assertIsNone(meta["cwd"])
+            self.assertNotIn("native_account", meta)
+            self.assertNotIn("pinned", meta)
+            self.assertEqual(json.loads((native / ".state/meta.json").read_text())["model_calls"], 0)
+
+        # Exercise the actual server entry point: both imported histories reopen
+        # and one can continue offline without changing the other.
+        proc = subprocess.Popen([BIN, "web-lab", str(self.dest)], env=self.env, cwd=self.home,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            addr = urlsplit(proc.stdout.readline().strip())
+            self.assertEqual(addr.hostname, "127.0.0.1")
+            headers = {"Authorization": "Bearer " + parse_qs(addr.query)["token"][0],
+                       "Content-Type": "application/json"}
+            def request(path, body=None):
+                conn = http.client.HTTPConnection(addr.hostname, addr.port, timeout=10)
+                try:
+                    conn.request("GET" if body is None else "POST", path,
+                                 body=json.dumps(body) if body is not None else None, headers=headers)
+                    res = conn.getresponse()
+                    raw = res.read()
+                    self.assertEqual(res.status, 200, raw)
+                    return json.loads(raw)
+                finally:
+                    conn.close()
+            for source, title in [(self.sid, "not-adopted"), (second, "Diseño y pruebas")]:
+                data = request(f"/api/sessions/{mapping[source]}?history=recent")
+                self.assertEqual(data["state"]["title"], title)
+                self.assertIn("Second reply", json.dumps(data))
+            request(f"/api/sessions/{mapping[second]}/message", {"text": "Only second", "mode": "steer"})
+            other = request(f"/api/sessions/{mapping[self.sid]}?history=recent")
+            self.assertNotIn("Only second", json.dumps(other))
+        finally:
+            proc.terminate()
+            proc.communicate(timeout=10)
+        self.assertEqual(original, self.source_hashes())
+        self.batch_cmd("import-sessions", [self.sid, second], plan["digest"],
+                       "--operator-approved-import", ok=False)
+
+    def test_batch_rejects_stale_or_changed_selection(self):
+        second, folder = self.second_snapshot()
+        ids = [self.sid, second]
+        plan = self.batch_cmd("plan-import-sessions", ids)
+        self.batch_cmd("import-sessions", [self.sid], plan["digest"],
+                       "--operator-approved-import", ok=False)
+        self.batch_cmd("import-sessions", ids, plan["digest"], "--not-approved", ok=False)
+        with (folder / "log/journal.jsonl").open("a") as f:
+            f.write('{"kind":"reasoning","text":"changed"}\n')
+        self.batch_cmd("import-sessions", ids, plan["digest"], "--operator-approved-import", ok=False)
+        self.assertFalse(self.dest.exists())
+        self.assertFalse(list(self.root.glob(".threadcrest-import-*")))
+
+    def test_batch_refuses_unsupported_and_duplicate_selections(self):
+        second, folder = self.second_snapshot()
+        ids = [self.sid, second]
+        for invalid in [[], [self.sid, self.sid], [f"20261203-010000-{i:06x}" for i in range(17)]]:
+            self.batch_cmd("plan-import-sessions", invalid, ok=False)
+        with (folder / "log/journal.jsonl").open("a") as f:
+            f.write('{"kind":"tool_call","args":"never-copy"}\n')
+        self.batch_cmd("plan-import-sessions", ids, ok=False)
+        self.assertFalse(self.dest.exists())
+
+    def test_custom_title_validation(self):
+        session = self.folder / "session.json"
+        for title in [False, "x" * 201, "newline\n", " trailing "]:
+            self.put(session, {"id": self.sid, "title": title})
+            self.run_cmd("plan-import-snapshot", ok=False)
+        self.put(session, {"id": self.sid})
+        plan = self.plan()
+        self.assertFalse(plan["custom_title"])
+        self.adopt(plan["digest"])
 
     def test_reject_digest_change(self):
         plan = self.plan()
