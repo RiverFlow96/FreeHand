@@ -892,3 +892,26 @@ native desktop preview can open this same private lab with
 `threadcrest-native-preview --lab "$new_lab"` after stopping its loopback
 server; do not open the same lab concurrently. The batch digest is distinct
 from prior single-session digests; review again after upgrading the importer.
+
+#### Optional unsent text drafts
+
+In the original Workbench, open the selected conversation and choose
+**Settings → Health → Export current draft**. Copy that conversation's exported
+JSON file to the matching detached snapshot session directory as `draft.json`.
+This is optional and applies to single or batch adoption. Do not copy the original
+browser profile, settings database or any credential file.
+
+Review includes draft presence and byte count, without emitting its text into
+the summary or receipt. An export added, removed or edited after review
+invalidates the digest, including an empty export. Imports accept the original
+`{text, files, images}` shape only, with both attachment arrays empty. File
+and image exports fail closed, as do extra fields, oversized text and
+symlinks/hardlinks; the importer never follows an attached path. Up to
+128,000 UTF-8 bytes of text per conversation are accepted. Whitespace, newlines
+and Unicode are preserved.
+
+On opening the newly adopted offline lab, the text appears as an ordinary
+saved composer draft associated with the new session ID. It can be edited or
+deleted, and remains separate from the journal/transcript. No draft is submitted,
+queued, or sent to a provider during import. Draft text may contain sensitive
+information; place only content you chose to migrate in the private snapshot.

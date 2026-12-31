@@ -135,6 +135,106 @@ class ImportContract(unittest.TestCase):
         self.assertEqual(prior,self.source_hashes())
         self.adopt(plan["digest"],ok=False)
 
+    def draft(self, folder, text, files=None, images=None):
+        self.put(folder / "draft.json", {
+            "text": text, "files": files if files is not None else [],
+            "images": images if images is not None else [],
+        })
+
+    def test_exported_text_draft_reopens_without_sending(self):
+        text = "  Pendiente: 漢字 🌄\n<script>not code</script>\t  "
+        self.draft(self.folder, text)
+        before = self.source_hashes()
+        plan = self.plan()
+        self.assertTrue(plan["draft_present"])
+        self.assertEqual(plan["draft_bytes"], len(text.encode()))
+        self.assertNotIn("Pendiente", json.dumps(plan))
+        result = self.adopt(plan["digest"])
+        sid = result["native_session"]
+        self.assertNotIn("Pendiente", json.dumps(result))
+        state = self.dest / "sessions" / sid
+        ui = json.loads((self.dest / "ui.json").read_text())
+        self.assertEqual(json.loads(ui["values"]["freehand.drafts"]), {sid: text})
+        self.assertNotIn("Pendiente", (state / "transcript.json").read_text())
+        self.assertNotIn("Pendiente", (state / "log/journal.jsonl").read_text())
+        self.assertEqual(json.loads((state / ".state/meta.json").read_text())["model_calls"], 0)
+        expected = text
+        for attempt in range(2):
+            proc = subprocess.Popen([BIN, "web-lab", str(self.dest)], env=self.env, cwd=self.home,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                addr = urlsplit(proc.stdout.readline().strip())
+                self.assertEqual(addr.hostname, "127.0.0.1")
+                headers = {"Authorization": "Bearer " + parse_qs(addr.query)["token"][0],
+                           "Content-Type": "application/json"}
+                conn = http.client.HTTPConnection(addr.hostname, addr.port, timeout=10)
+                try:
+                    conn.request("GET", "/api/workbench/bootstrap.js", headers=headers)
+                    res = conn.getresponse()
+                    raw = res.read().decode()
+                    self.assertEqual(res.status, 200)
+                    self.assertTrue(raw.startswith("window.freehandSavedState="))
+                    self.assertNotIn("<script>", raw)
+                    saved = json.loads(raw.removeprefix("window.freehandSavedState=").removesuffix(";"))
+                    self.assertEqual(json.loads(saved["freehand.drafts"]), {sid: expected})
+                    if attempt == 0:
+                        expected = "Edited offline, still unsent"
+                        conn.request("POST", "/api/workbench/state", headers=headers,
+                                     body=json.dumps({"client": "browser", "seq": 1, "changes": {
+                                         "freehand.drafts": {sid: expected}}}))
+                        res = conn.getresponse()
+                        self.assertEqual(res.status, 200, res.read())
+                finally:
+                    conn.close()
+            finally:
+                proc.terminate()
+                proc.communicate(timeout=10)
+        self.assertNotIn(expected, (state / "transcript.json").read_text())
+        self.assertEqual(before, self.source_hashes())
+
+    def test_draft_changes_invalidate_review_including_presence(self):
+        absent = self.plan()
+        self.assertFalse(absent["draft_present"])
+        self.draft(self.folder, "")
+        empty = self.plan()
+        self.assertTrue(empty["draft_present"])
+        self.assertNotEqual(empty["digest"], absent["digest"])
+        self.adopt(absent["digest"], ok=False)
+        self.draft(self.folder, "new draft")
+        self.adopt(empty["digest"], ok=False)
+        current = self.plan()
+        (self.folder / "draft.json").unlink()
+        self.adopt(current["digest"], ok=False)
+        self.assertFalse(self.dest.exists())
+
+    def test_draft_refuses_attachments_links_and_invalid_format(self):
+        draft = self.folder / "draft.json"
+        for obj in [
+            {"text": "yes", "images": [{"data": "fake"}], "files": []},
+            {"text": "yes", "images": [], "files": [{"path": "../../outside"}]},
+            {"text": "yes", "images": [], "files": [], "api_key": "never-copy"},
+            {"text": "yes", "images": []},
+            {"text": 1, "images": [], "files": []},
+            {"text": "input\x00string", "images": [], "files": []},
+            {"text": "x" * 128001, "images": [], "files": []},
+            {"text": "x" * 1000001, "images": [], "files": []},
+        ]:
+            self.put(draft, obj)
+            self.run_cmd("plan-import-snapshot", ok=False)
+        draft.write_text("{bad")
+        self.run_cmd("plan-import-snapshot", ok=False)
+        draft.unlink()
+        outside = self.root / "outside-draft.json"
+        self.put(outside, {"text": "outside", "images": [], "files": []})
+        draft.symlink_to(outside)
+        self.run_cmd("plan-import-snapshot", ok=False)
+        draft.unlink()
+        os.link(outside, draft)
+        self.run_cmd("plan-import-snapshot", ok=False)
+        draft.unlink()
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(json.loads(outside.read_text())["text"], "outside")
+
     def test_original_runtime_transcript_and_journal(self):
         # Generate the snapshot bytes with the original runtime against its
         # own synthetic local Responses server, not a hand-written transcript.
@@ -191,13 +291,18 @@ finally:
         return json.loads(p.stdout) if ok else p
 
     def test_batch_import_all_selected_into_one_lab(self):
-        second, _ = self.second_snapshot()
-        # Invalid unselected directory must not be opened.
-        (self.source / "20261203-010000-cccccc").mkdir()
+        second, folder = self.second_snapshot()
+        self.draft(self.folder, "Draft A")
+        self.draft(folder, "Draft B")
+        # Invalid unselected directory and draft must not be opened.
+        unselected = self.source / "20261203-010000-cccccc"
+        unselected.mkdir()
+        (unselected / "draft.json").write_text("{bad")
         original = self.source_hashes()
         plan = self.batch_cmd("plan-import-sessions", [second, self.sid])
         self.assertEqual(plan["total_sessions"], 2)
         self.assertEqual(plan["total_turns"], 4)
+        self.assertEqual(plan["total_draft_bytes"], 14)
         self.assertEqual(plan["model_calls"], 0)
         self.assertEqual(plan, self.batch_cmd("plan-import-sessions", [self.sid, second]))
         self.assertFalse(self.dest.exists())
@@ -208,6 +313,9 @@ finally:
         mapping = {x["source_session"]: x["native_session"] for x in receipt["adopted_sessions"]}
         self.assertEqual(set(mapping), {self.sid, second})
         self.assertEqual(len(set(mapping.values())), 2)
+        ui = json.loads((self.dest / "ui.json").read_text())["values"]
+        self.assertEqual(json.loads(ui["freehand.drafts"]),
+                         {mapping[self.sid]: "Draft A", mapping[second]: "Draft B"})
         self.assertEqual(receipt, json.loads((self.dest / "native-import-receipt.json").read_text()))
         self.assertEqual(original, self.source_hashes())
         self.assertFalse((self.dest / "auth.json").exists())
@@ -257,10 +365,14 @@ finally:
     def test_batch_rejects_stale_or_changed_selection(self):
         second, folder = self.second_snapshot()
         ids = [self.sid, second]
+        self.draft(folder, "Draft 2")
         plan = self.batch_cmd("plan-import-sessions", ids)
         self.batch_cmd("import-sessions", [self.sid], plan["digest"],
                        "--operator-approved-import", ok=False)
         self.batch_cmd("import-sessions", ids, plan["digest"], "--not-approved", ok=False)
+        self.draft(folder, "Changed Draft")
+        self.batch_cmd("import-sessions", ids, plan["digest"], "--operator-approved-import", ok=False)
+        self.draft(folder, "Draft 2")
         with (folder / "log/journal.jsonl").open("a") as f:
             f.write('{"kind":"reasoning","text":"changed"}\n')
         self.batch_cmd("import-sessions", ids, plan["digest"], "--operator-approved-import", ok=False)

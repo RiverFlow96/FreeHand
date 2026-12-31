@@ -104,6 +104,18 @@ pub(crate) fn import_files(root: &Dir, id: &str) -> io::Result<[Vec<u8>; 4]> {
         read_file(&log, "journal.jsonl", 8_000_000)?.0,
     ])
 }
+/// Optional explicit export from Workbench's "Export current draft" command.
+pub(crate) fn import_draft(root: &Dir, id: &str) -> io::Result<Option<Vec<u8>>> {
+    if !valid_id(id) {
+        return Err(invalid("invalid snapshot session ID"));
+    }
+    let dir = snapshot_dir(root, id)?;
+    match dir.symlink_metadata("draft.json") {
+        Ok(_) => Ok(Some(read_file(&dir, "draft.json", 1_000_000)?.0)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
 pub(crate) fn import_marker(root: &Dir) -> io::Result<Vec<u8>> {
     Ok(read_file(root, ".threadcrest-detached-snapshot-v1", 64)?.0)
 }

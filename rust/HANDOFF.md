@@ -857,3 +857,33 @@ safe production project/workspace migration and full GUI/persistent profile
 acceptance. Current importer remains deliberately offline, Linux-only, and
 does not bind a migrated history to a live provider. Keep stable main and
 original user state intact.
+
+## Checkpoint 47 — explicit exported unsent drafts
+
+The native history adopter accepts optional per-session draft.json copies of
+the original Workbench's Export current draft JSON. The detached root, selected
+ID and no-follow regular single-link file capability are required. Validate
+exact text/files/images shape, both attachments arrays empty, no extra fields,
+maximum 128,000 bytes of UTF-8 text, bounded raw file size and control characters
+(except newline, carriage return and tab). Digest v3 binds exact export bytes
+and presence, including a present empty draft; batch digest inherits that
+binding. Re-review after adding/removing/editing a draft or upgrading importer.
+
+The text is stored by native Lab::save_ui as freehand.drafts under the new
+session ID (not original ID). It is never committed to journal/transcript,
+queued or sent. The receipt contains presence and byte counts only. Original
+source and nonselected files are unchanged and unselected directories never
+enumerated. Files/images/unknown export shapes explicitly fail closed.
+Optional draft support does not enable tool/image-history import or live
+provider resume. No settings database, provider connections or auth copied.
+
+Verification on Rust 1.101.0: locked backend debug build, 33/33 unit tests,
+53/53 selected independent protocol contracts (13 adoption including 3 new
+draft contracts), 6/6 package/verifier tests; strict all-target Clippy clean.
+Actual Workbench bootstrap endpoint reopened after process restart, special
+HTML-like Unicode text preserved as escaped JSON, edits persisted; never
+submitted. Batch adoption maintains separate drafts and rejects stale digest.
+Symlink/hardlink, nonempty attachment arrays, extra fields, invalid format,
+oversized inputs and unexpected control characters rejected. No real account,
+inference or subscription quota. Tauri optimized package/Wayland not verified
+in this environment. Keep production stable unchanged.

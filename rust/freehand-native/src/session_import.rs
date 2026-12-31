@@ -13,6 +13,7 @@ use std::{
 const MARKER: &[u8] = b"detached finalized session snapshot\n";
 const MAX_TURNS: usize = 256;
 const MAX_TEXT: usize = 128_000;
+const MAX_DRAFT_TEXT: usize = 128_000;
 const MAX_BATCH_SESSIONS: usize = 16;
 const MAX_BATCH_TURNS: usize = 1024;
 const MAX_BATCH_TEXT: usize = 8_000_000;
@@ -47,10 +48,40 @@ fn text(v: &Value, role: &str) -> io::Result<String> {
     }
     Ok(value)
 }
+/// Only the original Workbench's exported text field is transferable. An
+/// attachment cannot be silently discarded or interpreted as a path or URL.
+fn draft_text(raw: &[u8]) -> io::Result<String> {
+    let value: Value =
+        serde_json::from_slice(raw).map_err(|_| reject("invalid exported draft JSON"))?;
+    let fields = value
+        .as_object()
+        .ok_or_else(|| reject("invalid exported draft object"))?;
+    if fields.len() != 3
+        || !value["files"].as_array().is_some_and(Vec::is_empty)
+        || !value["images"].as_array().is_some_and(Vec::is_empty)
+    {
+        return Err(reject(
+            "only explicit text-only exported drafts are supported",
+        ));
+    }
+    let text = value["text"]
+        .as_str()
+        .ok_or_else(|| reject("invalid draft text"))?;
+    if text.len() > MAX_DRAFT_TEXT
+        || text
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+    {
+        return Err(reject("invalid or oversized draft text"));
+    }
+    Ok(text.to_owned())
+}
+
 struct Plan {
     source_id: String,
     hash: String,
     title: Option<String>,
+    draft: Option<String>,
     turns: Vec<(String, String)>,
     parent: Dir,
     parent_path: std::path::PathBuf,
@@ -61,12 +92,17 @@ impl Plan {
         self.turns.iter().map(|(u, a)| u.len() + a.len()).sum()
     }
 
+    fn draft_bytes(&self) -> usize {
+        self.draft.as_ref().map_or(0, String::len)
+    }
+
     fn summary(&self) -> Value {
         json!({"schema":1,"source_session":self.source_id,"digest":self.hash,
             "turns":self.turns.len(),"text_bytes":self.text_bytes(),"custom_title":self.title.is_some(),
+            "draft_present":self.draft.is_some(),"draft_bytes":self.draft_bytes(),
             "mode":"offline_history_only","provider_bound":false,"model_calls":0,
             "timestamps":"normalized_to_import_time",
-            "note":"Visible message text and titles may contain sensitive information. No account, tool or workspace state is imported."})
+            "note":"Visible message text, titles and exported drafts may contain sensitive information. No account, tool or workspace state is imported."})
     }
 }
 fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
@@ -101,6 +137,8 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
         _ => return Err(reject("destination already exists or cannot be checked")),
     }
     let files = sessions::import_files(&src, id)?;
+    let draft_export = sessions::import_draft(&src, id)?;
+    let draft = draft_export.as_deref().map(draft_text).transpose()?;
     let [session, meta, transcript, journal] = &files;
     let parse = |raw: &[u8]| {
         serde_json::from_slice::<Value>(raw).map_err(|_| reject("invalid snapshot JSON"))
@@ -226,7 +264,7 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
         return Err(reject("journal and transcript message sequences differ"));
     }
     let mut hash = Sha256::new();
-    hash.update(b"threadcrest-offline-import-v2");
+    hash.update(b"threadcrest-offline-import-v3");
     for bytes in [
         source.as_os_str().as_encoded_bytes(),
         id.as_bytes(),
@@ -238,10 +276,19 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
         hash.update((bytes.len() as u64).to_be_bytes());
         hash.update(bytes);
     }
+    // Absence and a present empty export are distinct review decisions.
+    if let Some(raw) = &draft_export {
+        hash.update([1]);
+        hash.update((raw.len() as u64).to_be_bytes());
+        hash.update(raw);
+    } else {
+        hash.update([0]);
+    }
     Ok(Plan {
         source_id: id.into(),
         hash: format!("{:x}", hash.finalize()),
         title,
+        draft,
         turns,
         parent,
         parent_path: parent_path.into(),
@@ -267,11 +314,12 @@ impl BatchPlan {
             "total_sessions": self.plans.len(),
             "total_turns": self.plans.iter().map(|p| p.turns.len()).sum::<usize>(),
             "total_text_bytes": self.plans.iter().map(Plan::text_bytes).sum::<usize>(),
+            "total_draft_bytes": self.plans.iter().map(Plan::draft_bytes).sum::<usize>(),
             "mode": "offline_history_only",
             "provider_bound": false,
             "model_calls": 0,
             "timestamps": "normalized_to_import_time",
-            "note": "Selected visible messages and valid custom titles are imported together; projects, flags, settings and credentials are not imported."
+            "note": "Selected visible messages, valid custom titles and explicit text drafts are imported together; projects, flags, settings and credentials are not imported."
         })
     }
 }
@@ -349,9 +397,23 @@ fn stage_and_publish(
     let mut adopted = Vec::new();
     {
         let mut lab = Lab::open(stage.path())?;
+        let mut drafts = serde_json::Map::new();
         for plan in plans {
             let id = write_session(&mut lab, plan)?;
+            if let Some(text) = &plan.draft
+                && !text.is_empty()
+            {
+                drafts.insert(id.clone(), json!(text));
+            }
             adopted.push(json!({"source_session": plan.source_id, "native_session": id}));
+        }
+        if !drafts.is_empty() {
+            // Same durable Workbench state path as an ordinary typed draft.
+            // Never append the text to history, queue it, or invoke a provider.
+            lab.save_ui(&json!({
+                "client": "native-import", "seq": 1,
+                "changes": {"freehand.drafts": drafts}
+            }))?;
         }
     }
     if batch {
