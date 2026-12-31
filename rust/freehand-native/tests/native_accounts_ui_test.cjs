@@ -16,6 +16,7 @@ class Element {
     this.hidden = false;
     this.disabled = false;
     this._text = "";
+    this.value = "";
   }
   set textContent(v) { this._text = String(v); this.children = []; }
   get textContent() { return this._text + this.children.map(n => n.textContent).join(""); }
@@ -28,14 +29,18 @@ class Element {
     return this.children.flatMap(n => (n.tagName === tag.toUpperCase() ? [n] : []).concat(n.querySelectorAll(tag)));
   }
   focus() { this.focused = true; }
+  select() { this.selected = true; }
+  set selectedIndex(i) { this.value = this.children[i]?.value || ""; }
   showModal() { this.open = true; }
   close() { this.open = false; }
 }
 
 const ids = ["add-account", "refresh", "account-list", "account-status", "cancel-login", "mode",
-  "logout-dialog", "logout-account", "logout-back", "logout-confirm"];
+  "logout-dialog", "logout-account", "logout-back", "logout-confirm","connected-launch","next-profile",
+  "next-state","prepare-launch","next-result","launch-command","profile-route","pinned-connection","select-command"];
 const nodes = Object.fromEntries(ids.map(id => [id, new Element(id.includes("account") ? "div" : "button")]));
 nodes["account-status"].parentElement = new Element("section");
+nodes["connected-launch"].hidden=true;
 const state = {mode:"synthetic",active:"a",accounts:[
   {id:"a",email:"safe@example.invalid",ready:true,registered:true,signed_in:true},
   {id:"b",email:"<img src=x onerror=bad()>",ready:true,registered:true,signed_in:true}],
@@ -59,6 +64,7 @@ const ctx = {
     if (options.method==="POST") {
       let body=JSON.parse(options.body);
       requests.push(body);
+      if (url === "/api/accounts/prepare") return {ok:true,json:async()=>({command:"'freehand' '--connected-text' '/private/new'"})};
       if (body.action==="login") state.operation={id:++next,action:"login",status:"awaiting_browser",busy:true,cancellable:true};
       if (body.action==="cancel") state.operation={id:body.id,action:"login",status:"cancelled",busy:false,cancellable:false,outcome:{message:"Cancelled"}};
       if (body.action==="select") {
@@ -113,5 +119,20 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   await flush();
   assert.deepEqual(requests[3],{action:"logout",subject:"b",confirm:true});
   assert(nodes["account-status"].textContent.includes("not confirmed"));
+  state.connected={current:{connection_id:"a-profile",model:"model-a",route:{account:"a"}},
+    profiles:[{id:"a-profile",name:"A",ready:true,route:{connection_id:"a-profile",model:"model-a",route:{account:"a"}}},
+      {id:"b-profile",name:"B",ready:true,route:{connection_id:"b-profile",model:"model-b",route:{account:"b"}}}]};
+  nodes["refresh"].fire("click");await flush();
+  assert(!nodes["connected-launch"].hidden);
+  assert(nodes["pinned-connection"].textContent.includes("Account: a"));
+  nodes["next-profile"].value="b-profile";nodes["next-profile"].fire("change");
+  nodes["next-state"].value="/private/new";nodes["next-state"].fire("input");
+  assert(nodes["profile-route"].textContent.includes("Account: b"));
+  assert(!nodes["prepare-launch"].disabled);
+  nodes["prepare-launch"].fire("click");await flush();
+  assert.deepEqual(requests[4],{profile:"b-profile",state:"/private/new"});
+  assert(!nodes["next-result"].hidden);assert(nodes["launch-command"].value.includes("--connected-text"));
+  nodes["select-command"].fire("click");assert(nodes["launch-command"].selected);
+  nodes["next-state"].value="/private/other";nodes["next-state"].fire("input");assert(nodes["next-result"].hidden);
   console.log("native account manager renderer: safe text, login, poll, cancel, selection and confirmed logout");
 })().catch(err=>{ console.error(err);process.exitCode=1; });
