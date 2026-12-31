@@ -747,3 +747,45 @@ account integration with checked next-launch route and preserved previous
 session. Renderer click handlers tested, locked builds/strict all-target
 Clippy both, isolated empty-HOME offline and demo-quota headless, ldd clean.
 No physical GUI, actual model requests, actual accounts or quota consumed.
+
+## Checkpoint 44 — opt-in isolated Bash implementation
+
+Base 0f4230324792b29416e13f19f8c962d5fa4868f6. Added explicit ChatGPT and
+API-key isolated-shell modes (CLI web/terminal/ask/ACP and Tauri), not
+replacing text/file-only or stable runtime. Actual model tool schema and
+bound actor dispatch only bash in this new mode, persisted start/result and
+execution-unknown policy, observed bash count, explicit separate state marker.
+A fixed root-owned non-setuid Bubblewrap launcher, unprivileged child before
+async runtime, exact workspace descriptor bind after identity and bounded
+entry scan, no ambient env/host home/auth/state/IPC mounts, mandatory PID/user/
+network/etc namespace isolation and no further userns, read-only distro
+runtime, bounded output/timeout/prlimit and no detached work. Startup
+self-tests using synthetic private tree verify namespace IDs, no extra FDs,
+no ambient secrets, no capabilities/new privileges, outside canary, project
+write, background and timeout cleanup; any failed setup blocks startup
+BEFORE provider access. No real namespace test rerun in this restricted cloud
+after its earlier denial; deterministic gate tests do not establish actual
+confinement. User must run the documented sandbox-check on permitted
+EndeavourOS. No unsafe fallback. Existing account-manager next-launch
+planner preserves new mode, optional Tauri ChatGPT quota remains explicit.
+Documented limitations: trusted kernel and OS packages, no hostile concurrent
+same-user local changes, all explicitly approved project files visible,
+not a VM or total resource quota, no network or detached jobs.
+
+Next prioritize actual package and nonconflicting test launcher for
+EndeavourOS, preserve stable FreeHand. User-level blocker for full Bash
+verification is actual host test; request specific sandbox-check output and
+later Wayland smoke, no repetition of denied cloud namespace/display probes.
+Do not call the migration complete or replace stable before real workflow
+and package tested. Automatic account relaunch/richer provider and TUI/MCP
+parity remain open. PixelArt CLI deferred until genuine completion.
+
+Final verification: 312/312 full regression contracts with actual Tauri
+(195.439 seconds, no skips), 33 native and 22 desktop unit tests, locked
+builds and strict all-target Clippy, isolated empty-HOME offline/demo
+headless checks, no missing dynamic libraries, no lockfile changes.
+The three new subprocess contracts cover missing approvals, malformed
+child invocation and refusal of a live shell headless fixture; new unit
+tests cover fixed sandbox argv, unsafe project entry rejection, bounded
+inputs and approval gates. Actual successful namespace isolation and
+Wayland remain target-host tests, not established by these results.
