@@ -711,3 +711,39 @@ Five added ACP contracts include cancelled turn, 150-turn pre-digest history
 (300 notifications), malformed/altered/wrong-scope refusal, restart without
 rewriting tools and all three explicit API-key protocols. No actual provider
 request, user account, paid API, or physical GUI in validation.
+
+## Checkpoint 43 — connected desktop account manager
+
+Base af0531d76c46f2bcc3cf715dcbf9ec6f009054cf. Tauri Connections menu with
+Ctrl+Shift+A opens a separate actual local account-manager window for live
+connected modes, not an HTTP process launcher. NativeServer atomically pauses
+the bound Lab only when idle, verifies state/auth directory identity,
+refuses new sessions and prompt dispatch while paused, and retains the pause
+until all manager work is shut down. Existing standalone manager preserved.
+The account manager lists the pinned current route and eligible saved
+profiles under the approved origin and auth kind; credential-bearing profile
+metadata is refused. A user-selected separate existing private empty state
+root is preflighted without writing it. The planner outputs a safely quoted
+next launch command with explicit approvals and exact route fingerprint.
+Actual Tauri launch resolves the route and refuses drift before opening
+bound storage or calling any provider. The command is not executed by the
+renderer. Automatic in-app relaunch and a graphical physical smoke test are
+not yet complete; the user can close the previous desktop and run the
+prepared command. No change to stable Electron, existing conversations,
+default profile settings, model-facing prompts or actual account data.
+
+Next: executable production sandboxed Bash is the core remaining gap.
+Prior cloud bwrap namespace probe failed; no unsafe fallback or bypass.
+Implement a fail-closed production execution capability and useful
+independent contracts, then validate real installed Tauri Wayland on an
+appropriate permitted computer; keep previous app usable. Automatic account
+relaunch can build on the checked launch planner. Full migration not yet
+claimed. No PixelArt CLI work until genuine completion.
+
+Final verification: 309/309 full regression contracts with actual Tauri
+executable (201.913 seconds, no skips); 29 native and 21 desktop unit tests,
+including the atomic pause boundary and production-shaped private fake
+account integration with checked next-launch route and preserved previous
+session. Renderer click handlers tested, locked builds/strict all-target
+Clippy both, isolated empty-HOME offline and demo-quota headless, ldd clean.
+No physical GUI, actual model requests, actual accounts or quota consumed.
