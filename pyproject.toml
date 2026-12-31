@@ -3,15 +3,15 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-# Published as freehand-ai because "freehand" is taken on PyPI; the command, the import package and the harness are
+# Published as threadcrest-ai because "freehand" is taken on PyPI; the command, the import package and the harness are
 # all called freehand.
-name = "freehand-ai"
+name = "threadcrest-ai"
 dynamic = ["version"]
 description = "An agent harness that leaves the decisions to the model, including what stays in its context."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
-authors = [{ name = "Microsoft Corporation" }]
+authors = [{ name = "Yordany Almeda" }]
 keywords = ["agent", "coding-agent", "llm", "cli", "chatgpt", "openai", "anthropic", "claude"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -34,10 +34,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/microsoft/FreeHand"
-Issues = "https://github.com/microsoft/FreeHand/issues"
+Homepage = "https://github.com/RiverFlow96/FreeHand"
+Issues = "https://github.com/RiverFlow96/FreeHand/issues"
 
 [project.scripts]
+threadcrest = "freehand.cli:main"
 freehand = "freehand.cli:main"
 
 [project.optional-dependencies]

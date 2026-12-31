@@ -1,6 +1,6 @@
 # Configuration
 
-Freehand stores its files under `~/.freehand/` (or `$FREEHAND_HOME`). The default profile also reads shared
+Threadcrest stores its files under `~/.freehand/` (or `$FREEHAND_HOME`). The default profile also reads shared
 personal skills from `~/.agents/skills/`. Set `FREEHAND_HOME` to a different directory for an isolated profile
 that uses only its own personal skills. Trusted project skills are still available.
 
@@ -20,7 +20,7 @@ that uses only its own personal skills. Trusted project skills are still availab
 One JSON object. Every key is optional. Slash commands write some of them (`/model`, `/effort`, `/theme`,
 `/thinking`), and so does the question about trusting a folder.
 
-A file that is not valid JSON stops Freehand at startup with the line and column of the mistake. It is never
+A file that is not valid JSON stops Threadcrest at startup with the line and column of the mistake. It is never
 replaced by defaults and never written over.
 
 ### Model and provider
@@ -111,7 +111,7 @@ Completions only, not a generic parameter surface for every protocol.
 
 Catalog values are suggestions, not a guarantee of your endpoint's allowance. When the same model ID has
 conflicting catalog entries, the snapshot uses the smallest reported limit; adjust it to match your service.
-Freehand refreshes local context windows, output limits, capabilities and pricing from `model_catalog_url` in the
+Threadcrest refreshes local context windows, output limits, capabilities and pricing from `model_catalog_url` in the
 background when the terminal or the web interface starts and its copy is more than a day old, so a model newer than
 your release is priced without an update; `freehand models --sync` does it at once. A failed attempt is silent and
 is not repeated for an hour. Where providers list one model name at different prices, the model maker's own
@@ -164,7 +164,7 @@ resuming it:
 ```
 
 Unset or `null` omits `service_tier`; an explicit value is sent unchanged, including over WebSocket transport.
-Freehand does not change model, effort or authentication, silently downgrade the tier, or retry a rejected tier
+Threadcrest does not change model, effort or authentication, silently downgrade the tier, or retry a rejected tier
 without it. The service decides availability and actual processing; requesting a tier does not guarantee it is used.
 `request_extra` remains Chat Completions only; this setting does not add a tier to Chat or Anthropic requests.
 
@@ -175,16 +175,16 @@ Authentication differences (official documentation checked 2026-12-03; no live i
   [Responses reference](https://developers.openai.com/api/reference/resources/responses/methods/create) also lists
   `auto`, `default`, `flex`, `scale` and `ultrafast`; access and availability vary. With no tier supplied, OpenAI uses
   project defaults, which may themselves enable Fast mode. Its response can report a different actual tier, for
-  example `default` after a service-side downgrade. Freehand's local token-cost estimates are not a tier-aware bill.
+  example `default` after a service-side downgrade. Threadcrest's local token-cost estimates are not a tier-aware bill.
 - **ChatGPT sign-in:** uses the same public Responses endpoint but draws on ChatGPT plan usage, not API-key billing.
   The [plan API requirements](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
-  require `store: false` and `stream: true`, and reject fields such as `max_output_tokens`; Freehand preserves these
+  require `store: false` and `stream: true`, and reject fields such as `max_output_tokens`; Threadcrest preserves these
   restrictions. They do not list `service_tier` as unsupported, but do not explicitly confirm `priority` availability
   or its plan-usage treatment either. **Priority on ChatGPT plans is unconfirmed**, not implied by API-key support.
-  Freehand forwards an explicitly chosen tier with either authentication method and surfaces any service rejection;
+  Threadcrest forwards an explicitly chosen tier with either authentication method and surfaces any service rejection;
   it never falls back to an API key to obtain a tier. Leave it unspecified if unsure.
 - **Compatible Responses services:** support and pricing are defined by that service. Saved tier names not in the
-  dropdown are preserved; Freehand does not maintain a model-specific tier allowlist.
+  dropdown are preserved; Threadcrest does not maintain a model-specific tier allowlist.
 
 ### Retries and recovery
 
@@ -207,7 +207,7 @@ details. The **Try again** button resends the last user message after rewinding 
 
 ### Reasoning effort
 
-For providers with an effort field, Freehand sends the selected `reasoning_effort` unchanged. It does not
+For providers with an effort field, Threadcrest sends the selected `reasoning_effort` unchanged. It does not
 upgrade or downgrade levels to fit a model. An unsupported level can return a provider error; choose a supported
 level explicitly. Provider-specific field names still differ. Models with only a thinking on/off switch do not
 have a numeric or named effort control. For Chat Completions, `request_extra` remains an explicit wire override.
@@ -220,8 +220,8 @@ This is an opt-in [native mode](https://developers.openai.com/api/docs/guides/pe
 higher fixed effort. A task can run for up to 24 hours and use substantially more tokens. Existing turn
 and cost limits still apply. Switch back with `/effort high`.
 
-Freehand sends the hosted clock and a 24-hour deadline instead of `reasoning.effort`. Tool continuations
-replay the original cutoff. Freehand does not renew it, emulate a clock, or retry expired tasks at another
+Threadcrest sends the hosted clock and a 24-hour deadline instead of `reasoning.effort`. Tool continuations
+replay the original cutoff. Threadcrest does not renew it, emulate a clock, or retry expired tasks at another
 effort. A new user turn after a final answer can receive a new deadline from the service. ChatGPT sign-in
 and custom endpoints are not supported for this mode.
 
@@ -286,7 +286,7 @@ A model may return nothing when no natural follow-up is implied; suggestions are
 
 ### Optional context compaction
 
-Context remains model-managed by default: Freehand does not summarize or remove history on a schedule. The one
+Context remains model-managed by default: Threadcrest does not summarize or remove history on a schedule. The one
 exception is a last-resort fallback, described below, for a context that would no longer fit the model's window.
 To opt into rolling automatic summaries, use **Settings → Context** in the browser or desktop app, or add this
 object to `~/.freehand/config.json` for new sessions:
@@ -314,18 +314,18 @@ When a context window is known, the effective threshold is the smaller of `thres
 `context_window - reserve_tokens`. Without a known window, set an explicit threshold. The check runs before
 ordinary model requests; it triggers when context **exceeds** the threshold, not at a fixed percentage. The last
 successful request's token usage plus estimates for subsequent messages is preferred; after edits or a model
-switch, Freehand falls back to approximate character-based counting. This is not a precise tokenizer or a
+switch, Threadcrest falls back to approximate character-based counting. This is not a precise tokenizer or a
 hard upper bound, especially for images and non-English text. Use enough headroom for your workload.
 
 The current model and provider generate a structured summary of older messages, updating any previous summary.
 Recent messages keep their native API format and tool calls stay with their results. For Anthropic Messages,
-Freehand omits thinking and redacted thinking blocks tied to the replaced history from the active conversation.
+Threadcrest omits thinking and redacted thinking blocks tied to the replaced history from the active conversation.
 If a long task must be split, its early messages get a separate summary. The summarizer has no
 tools and cannot receive live steering; messages typed during it remain queued for the task. This works with
 Responses, Anthropic Messages and Chat Completions, including compatible gateways; it does not use a provider's
 native compact endpoint or automatically select a different model.
 
-**Fallback.** While `enabled` is `false`, Freehand still summarizes the same way as a last resort, but only when
+**Fallback.** While `enabled` is `false`, Threadcrest still summarizes the same way as a last resort, but only when
 the context exceeds the model's window less `reserve_tokens` (`threshold_tokens` is ignored; without a known window,
 only an overflow error triggers it), or when the service reports an overflow. A turn that reaches that point would
 otherwise end as *context full*; a model that keeps its own context short never reaches it. Small models with short
@@ -337,7 +337,7 @@ to its first 2,000 characters. File paths and operations are retained through th
 arbitrary shell commands. Unsuccessful, refused, incomplete, non-shrinking or cancelled summaries do not replace
 the original context. With compaction enabled, a context-overflow error can trigger one compaction and retry;
 a sole oversized message or history with no safe removable prefix can still overflow. If the service rejects the
-compacted history as invalid, Freehand restores the pre-compaction conversation and stops the turn rather than
+compacted history as invalid, Threadcrest restores the pre-compaction conversation and stops the turn rather than
 paying to summarize it again.
 
 Before replacement, the entire original transcript is archived under
@@ -381,7 +381,7 @@ yours, say so: `"api_key_env": "OPENAI_API_KEY"`.
 
 ### Commands, trust and hooks
 
-Freehand has no sandbox: commands run with your account's permissions. See the
+Threadcrest has no sandbox: commands run with your account's permissions. See the
 [security model](security.md).
 
 | Key | Values | Default | Meaning |
@@ -395,7 +395,7 @@ The interactive terminal sends `on_session_end` with the `session` ID and `cwd` 
 `on_session_start` on a switch and once on normal exit. The saved session can still be resumed. Finishing a turn
 does not send this event, and a forced process kill cannot guarantee delivery.
 
-Freehand waits for a hook's own command; processes the hook starts in the background keep running after it exits.
+Threadcrest waits for a hook's own command; processes the hook starts in the background keep running after it exits.
 Redirect such a process's output (`cmd > /dev/null 2>&1 &`, or to a log file): otherwise what it prints is kept in a
 hidden temporary file until it exits.
 
@@ -456,7 +456,7 @@ environment at each call.
 
 ## There is no project configuration
 
-A repository cannot change Freehand's settings: a file in it could point requests (and your key) at another
+A repository cannot change Threadcrest's settings: a file in it could point requests (and your key) at another
 server, add a hook, or add an MCP server. What a repository can give the model is instructions
 (`AGENTS.md`) and skills, and only in a folder you trust.
 

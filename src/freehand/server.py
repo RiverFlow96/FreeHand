@@ -528,7 +528,7 @@ class Hub:
         return session.credentials_problem({k: v for k, v in cfg.items() if v is not None}) is None
 
     def credentials(self) -> list[dict[str, Any]]:
-        """Every credential Freehand could use; never the credentials themselves."""
+        """Every credential Threadcrest could use; never the credentials themselves."""
         store = auth.Store()
         acct = store.active() or {}
         signed_in = bool(acct.get("refresh_token"))
@@ -720,7 +720,7 @@ class Hub:
         return {k: state.get(k) for k in ("url", "error", "done", "code", "service", "account")}
 
     def remove(self, sid: str) -> None:
-        """Take a session out of the list. Its directory is moved to trash/ under Freehand's home, not deleted."""
+        """Take a session out of the list. Its directory is moved to trash/ under Threadcrest's home, not deleted."""
         c = self.controller(sid)
         c.idle()
         c._wait_snapshot()  # a completed text reply can still be writing to the directory about to move
@@ -837,7 +837,7 @@ class Hub:
 def unexpected(exc: Exception) -> dict[str, Any]:
     """A failure nobody planned for, said as one: what to do first, and the technical detail kept apart for a bug
     report rather than shown as the message."""
-    return {"error": "Something went wrong in Freehand's local service. Try again; if it happens again, Service "
+    return {"error": "Something went wrong in Threadcrest's local service. Try again; if it happens again, Service "
                      "health in Settings has diagnostics to copy.",
             "detail": f"{exc.__class__.__name__}: {exc}"[:2000], "code": "error"}
 
@@ -949,7 +949,7 @@ class Handler(BaseHTTPRequestHandler):
                                            ("frame-ancestors 'self'" if url.path == "/pane" else "frame-ancestors 'none'")})
             return
         if not self.allowed(changing=False, query=query, path=url.path):
-            self.reply(403, b"Open Freehand with the address `freehand web` printed; this one carries no sign-in.\n",
+            self.reply(403, b"Open Threadcrest with the address `freehand web` printed; this one carries no sign-in.\n",
                        "text/plain; charset=utf-8")
             return
         try:
@@ -1225,7 +1225,7 @@ class Handler(BaseHTTPRequestHandler):
         self.hub.active = time.time()
         if not self.allowed(changing=True):
             self.close_connection = True
-            self.json({"error": "This request did not come from Freehand's own page.", "code": "forbidden"}, 403)
+            self.json({"error": "This request did not come from Threadcrest's own page.", "code": "forbidden"}, 403)
             self._discard_refused_body()
             return
         try:
@@ -1431,7 +1431,7 @@ class Handler(BaseHTTPRequestHandler):
 def make_server(cwd: Path, port: int = 0) -> tuple[ThreadingHTTPServer, Hub]:
     hub = Hub(cwd)
     session.sync_catalog_later()
-    handler = type("FreehandHandler", (Handler,), {"hub": hub})
+    handler = type("ThreadcrestHandler", (Handler,), {"hub": hub})
     httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
     httpd.daemon_threads = True
     close = httpd.server_close

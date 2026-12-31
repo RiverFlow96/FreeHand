@@ -72,7 +72,7 @@
     return n;
   }
   async function api(path, body) {
-    if (!token) throw new Error("Open the account manager from the Freehand launch address.");
+    if (!token) throw new Error("Open the account manager from the Threadcrest launch address.");
     const headers = {Authorization: "Bearer " + token};
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(path, {method: body === undefined ? "GET" : "POST",

@@ -340,13 +340,13 @@
           steps.append(button(tr("Install Codex CLI…", "安装 Codex CLI…"), async () => {
             // the button only asks; what will run is spelled out, and nothing runs until the person agrees
             const yes = await confirmDialog(tr("Install the Codex CLI?", "安装 Codex CLI？"),
-              tr(`Freehand will run “${item.install}” on this computer. That downloads OpenAI's Codex command-line `
+              tr(`Threadcrest will run “${item.install}” on this computer. That downloads OpenAI's Codex command-line `
                 + "program from the npm registry and installs it for your user account, next to your other global "
-                + "npm programs. Nothing else is changed, and Freehand does not read Codex's sign-in. Afterwards, "
+                + "npm programs. Nothing else is changed, and Threadcrest does not read Codex's sign-in. Afterwards, "
                 + `run “${item.login}” in a terminal to sign in. You can remove it later with `
                 + "“npm uninstall -g @openai/codex”.",
-              `Freehand 将在这台电脑上运行“${item.install}”：从 npm 仓库下载 OpenAI 的 Codex 命令行程序，并安装到`
-                + "你的用户账号下（与其他全局 npm 程序放在一起）。不会改动其他内容，Freehand 也不会读取 Codex 的登录"
+              `Threadcrest 将在这台电脑上运行“${item.install}”：从 npm 仓库下载 OpenAI 的 Codex 命令行程序，并安装到`
+                + "你的用户账号下（与其他全局 npm 程序放在一起）。不会改动其他内容，Threadcrest 也不会读取 Codex 的登录"
                 + `信息。安装后请在终端运行“${item.login}”登录。之后可用“npm uninstall -g @openai/codex”卸载。`),
               tr("Install", "安装"));
             if (!yes) return;
@@ -800,7 +800,7 @@
               }, "commit-row"));
             }
             content.append(detail, el("h3", "", "Stashes"), el("pre", "", data.stashes.join("\n") || "No stashes"));
-            content.prepend(text("Commit graph unavailable. Update or restart the local Freehand service when idle."));
+            content.prepend(text("Commit graph unavailable. Update or restart the local Threadcrest service when idle."));
           };
           // An older desktop/service or cached page may not have loaded the new script.
           if (typeof window.FreehandGitGraph?.mount !== "function") {
@@ -853,7 +853,7 @@
             }, "danger")));
           content.append(button("New isolated worktree…", async () => {
             const branch = await askText("New worktree",
-              "New branch name. The folder is managed under Freehand/worktrees.");
+              "New branch name. The folder is managed under Threadcrest/worktrees.");
             if (branch) await op("worktree-add", { branch });
           }));
         },
@@ -891,7 +891,7 @@
         const u = new URL(/^[a-z]+:\/\//i.test(typed) ? typed : `http://${typed}`);
         if (!["http:", "https:"].includes(u.protocol) || !["127.0.0.1", "localhost"].includes(u.hostname)
           || !u.port || u.username || u.password || u.port === location.port) throw new Error("Use a different local "
-            + "development port, not Freehand's own service. Example: http://localhost:3000");
+            + "development port, not Threadcrest's own service. Example: http://localhost:3000");
         address.value = typed;
         // Cookies are host-scoped, not port-scoped. Never disclose this app's cookie to a development server.
         u.hostname = location.hostname === "localhost" ? "127.0.0.1" : "localhost";
@@ -1627,8 +1627,8 @@
           // Vertex AI: Google's own tools keep the sign-in; there is no key to paste here
           if (p.config.auth === "google") return sub(tr("Google Cloud sign-in", "Google Cloud 登录"),
             p.credential?.ready ? tr("Found on this computer.", "已在本机找到。")
-              : tr("Run `gcloud auth application-default login`, and install freehand-ai[vertex].",
-                "请运行 `gcloud auth application-default login`，并安装 freehand-ai[vertex]。"));
+              : tr("Run `gcloud auth application-default login`, and install the vertex extra from the Threadcrest source checkout.",
+                "请运行 `gcloud auth application-default login`，并从 Threadcrest 源码安装 vertex 可选依赖。"));
           const box = textBox("", "password", tr("Paste your API key", "粘贴 API 密钥"));
           box.autocomplete = "new-password";
           box.setAttribute("aria-label", "API key");
@@ -2042,8 +2042,8 @@
         };
         if (preset.id === "copilot") {
           const ready = data.items.some((p) => p.config.provider === "copilot" && p.credential?.ready);
-          nodes.push(actions(tr("Authorize with a GitHub device code. Requires freehand-ai[copilot].",
-            "通过 GitHub 设备码授权。需要安装 freehand-ai[copilot]。"),
+          nodes.push(actions(tr("Authorize with a GitHub device code. Install the copilot extra from the Threadcrest source checkout.",
+            "通过 GitHub 设备码授权。从 Threadcrest 源码安装 copilot 可选依赖。"),
           button(ready ? tr("Add", "添加") : tr("Sign in with GitHub", "使用 GitHub 登录"),
             () => ready ? create() : signIn(create, "copilot"), "ink")));
         } else if (preset.id === "chatgpt") {
@@ -2071,10 +2071,10 @@
         if (signin?.consent) {
           // Copilot's runtime runs with its keychain off: the person agrees to a credential file before any device
           // code is issued, instead of authorizing on GitHub and being refused afterwards.
-          const ask = el("div", "card signin-consent", tr("Freehand runs the official Copilot runtime with its "
+          const ask = el("div", "card signin-consent", tr("Threadcrest runs the official Copilot runtime with its "
             + "system keychain turned off, so your GitHub sign-in is kept in a file under "
             + `${signin.consent} instead of the keychain.`,
-            "Freehand 运行官方 Copilot 运行时时关闭了系统钥匙串，因此你的 GitHub 登录信息会保存在 "
+            "Threadcrest 运行官方 Copilot 运行时时关闭了系统钥匙串，因此你的 GitHub 登录信息会保存在 "
             + `${signin.consent} 下的文件中，而不是钥匙串里。`));
           ask.setAttribute("role", "group");
           ask.append(actions("", button(tr("Cancel", "取消"), () => ask.remove()),
@@ -2386,7 +2386,7 @@
       showTiers();
       const connection = [
         accountCard,
-        card(tr("Protocol", "协议"), tr("How Freehand talks to the service", "Freehand 与服务通信的方式"), provider),
+        card(tr("Protocol", "协议"), tr("How Threadcrest talks to the service", "Threadcrest 与服务通信的方式"), provider),
         entry("api_base", tr("Endpoint", "接口地址"), tr("Empty: the service's own. OpenAI APIs usually include /v1.",
           "留空使用服务默认地址。OpenAI 兼容接口通常需要包含 /v1。"), "https://…"),
         card(tr("Authentication", "认证方式"), tr("Automatic prefers ChatGPT on OpenAI's own endpoint. "
@@ -2801,7 +2801,7 @@
         card(tr("Font", "字体"), tr("Of conversations and the message box", "用于对话与输入框"), font),
         card(tr("Font size", "字号"), "", fontSize),
         el("h3", "", tr("Language", "语言")),
-        card(tr("Language", "语言"), tr("Of Freehand's own words; the model answers in yours", "界面语言；模型会用你的语言回答"),
+        card(tr("Language", "语言"), tr("Of Threadcrest's own words; the model answers in yours", "界面语言；模型会用你的语言回答"),
           language));
     },
     async shortcuts(body) {

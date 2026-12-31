@@ -25,7 +25,7 @@ freehand sessions         # list (--all), `sessions export <id> [-o page.html]`,
 freehand stats            # token use over the last 7 days, next to Codex and Claude Code from their local logs
 freehand doctor           # offline environment and security self-check (no API calls)
 freehand gc               # reclaim disk space under ~/.freehand (--days 30, --dry-run)
-freehand update           # upgrade with whichever tool installed Freehand
+freehand update           # upgrade with whichever tool installed Threadcrest
 ```
 
 Without a ChatGPT sign-in, the OpenAI API key is used: `OPENAI_API_KEY`, or the one saved with
@@ -44,7 +44,7 @@ list back at any time.
 
 Claude subscriptions cannot be used; Claude models need an API key.
 
-Choose a frontier model, such as GPT-6-astra, Claude Opus 5.5 or Gemini 4 Carbon. Freehand leaves the decisions to the
+Choose a frontier model, such as GPT-6-astra, Claude Opus 5.5 or Gemini 4 Carbon. Threadcrest leaves the decisions to the
 model; with lower-tier models (GPT-6 Sol, Claude Sonnet 5.5, DeepSeek V4.1 Flash) the paper found each model's
 first-party harness scoring higher.
 
@@ -112,16 +112,16 @@ sharing.
 | `/logout` | remove the ChatGPT sign-in or a saved key; asks which when there are several |
 | `/help`, `/quit` (or `/exit`) | commands by group and the keys; leave |
 
-Additional folders are saved in your local Freehand settings for the selected project. The `@` picker inserts
+Additional folders are saved in your local Threadcrest settings for the selected project. The `@` picker inserts
 absolute paths for their files. Other projects have their own lists; the working directory and file preview and
 undo boundaries stay the same. In web and desktop, the project picker's **Additional folders…** menu also manages
 these folders.
 
-With `auto`, supported terminals notify Freehand when their appearance changes. Other terminals are detected at
+With `auto`, supported terminals notify Threadcrest when their appearance changes. Other terminals are detected at
 startup; run `/theme auto` again to request a fresh background reading. Explicit `light` and `dark` selections stay
 fixed. If the terminal does not answer a fresh query, the current palette stays in use.
 
-A word after `/` that is no command is not sent to the model: Freehand says so and offers the closest one.
+A word after `/` that is no command is not sent to the model: Threadcrest says so and offers the closest one.
 
 A turn longer than 30 seconds rings the terminal bell when it ends; set `"notify": "system"` (macOS notification) or
 `"off"` in `~/.freehand/config.json`.
@@ -148,24 +148,24 @@ description: Cut a release: bump the version, tag, build, publish.
 
 The default profile looks in `~/.agents/skills/` (shared, read-only in Settings), then `~/.freehand/skills/`.
 If you set `FREEHAND_HOME` to a different directory, only `$FREEHAND_HOME/skills/` supplies personal skills.
-In a trusted folder Freehand also checks `.agents/skills/` and `.freehand/skills/` in the repository root and
+In a trusted folder Threadcrest also checks `.agents/skills/` and `.freehand/skills/` in the repository root and
 then the current directory. A later skill with the same name wins. Your home directory is not a project override.
 
 `freehand skills` (or `/skills`) lists available skills. `/NAME` asks the model to use one. Normally the model
 sees the name, description and path and reads the file when a task matches. Set `disable-model-invocation: true`
 in the header to keep a skill manual-only. If a header starts with `---` but does not close within 64 KiB,
-Freehand also keeps the skill manual-only.
+Threadcrest also keeps the skill manual-only.
 
 ### Your own commands
 
 A Markdown file in `~/.freehand/commands/` (and, in a folder you trust, in `.freehand/commands/` of the repository)
 is a command named after it, in the terminal and the browser: `/fix-issue 42` sends the text of `fix-issue.md`,
 with `42` put in at `$ARGUMENTS` (or after the text). A `description:` between `---` lines at the top is shown in
-the `/` menu. It sends a message as you would type it; Freehand's own commands keep their names.
+the `/` menu. It sends a message as you would type it; Threadcrest's own commands keep their names.
 
 ## MCP servers
 
-Freehand gives the model one tool, bash, and MCP does not change that: a server is reached with a command.
+Threadcrest gives the model one tool, bash, and MCP does not change that: a server is reached with a command.
 
 ```bash
 freehand mcp add files -- npx -y @modelcontextprotocol/server-filesystem ~/notes   # a server started as a process
@@ -181,7 +181,7 @@ read from the environment at each call, so a token does not have to be in the fi
 
 A server that asks for OAuth (it answers `401` with a `WWW-Authenticate: Bearer resource_metadata=...` header) needs no
 header and no setup. Add it by its URL; the first call that gets the `401` opens your browser to sign in, and from then
-on Freehand keeps the sign-in going by itself:
+on Threadcrest keeps the sign-in going by itself:
 
 ```bash
 freehand mcp add docs --url https://example.com/mcp
@@ -189,7 +189,7 @@ freehand mcp tools docs           # first call: the browser opens (the link is p
 freehand mcp login docs           # the same sign-in on request, e.g. to switch accounts; `logout` forgets it
 ```
 
-Freehand finds the server's authorization server (RFC 9728 and RFC 8414), registers a client there (RFC 7591), and
+Threadcrest finds the server's authorization server (RFC 9728 and RFC 8414), registers a client there (RFC 7591), and
 signs in with the authorization code flow and PKCE through a loopback address. The tokens are kept in
 `~/.freehand/mcp-oauth.json` (readable by your account only) and the access token is sent as `Authorization: Bearer`.
 It is renewed from the refresh token before it expires, or once after a `401`, and calls that run at the same time
@@ -233,7 +233,7 @@ See also the [interface controls guide](web-ui.md) for previews, code wrapping a
   Paths with spaces can use angle brackets (`[review](<output/review draft.pdf>)`) or URL encoding (`%20`).
   Files must be in the working directory, the session directory, or a system temporary directory. Missing files
   show an error. Scripts, executables and unknown file types can be revealed or downloaded, not launched from a
-  reply. Downloads are limited to 100 MB. Native actions run on the machine hosting Freehand, even in a browser.
+  reply. Downloads are limited to 100 MB. Native actions run on the machine hosting Threadcrest, even in a browser.
 - **The conversation.** Your messages, the model's replies as Markdown, and between them the model's work: what
   it thought, as quieter text (`show_thinking` makes that one line each to open, or hides it), and each run of
   commands as one line ("Ran 6 commands · 1 failed") that opens to the commands and their output as it comes.
@@ -318,7 +318,7 @@ not start (no credentials, no task) and 130 when interrupted.
 - Nobody is asked whether to trust the folder, so a folder you have not trusted runs without its `AGENTS.md` and
   project skills, and stderr says so when it has them.
 - A task or message that is a slash command of the kind that is a message (your own, a trusted project's, a
-  skill, `/init`, `/review`) is sent as the text it stands for, as in the terminal. Freehand's own commands
+  skill, `/init`, `/review`) is sent as the text it stands for, as in the terminal. Threadcrest's own commands
   (`/model`, `/undo`, ...) are interactive only.
 
 With `--json`, stdout carries one JSON object per line instead:
@@ -346,10 +346,10 @@ change it, so ignore what you do not know.
 
 ## Trust and permissions
 
-Freehand has no sandbox and does not ask before a command runs. Every command the model runs, and every MCP server it
+Threadcrest has no sandbox and does not ask before a command runs. Every command the model runs, and every MCP server it
 calls, does whatever your account can do: read and write any of your files, use the network, push with your git
-credentials. That is by design: you draw the boundary around Freehand, not inside it. For a repository or a task
-you do not trust, run Freehand in a container or a VM ([container.md](container.md) has a ready setup).
+credentials. That is by design: you draw the boundary around Threadcrest, not inside it. For a repository or a task
+you do not trust, run Threadcrest in a container or a VM ([container.md](container.md) has a ready setup).
 
 The first interactive start in a folder asks whether you trust it; the answer is kept per repository under `projects`
 in `~/.freehand/config.json`. Trust decides one thing: whether the folder's `AGENTS.md` (or `CLAUDE.md`) and its
@@ -392,11 +392,11 @@ is off when the working directory is your home directory.
 
 ## Updates
 
-At the start of an interactive terminal session, at most once a day, Freehand asks PyPI in the background for the
+At the start of an interactive terminal session, at most once a day, Threadcrest asks PyPI in the background for the
 latest release. When there is a newer one, the next session opens with a line that says so:
 
 ```
-Freehand 0.2.1 is available: freehand update
+Threadcrest 0.2.1 is available: freehand update
 ```
 
 Nothing is installed until you run `freehand update`. `"update_check": false` in `~/.freehand/config.json`, or
@@ -405,12 +405,12 @@ check, and a repository cannot change the setting.
 
 ## Long commands and the prompt cache
 
-While a command runs, Freehand can refresh the Anthropic prompt cache rather than pay to rewrite the conversation
+While a command runs, Threadcrest can refresh the Anthropic prompt cache rather than pay to rewrite the conversation
 when its five-minute lifetime ends. By default it repeats the last cached request every 240 seconds from request
 start, with `max_tokens: 0`. It never generates a reply or sends refreshes while waiting for you.
 
 Each refresh is a paid request. Reported usage counts toward the session total and is logged as `cache_keepalive`
-in `log/journal.jsonl`. Freehand skips refreshes when prices are unknown or the cache has already expired, and
+in `log/journal.jsonl`. Threadcrest skips refreshes when prices are unknown or the cache has already expired, and
 stops refreshing that request on a miss or error. It also stops if the next read would use up the savings or exceed
 `max_cost_usd`. Set `cache_keepalive_s` to `0` or `null` to turn it off, or `cache_keepalive_max` to limit refreshes
 per command.
@@ -455,11 +455,11 @@ file does not update an earlier preview. The previews use the existing transcrip
 additional model request. Remote image URLs are not fetched by this display.
 
 An explicit image attachment in a user message can point to a local image, for example a `file:///tmp/shot.png`
-URL or a path relative to the session's working directory. Freehand reads only regular PNG, JPEG, GIF or WebP
+URL or a path relative to the session's working directory. Threadcrest reads only regular PNG, JPEG, GIF or WebP
 files under the working directory, the session's `images` folder or the system temporary directories. The limit
 is 20 MB or a smaller configured `image_max_bytes`. Plain text paths and tool arguments do not attach files.
 
-When Freehand takes up a local attachment, the image is copied to `image-blobs/` in that session. The transcript
+When Threadcrest takes up a local attachment, the image is copied to `image-blobs/` in that session. The transcript
 keeps a short content reference. Each request sends the saved image, even if the original file later changes or
 is deleted. Add the path again to show a newer screenshot. If a local file cannot be used, a text note replaces
 only that attachment. Keep `image-blobs/` with the transcript when moving a session; forks copy it automatically.

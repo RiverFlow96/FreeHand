@@ -1,6 +1,6 @@
 # Browser and desktop interface
 
-The browser and desktop share the same interface. These controls are for the person using Freehand; they do not
+The browser and desktop share the same interface. These controls are for the person using Threadcrest; they do not
 add model tools, change messages, or introduce automatic agent workflows.
 
 ## Composer and appearance
@@ -20,7 +20,7 @@ add model tools, change messages, or introduce automatic agent workflows.
   JPEG stays JPEG; other resized images become PNG (only the first frame of an animation is sent).
   For a service with a smaller limit, set `image_max_bytes` in the connection configuration or in its
   `model_options` entry for a particular model (1024 to 4000000 bytes).
-- The new-conversation page uses the README's outlined handwritten tagline beneath a large Freehand logo.
+- The new-conversation page uses the README's outlined handwritten tagline beneath a large Threadcrest logo.
 
 ## Files and code
 
@@ -70,7 +70,7 @@ add model tools, change messages, or introduce automatic agent workflows.
   browser. The page fills the panel; until one is opened, the panel says how to start a dev server.
 - A right-click on a session or project in the sidebar opens the same menu as its ⋯ button.
 - Settings is one window with a sidebar of pages: General, Appearance, Shortcuts, Models, Context; Tools (MCP
-  servers, Skills); Data (Usage, Workspaces, Trash); and Freehand (Advanced, About, with the service's health). Each
+  servers, Skills); Data (Usage, Workspaces, Trash); and Threadcrest (Advanced, About, with the service's health). Each
   page has a title and a line on what it is for; its settings are rows grouped into cards, a name on the left and
   the control on the right. Settings opens on General once a model is connected, on Models before. Small windows
   use a section picker above the content.
@@ -144,7 +144,7 @@ add model tools, change messages, or introduce automatic agent workflows.
   outside, click the model chip again or press Esc to dismiss. With the search field focused, use the arrow keys
   and Enter to choose and close in one step. You can also type a custom model ID.
 - A model's brand icon comes before its name in the composer and the picker. The icons and the index that says
-  whose model a name is ship with Freehand (`model-icons.json`, written by `scripts/model-icons.py` from the
+  whose model a name is ship with Threadcrest (`model-icons.json`, written by `scripts/model-icons.py` from the
   [models.dev](https://models.dev) catalog and the [LobeHub icon set](https://github.com/lobehub/lobe-icons)), so
   nothing is fetched to draw them. A name the index does not know gets the icon of a brand word in it, or none.
 
@@ -160,7 +160,7 @@ uv run pytest --require-browser -q \
 ```
 
 Chrome/Chromium must be installed; `FREEHAND_CHROME` can name its executable. `--require-browser` fails early if
-none is available, so skipped browser tests cannot silently pass this gate. Tests use an isolated Freehand home,
+none is available, so skipped browser tests cannot silently pass this gate. Tests use an isolated Threadcrest home,
 temporary projects and fake responses, never the person's chats, credentials or a real model API.
 
 | Contract | Coverage |

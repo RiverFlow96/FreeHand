@@ -17,7 +17,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 }
 
 uv tool install --reinstall --python 3.12 $spec     # warns, with the fix, if the command directory is not on PATH
-if ($LASTEXITCODE -ne 0) { throw "uv could not install Freehand (exit code $LASTEXITCODE)." }
+if ($LASTEXITCODE -ne 0) { throw "uv could not install Threadcrest (exit code $LASTEXITCODE)." }
 
 $binDir = uv tool dir --bin 2>$null
 if (-not $binDir) { $binDir = "$env:USERPROFILE\.local\bin" }
@@ -28,7 +28,7 @@ if (($env:Path -split ";" | ForEach-Object { $_.TrimEnd("\") }) -notcontains $bi
     $env:Path = "$binDir;$env:Path"
 }
 Write-Host ""
-Write-Host "Freehand is installed and ready in this terminal. Next:"
+Write-Host "Threadcrest is installed and ready in this terminal. Next:"
 if (($callerPath -split ";" | ForEach-Object { $_.TrimEnd("\") }) -notcontains $binDir.TrimEnd("\")) {
     Write-Host "  uv tool update-shell   # optional: add $binDir for future terminals"
 }

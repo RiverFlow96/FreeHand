@@ -1,5 +1,5 @@
 /* The opening animation: on the page's own background, light or dark, the mark is written the way the film writes
-   it, one pen stroke from the tail to the end of the bar, the name is wiped in beside it, and the whole logo then
+   it, two threads traced into an interwoven crest, the name is wiped in beside it, and the whole logo then
    flies to the sidebar's logo and becomes it. Once per window: a reload in the same tab goes straight to the app.
    A click or a key cuts it short. */
 (function splash() {
@@ -40,7 +40,6 @@
     overlay.innerHTML = src;
     const svg = overlay.querySelector("svg"), mark = svg.querySelector(".mark"), word = svg.querySelector(".word");
     const markPaths = [...mark.querySelectorAll("path")], wordPath = word.querySelector("path");
-    const MARK_D = markPaths[0].getAttribute("d");
     // the name is uncovered from the left by a soft edge, as in the film
     const defs = svg.querySelector("defs");
     defs.insertAdjacentHTML("beforeend",
@@ -51,18 +50,19 @@
     const wipe = defs.querySelector("#fh-splash-wipe");
     word.setAttribute("mask", "url(#fh-splash-mask)");
 
-    const PEN = window.freehandPen(markPaths[0]);  // pen.js: the mark grows along its one pen stroke
-    let penK = -1;
+    // Draw the crest's two ribbons in sequence; each normalized path starts invisible.
     function drawMark(k) {
-      if (k === penK) return;
-      penK = k;
-      const d = k < 1 ? PEN.at(k) : MARK_D;
-      for (const p of markPaths) p.setAttribute("d", d);
+      for (const [i, p] of markPaths.entries()) {
+        const progress = seg(k, i * .26, .74 + i * .26);
+        p.style.opacity = progress > 0 ? "1" : "0";
+        p.setAttribute("stroke-dasharray", "1 1");
+        p.setAttribute("stroke-dashoffset", String(1 - progress));
+      }
     }
 
     // While it is written the mark stands alone in the middle, larger; it then steps aside for the name.
     const box = mark.getBBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-    const vb = svg.viewBox.baseVal, DX = vb.x + vb.width / 2 - cx, DY = 23.8, GROW = 1.34;
+    const vb = svg.viewBox.baseVal, DX = vb.x + vb.width / 2 - cx, DY = vb.y + vb.height / 2 - cy, GROW = 1.34;
     /* The name in the ink of the logo for the theme the page is in, the one the sidebar's logo has too, looked at every
        frame: the theme can be put on the page after the animation has begun (a page that came without it), and the
        background, a variable of the theme, changes with it at once. */
@@ -74,7 +74,7 @@
       if (c === painted) return;
       painted = c;
       wordPath.setAttribute("fill", c);
-      wordPath.setAttribute("stroke", c);
+      wordPath.setAttribute("stroke", "none");
     }
     let flight = null;  // where the sidebar's logo is, measured once the flight starts
 

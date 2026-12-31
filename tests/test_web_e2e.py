@@ -1154,7 +1154,7 @@ def test_web_e2e_the_opening_animation_ends_as_the_sidebar_logo_and_plays_once_p
                                 "getComputedStyle(document.querySelector('#side .logo')).visibility === 'hidden'")
         # half way through it is being written: the mark is a growing stroke, not the finished outline
         chrome_page.wait_for("(() => { const p = document.querySelector('#splash .mark path'); "
-                             "return p && p.getAttribute('d').includes('A'); })()", timeout=5)
+                             "return p && Number(p.getAttribute('stroke-dashoffset')) > 0 && Number(p.getAttribute('stroke-dashoffset')) < 1; })()", timeout=5)
         # the flight: at its last frame the logo lies exactly over the sidebar's, which then takes its place
         chrome_page.eval("""(() => {
           const overlay = document.getElementById('splash'), remove = overlay.remove.bind(overlay);

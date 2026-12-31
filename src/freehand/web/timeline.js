@@ -141,7 +141,7 @@ function conversationTimeline(log, beforeJump, loadThrough) {
   function draw(plan) {
     hide();
     marks.replaceChildren();
-    // There are no model-generated topics in Freehand. Consecutive runs of turns keep long chats navigable instead.
+    // There are no model-generated topics in Threadcrest. Consecutive runs of turns keep long chats navigable instead.
     for (let b = 0; b < plan.bars; b++) marks.append(marker(b * plan.size, (b + 1) * plan.size - 1));
     for (let i = plan.bars * plan.size; i < turns.length; i++) marks.append(marker(i, i));
   }

@@ -17,11 +17,11 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const input = path.join(root, "input"), output = path.join(root, "output");
   const groups = [
-    ["Freehand-macos-15", "latest-mac.yml", ["Freehand-0.2.0-arm64-mac.zip", "Freehand-0.2.0-arm64.dmg"]],
-    ["Freehand-macos-15-intel", "latest-mac.yml", ["Freehand-0.2.0-mac.zip", "Freehand-0.2.0.dmg"]],
-    ["Freehand-ubuntu-24.04", "latest-linux.yml",
-      ["Freehand-0.2.0.AppImage", "freehand-desktop_0.2.0_amd64.deb", "freehand-desktop-0.2.0.x86_64.rpm"]],
-    ["Freehand-windows-2025", "windows-installer.yml", ["Freehand-Setup-0.2.0.exe"]],
+    ["Threadcrest-macos-15", "latest-mac.yml", ["Threadcrest-0.2.0-arm64-mac.zip", "Threadcrest-0.2.0-arm64.dmg"]],
+    ["Threadcrest-macos-15-intel", "latest-mac.yml", ["Threadcrest-0.2.0-mac.zip", "Threadcrest-0.2.0.dmg"]],
+    ["Threadcrest-ubuntu-24.04", "latest-linux.yml",
+      ["Threadcrest-0.2.0.AppImage", "threadcrest-desktop_0.2.0_amd64.deb", "threadcrest-desktop-0.2.0.x86_64.rpm"]],
+    ["Threadcrest-windows-2025", "windows-installer.yml", ["Threadcrest-Setup-0.2.0.exe"]],
   ];
   for (const [directory, manifest, names] of groups) {
     const dir = path.join(input, directory);
@@ -34,18 +34,18 @@ function fixture(t) {
     });
     fs.writeFileSync(path.join(dir, manifest), yaml.dump({ version, files, releaseDate: "2026-12-03T00:00:00.000Z" }));
   }
-  return { input, output, manifest: path.join(input, "Freehand-macos-15/latest-mac.yml") };
+  return { input, output, manifest: path.join(input, "Threadcrest-macos-15/latest-mac.yml") };
 }
 
 test("merged manifests select the correct Mac zip and Linux package in the real updater", async (t) => {
   const f = fixture(t);
   await merge(f.input, f.output, options);
-  const base = new URL("https://github.com/microsoft/FreeHand/releases/download/v0.2.0/");
+  const base = new URL("https://github.com/RiverFlow96/FreeHand/releases/download/v0.2.0/");
   const info = parseUpdateInfo(fs.readFileSync(path.join(f.output, "latest-mac.yml"), "utf8"));
   assert.equal(info.freehandMacSigned, false);
   assert.equal(info.freehandUpdateChannel, "preview");
   assert.equal(info.files.length, 4);
-  assert.equal(info.path, "Freehand-0.2.0-mac.zip");
+  assert.equal(info.path, "Threadcrest-0.2.0-mac.zip");
   const files = resolveFiles(info, base);
   for (const [arm, suffix] of [[true, "-arm64-mac.zip"], [false, "0.2.0-mac.zip"]]) {
     const selected = findFile(MacUpdater.filterFilesForArch(files, arm), "zip", ["dmg", "pkg"]);
@@ -58,7 +58,7 @@ test("merged manifests select the correct Mac zip and Linux package in the real 
   assert.ok(findFile(resolveFiles(linux, base), "rpm").url.pathname.endsWith(".x86_64.rpm"));
   const checksums = fs.readFileSync(path.join(f.output, "SHA256SUMS-desktop.txt"), "utf8").trim().split("\n");
   assert.equal(checksums.length, 14);
-  assert.ok(checksums.some((line) => line.endsWith("  Freehand-Setup-0.2.0.exe")));
+  assert.ok(checksums.some((line) => line.endsWith("  Threadcrest-Setup-0.2.0.exe")));
   assert.equal(fs.existsSync(path.join(f.output, "windows-installer.yml")), false);
   for (const line of checksums) {
     const [hash, name] = line.split("  ");
@@ -78,19 +78,19 @@ for (const corruption of ["version", "sha512", "size", "missing-arch", "missing-
     if (corruption === "url") info.files[0].url = "https://example.invalid/asset.zip";
     if (corruption === "minimumSystemVersion") info.minimumSystemVersion = "99.0.0";
     fs.writeFileSync(f.manifest, yaml.dump(info));
-    if (corruption === "missing-arch") fs.rmSync(path.join(f.input, "Freehand-macos-15-intel"), { recursive: true });
+    if (corruption === "missing-arch") fs.rmSync(path.join(f.input, "Threadcrest-macos-15-intel"), { recursive: true });
     if (corruption === "missing-deb") {
-      fs.unlinkSync(path.join(f.input, "Freehand-ubuntu-24.04/freehand-desktop_0.2.0_amd64.deb"));
+      fs.unlinkSync(path.join(f.input, "Threadcrest-ubuntu-24.04/threadcrest-desktop_0.2.0_amd64.deb"));
     }
     if (corruption === "missing-rpm") {
-      fs.unlinkSync(path.join(f.input, "Freehand-ubuntu-24.04/freehand-desktop-0.2.0.x86_64.rpm"));
+      fs.unlinkSync(path.join(f.input, "Threadcrest-ubuntu-24.04/threadcrest-desktop-0.2.0.x86_64.rpm"));
     }
     if (corruption === "missing-blockmap") {
-      fs.unlinkSync(path.join(f.input, "Freehand-macos-15/Freehand-0.2.0-arm64-mac.zip.blockmap"));
+      fs.unlinkSync(path.join(f.input, "Threadcrest-macos-15/Threadcrest-0.2.0-arm64-mac.zip.blockmap"));
     }
-    const windows = path.join(f.input, "Freehand-windows-2025");
+    const windows = path.join(f.input, "Threadcrest-windows-2025");
     if (corruption === "unchecked-windows") fs.unlinkSync(path.join(windows, "windows-installer.yml"));
-    if (corruption === "changed-windows") fs.appendFileSync(path.join(windows, "Freehand-Setup-0.2.0.exe"), "changed");
+    if (corruption === "changed-windows") fs.appendFileSync(path.join(windows, "Threadcrest-Setup-0.2.0.exe"), "changed");
     await assert.rejects(merge(f.input, f.output, options));
     assert.equal(fs.existsSync(f.output), false);
   });
@@ -104,7 +104,7 @@ test("stable releases require signed builds and stable SemVer", async (t) => {
   const f = fixture(t);
   await merge(f.input, f.output, { ...options, channel: "stable", macSigned: true });
   assert.equal(yaml.load(fs.readFileSync(path.join(f.output, "latest-mac.yml"), "utf8")).freehandMacSigned, true);
-  assert.equal(fs.existsSync(path.join(f.output, "Freehand-Setup-0.2.0.exe")), false);   // unsigned: previews only
+  assert.equal(fs.existsSync(path.join(f.output, "Threadcrest-Setup-0.2.0.exe")), false);   // unsigned: previews only
 });
 
 function github(releases = [], ref = null, annotated = null) {
@@ -127,8 +127,8 @@ test("publishing creates exactly one preview draft for the selected commit", asy
   assert.ok(args.includes("--draft")); assert.ok(args.includes("--prerelease"));
   assert.ok(args.includes(options.commit)); assert.ok(!args.includes("--clobber"));
   assert.equal(args.filter((arg) => arg.endsWith("latest-mac.yml")).length, 1);
-  assert.equal(args.filter((arg) => arg.endsWith("freehand-desktop-0.2.0.x86_64.rpm")).length, 1);
-  assert.equal(args.filter((arg) => arg.endsWith("Freehand-Setup-0.2.0.exe")).length, 1);
+  assert.equal(args.filter((arg) => arg.endsWith("threadcrest-desktop-0.2.0.x86_64.rpm")).length, 1);
+  assert.equal(args.filter((arg) => arg.endsWith("Threadcrest-Setup-0.2.0.exe")).length, 1);
   assert.match(args[args.indexOf("--notes") + 1], /Windows installer is unsigned/);
 });
 

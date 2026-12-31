@@ -25,7 +25,7 @@ def job(source, name):
     return match.group(1)
 
 
-@pytest.mark.parametrize("workflow,publisher", [("release.yml", "pypi"), ("desktop-release.yml", "package")])
+@pytest.mark.parametrize("workflow,publisher", [("release.yml", "package"), ("desktop-release.yml", "package")])
 def test_publishers_require_the_shared_checks_on_the_release_ref(workflow, publisher):
     source = (WORKFLOWS / workflow).read_text()
     checks = job(source, "checks")
@@ -206,10 +206,10 @@ def test_desktop_checks_use_persisted_channel_and_rosetta_architecture():
 def test_linux_desktop_release_builds_and_collects_rpm_alongside_existing_formats():
     package = json.loads((ROOT / "desktop" / "package.json").read_text())
     assert package["build"]["linux"]["target"] == ["AppImage", "deb", "rpm"]
-    assert package["homepage"] == "https://github.com/microsoft/FreeHand"
-    assert package["build"]["linux"]["maintainer"] == "Microsoft Corporation"
+    assert package["homepage"] == "https://github.com/RiverFlow96/FreeHand"
+    assert package["build"]["linux"]["maintainer"] == "Yordany Almeda"
     assert package["build"]["publish"] == [{
-        "provider": "github", "owner": "microsoft", "repo": "FreeHand", "releaseType": "draft", "channel": "latest",
+        "provider": "github", "owner": "RiverFlow96", "repo": "FreeHand", "releaseType": "draft", "channel": "latest",
     }]
 
     source = (WORKFLOWS / "desktop-release.yml").read_text()
@@ -245,8 +245,8 @@ def test_windows_install_and_browser_are_part_of_the_required_jobs():
 def test_the_windows_installer_is_published_only_after_it_was_installed_and_started():
     package = job((WORKFLOWS / "desktop-release.yml").read_text(), "package")
     check = package.index("./.github/scripts/windows_installer.ps1")
-    assert package.index("npx electron-builder") < check < package.index("name: Freehand-${{ matrix.os }}")
-    assert "Freehand-Setup-" in package and "            desktop/dist/*.exe\n" in package
+    assert package.index("npx electron-builder") < check < package.index("name: Threadcrest-${{ matrix.os }}")
+    assert "Threadcrest-Setup-" in package and "            desktop/dist/*.exe\n" in package
     script = (ROOT / ".github/scripts/windows_installer.ps1").read_text(encoding="utf-8")
     steps = ("Invoke-Checked $setup", "Invoke-Checked $app", "Invoke-Checked $remove", "windows-installer.yml")
     assert [script.index(step) for step in steps] == sorted(script.index(step) for step in steps)
@@ -271,7 +271,7 @@ def test_every_install_guide_names_the_first_release_with_windows_support():
         readme = (ROOT / f"README{suffix}.md").read_text(encoding="utf-8")
         assert "docs/windows.md" in readme and "install.ps1" in readme, suffix
         assert "0.2.0" in readme and "0.1.6" not in readme and "Git for Windows" in readme, suffix
-        assert "uv tool install --python 3.12 freehand-ai" in readme, suffix
+        assert "PyPI" not in readme or "no PyPI release is assumed" in readme, suffix
 
 
 def test_linux_bundle_starts_on_debian_12_before_packaging():

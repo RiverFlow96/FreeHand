@@ -1,4 +1,4 @@
-# Freehand desktop
+# Threadcrest desktop
 
 A window around `freehand web`. The Electron shell has no agent logic: released builds include the CLI, while a
 development checkout prefers its own `.venv` CLI, then an installed `freehand`. It asks for the background server
@@ -9,7 +9,7 @@ a session started in one can be continued in the other.
 The server outlives the app: quitting the app, or closing its window, leaves running turns running, and opening it
 again shows them where they are. It is found through `~/.freehand/web.json` (address and token, readable by your
 account only), ends by itself after ten minutes with nothing running and no window open, and is replaced by the
-next start when Freehand was updated, unless something is running in it.
+next start when Threadcrest was updated, unless something is running in it.
 
 ```
 desktop app (Electron)  ──asks──▶  freehand web --background  ──▶  http://127.0.0.1:<port>/?token=…
@@ -30,8 +30,8 @@ These actions use the shared local server API, so they also work in `freehand we
 Desktop release builds target **macOS (Apple Silicon and Intel)**, **Linux x64** (AppImage, deb and rpm) and
 **Windows x64** (Preview).
 RPM packages are intended for Fedora users; the build matrix does not test every Linux distribution.
-The Windows installer, `Freehand-Setup-VERSION.exe`, is unsigned and part of preview releases only. To build one for
-local use, run `npm ci` and `npm run dist` in `desktop/` on Windows; its name starts with `Freehand-Beta-Setup-`.
+The Windows installer, `Threadcrest-Setup-VERSION.exe`, is unsigned and part of preview releases only. To build one for
+local use, run `npm ci` and `npm run dist` in `desktop/` on Windows; its name starts with `Threadcrest-Beta-Setup-`.
 Sessions on Windows need [Git for Windows](https://git-scm.com/download/win); see [docs/windows.md](../docs/windows.md).
 The CLI and web interface support macOS, Linux (including under WSL2) and Windows; WSL2 desktop GUI builds are not a
 release target. The published 0.1.1 macOS previews are ad-hoc signed, not Developer ID signed/notarized;
@@ -39,17 +39,17 @@ install them manually. See the update and release requirements below.
 
 ## Install the RPM on Fedora
 
-Download the `freehand-desktop-VERSION.x86_64.rpm` asset from
-[GitHub Releases](https://github.com/microsoft/FreeHand/releases) when available, replacing `VERSION` below with
+Download the `threadcrest-desktop-VERSION.x86_64.rpm` asset from
+[GitHub Releases](https://github.com/RiverFlow96/FreeHand/releases) when available, replacing `VERSION` below with
 that release's version. Install it with dnf so dependencies and installed files are managed by the system:
 
 ```sh
-sudo dnf install ./freehand-desktop-VERSION.x86_64.rpm
-rpm -q freehand-desktop                  # show the installed version
-sudo dnf remove freehand-desktop         # uninstall the app
+sudo dnf install ./threadcrest-desktop-VERSION.x86_64.rpm
+rpm -q threadcrest-desktop                  # show the installed version
+sudo dnf remove threadcrest-desktop         # uninstall the app
 ```
 
-Launch **Freehand** from your desktop's application menu. The package includes the CLI; no separate Python or Node
+Launch **Threadcrest** from your desktop's application menu. The package includes the CLI; no separate Python or Node
 installation is needed. A newer downloaded RPM can be installed with the same `dnf install ./...rpm` command.
 These are standalone release assets, not a configured dnf repository. Uninstalling the package does not delete your
 sessions and credentials in `~/.freehand`.
@@ -70,18 +70,18 @@ and still running an older build. Reopen or reload the window after UI edits. Au
 go to the shared service, so running turns and terminals keep working. Packaged apps use their bundled UI snapshot;
 Python/backend edits take effect when the service can restart after its running work finishes.
 
-`npm run smoke` uses an empty temporary Freehand home and stops its own background service. Set
+`npm run smoke` uses an empty temporary Threadcrest home and stops its own background service. Set
 `FREEHAND_DESKTOP_SHOT` to a file path to save a picture of the window before quitting.
 
 ## Build the app
 
 ```bash
-npm run app        # desktop/dist/mac-arm64/Freehand.app (or the unpacked app for your system); no installer
+npm run app        # desktop/dist/mac-arm64/Threadcrest.app (or the unpacked app for your system); no installer
 ```
 
 `npm run app` is a development build: macOS uses an ad-hoc signature with hardened runtime disabled so Electron's
 frameworks can load without a Developer ID team. Do not distribute this build as a signed release.
-A reply that finishes while the app is in the background is announced by Freehand's own card in the top right
+A reply that finishes while the app is in the background is announced by Threadcrest's own card in the top right
 corner (`notice.js`, `notice.html`), not a system notification: macOS delivers none to a build without an Apple
 team signature. A click on the card opens its session.
 
@@ -180,7 +180,7 @@ startup; development windows do not check.
   Missing/unsupported packages link to the release page, never a package for another architecture.
 - Installed Linux x64 AppImage/deb builds use their matching native updater. Unpacked builds use manual downloads.
 - RPM builds offer the matching RPM download for manual installation with dnf; they do not switch package formats.
-- Windows builds offer the matching installer download. Close Freehand before running it.
+- Windows builds offer the matching installer download. Close Threadcrest before running it.
 - Downloading and restarting each require a separate confirmation. **Later** keeps the downloaded update ready for
   another check during the current app session, without another download. Across app restarts, electron-updater's
   cache is reused and verified after checking the feed again; the app never silently installs a cached update.

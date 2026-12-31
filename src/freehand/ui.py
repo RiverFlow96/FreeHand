@@ -91,7 +91,7 @@ NEEDS_ARG = {"/rename"}
 SCROLLBACK_LINES = 5000                   # of the conversation, written to the terminal on leaving the full screen
 # the words other coding agents use for these, so that habit does not end in "no command"; not in the menu
 ALIASES = {"/exit": "/quit", "/clear": "/new", "/branch": "/fork"}
-GATEWAY_DOC = "https://github.com/microsoft/FreeHand/blob/main/docs/gateway.md"
+GATEWAY_DOC = "https://github.com/RiverFlow96/FreeHand/blob/main/docs/gateway.md"
 # the thread: a turn hangs off one vertical line; each step is a branch, the turn's receipt closes it
 DOT, PIPE, BRANCH, CLOSE = "●", " │", " ├─ ", " ╰─ "
 ELBOW = INDENT = " │    "                              # tool output and diffs, under the thread
@@ -974,7 +974,7 @@ class Renderer:
         self.in_turn = True
 
     def command(self, text: str) -> None:
-        """A slash command as it was typed. Not on a band and not the start of a turn: it is a word to Freehand,
+        """A slash command as it was typed. Not on a band and not the start of a turn: it is a word to Threadcrest,
         not to the model, and its answer follows right under it."""
         self.close_line()
         self.gap("command", aside=True)
@@ -1969,7 +1969,7 @@ class Interactive:
             try:
                 self.agent.add_user_context(shared)
             except SessionBusy:
-                self.renderer.notice("The model is working on this session in another Freehand window or terminal; "
+                self.renderer.notice("The model is working on this session in another Threadcrest window or terminal; "
                                      "this output was not shared.", "warn")
                 return
         later = "at its next step" if self.busy else "with your next message"
@@ -1980,7 +1980,7 @@ class Interactive:
         return self.agent.cfg.get("project_instructions", True) is not False
 
     def menu_commands(self, skills: list[str] | None = None) -> dict[str, str]:
-        """The `/` menu: Freehand's commands, then the ones that are messages (yours, the project's when it is
+        """The `/` menu: Threadcrest's commands, then the ones that are messages (yours, the project's when it is
         trusted, the skills by name, /init and /review)."""
         commands = usercommands.available(self.cwd, project=self.trusted(), taken=COMMANDS)
         if skills is not None:
@@ -2088,7 +2088,7 @@ class Interactive:
             return
         if mode == "system" and sys.platform == "darwin":
             message = "Turn finished" if status in ("replied", "done") else f"Turn ended: {status}"
-            subprocess.run(["osascript", "-e", f'display notification "{message}" with title "Freehand"'],
+            subprocess.run(["osascript", "-e", f'display notification "{message}" with title "Threadcrest"'],
                            capture_output=True, timeout=5)
         else:
             sys.stdout.write("\a")
@@ -2102,7 +2102,7 @@ class Interactive:
 
     def send(self, text: str, images: list[tuple[str, bytes]] | None = None) -> bool:
         """Run one turn (in the working thread). Returns False when the turn was interrupted or failed."""
-        self.agent.sync()                    # turns run meanwhile by another Freehand on this session come first
+        self.agent.sync()                    # turns run meanwhile by another Threadcrest on this session come first
         asked, at, sent = text, len(self.agent.items), time.time()
 
         def record(commit: str | None) -> None:
@@ -2467,7 +2467,7 @@ class Interactive:
         self.renderer.info(Deferred(build))
 
     def credentials(self) -> list[str]:
-        """Every credential Freehand could use, by name only: the sign-in, and keys saved or in the environment;
+        """Every credential Threadcrest could use, by name only: the sign-in, and keys saved or in the environment;
         the one this session signs with is marked."""
         store = auth.account_store(self.agent.cfg)
         acct = store.active()
@@ -2786,7 +2786,7 @@ class Interactive:
 
     # ---- signing in and out ---------------------------------------------------------------------------------------- #
     def login(self) -> bool:
-        """The ways to give Freehand something to sign its requests with, as a list to pick from. Returns whether
+        """The ways to give Threadcrest something to sign its requests with, as a list to pick from. Returns whether
         this session has it afterwards."""
         missing = session.credentials_problem(self.agent.cfg) is not None
         rows = [("Continue with ChatGPT", "your Plus or Pro plan; opens the browser"),
@@ -2794,7 +2794,7 @@ class Interactive:
                 ("Paste an Anthropic API key", "for Claude models; kept the same way"),
                 ("Another service: OpenRouter, DeepSeek, Gemini…", "paste its API key; or a gateway or local server"),
                 ("Continue with GitHub Copilot", "your Copilot subscription; requires the optional official SDK")]
-        pick = self.select("Set up Freehand" if missing else "Sign in", rows, filterable=False,
+        pick = self.select("Set up Threadcrest" if missing else "Sign in", rows, filterable=False,
                            subtitle=("Nothing to sign requests with yet. " if missing else "")
                            + "Pick how the model is reached; /login brings this list back.")
         if pick == 3:
@@ -2863,12 +2863,12 @@ class Interactive:
             return
         acct, first = got
         if not acct.get("plan_usage"):
-            self.say("Plan usage was not granted, so Freehand cannot use your ChatGPT plan with this sign-in. "
+            self.say("Plan usage was not granted, so Threadcrest cannot use your ChatGPT plan with this sign-in. "
                      "/login again and allow it, or save an API key.", "warn")
             return
         self.say(f"Signed in with ChatGPT as {acct.get('email') or acct.get('subject')}.", "ok")
         if first:
-            self.say("You're using your ChatGPT plan — Freehand's requests count toward your ChatGPT plan "
+            self.say("You're using your ChatGPT plan — Threadcrest's requests count toward your ChatGPT plan "
                      f"usage. Manage usage: {auth.USAGE_URL}", "bold")
 
     def ask_places(self, service: str, label: str) -> dict[str, str] | None:
@@ -2974,7 +2974,7 @@ class Interactive:
             found.append((name, f"{service} API key" if service else f"API key {name}", f"saved as {name}"))
         if not found:
             self.say("Nothing to remove: no ChatGPT sign-in and no saved API key."
-                     + (" A key in the environment is not Freehand's to remove." if self.credentials() else ""), "dim")
+                     + (" A key in the environment is not Threadcrest's to remove." if self.credentials() else ""), "dim")
             return
         chosen = found
         if len(found) > 1:
@@ -3316,7 +3316,7 @@ class Interactive:
                     transcript = {}
                 items = transcript.get("items", transcript) if isinstance(transcript, dict) else transcript
                 if items:
-                    self.say("This session has been used in another Freehand. /new starts a fresh session.", "err")
+                    self.say("This session has been used in another Threadcrest. /new starts a fresh session.", "err")
                     return
                 connections.mutate({"operation": "activate", "id": cid, "model": model})
                 overrides = {k: v for k, v in self.overrides.items() if k not in session.CONNECTION_SETTINGS}

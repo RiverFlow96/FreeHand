@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const yaml = require("js-yaml");
 const semver = require("semver");
-const REPO = "microsoft/FreeHand";
+const REPO = "RiverFlow96/FreeHand";
 
 function settings(version, channel, macSigned) {
   if (semver.valid(version) !== version || !["preview", "stable"].includes(channel)
@@ -22,12 +22,12 @@ async function hashFile(file, algorithm, encoding) {
 }
 
 function assets(version, channel) {
-  const mac = [`Freehand-${version}-mac.zip`, `Freehand-${version}-arm64-mac.zip`,
-    `Freehand-${version}.dmg`, `Freehand-${version}-arm64.dmg`];
-  const linux = [`Freehand-${version}.AppImage`, `freehand-desktop_${version}_amd64.deb`,
-    `freehand-desktop-${version}.x86_64.rpm`];
+  const mac = [`Threadcrest-${version}-mac.zip`, `Threadcrest-${version}-arm64-mac.zip`,
+    `Threadcrest-${version}.dmg`, `Threadcrest-${version}-arm64.dmg`];
+  const linux = [`Threadcrest-${version}.AppImage`, `threadcrest-desktop_${version}_amd64.deb`,
+    `threadcrest-desktop-${version}.x86_64.rpm`];
   // Unsigned for now, so never part of a stable release.
-  const windows = channel === "preview" ? [`Freehand-Setup-${version}.exe`] : [];
+  const windows = channel === "preview" ? [`Threadcrest-Setup-${version}.exe`] : [];
   return { mac, linux, windows };
 }
 
@@ -36,11 +36,11 @@ async function merge(input, output, { version, channel, macSigned }) {
   if (fs.existsSync(output)) throw new Error("Output directory must not already exist");
   const { mac, linux, windows } = assets(version, channel);
   const sources = [
-    ["Freehand-macos-15-intel", "latest-mac.yml", [mac[0], mac[2]]],
-    ["Freehand-macos-15", "latest-mac.yml", [mac[1], mac[3]]],
-    ["Freehand-ubuntu-24.04", "latest-linux.yml", linux],
+    ["Threadcrest-macos-15-intel", "latest-mac.yml", [mac[0], mac[2]]],
+    ["Threadcrest-macos-15", "latest-mac.yml", [mac[1], mac[3]]],
+    ["Threadcrest-ubuntu-24.04", "latest-linux.yml", linux],
     // Written only after the installer passed its check. It is not published: Windows updates are manual.
-    ...(windows.length ? [["Freehand-windows-2025", "windows-installer.yml", windows]] : []),
+    ...(windows.length ? [["Threadcrest-windows-2025", "windows-installer.yml", windows]] : []),
   ];
   const entries = new Map(), copies = new Map(), metadata = new Map();
   for (const [directory, manifest, expected] of sources) {
@@ -131,7 +131,7 @@ function publish(directory, { version, channel, macSigned, commit }, run = execF
   if (windows.length) notes.push("The Windows installer is unsigned. Install updates manually.");
   notes.push("Users of 0.1.0/0.1.1 must install a release containing the new updater manually once.");
   gh(["release", "create", tag, ...files, "--repo", REPO, "--draft", "--target", commit,
-    "--title", `Freehand ${version}`, "--notes",
+    "--title", `Threadcrest ${version}`, "--notes",
     notes.join("\n\n"),
     ...(channel === "preview" ? ["--prerelease"] : [])]);
 }

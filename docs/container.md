@@ -1,8 +1,8 @@
-# Running Freehand in a container
+# Running Threadcrest in a container
 
-Freehand has no sandbox: the model's commands run with your permissions (see the
+Threadcrest has no sandbox: the model's commands run with your permissions (see the
 [security model](security.md)). When you work on a repository you do not trust, or want a task to
-run unattended, put the boundary around Freehand itself. A container that sees only your project and a home of its
+run unattended, put the boundary around Threadcrest itself. A container that sees only your project and a home of its
 own is the simplest way.
 
 What this gives you: commands can change the project folder you mount and nothing else on your machine. They cannot
@@ -23,10 +23,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Built from the source on GitHub; --build-arg FREEHAND_SPEC=<path or URL> picks another
-ARG FREEHAND_SPEC=git+https://github.com/microsoft/FreeHand
+ARG FREEHAND_SPEC=git+https://github.com/RiverFlow96/FreeHand
 RUN pip install --no-cache-dir "$FREEHAND_SPEC"
 
-# Freehand's own home (sign-in, sessions, settings) lives in a volume, not in your home directory.
+# Threadcrest's own home (sign-in, sessions, settings) lives in a volume, not in your home directory.
 ENV FREEHAND_HOME=/freehand-home
 RUN mkdir -p /freehand-home /work && chmod 777 /freehand-home /work
 WORKDIR /work
@@ -51,7 +51,7 @@ docker run --rm -it -v "$PWD":/work -v freehand-home:/freehand-home -e OPENAI_AP
 Use `-e ANTHROPIC_API_KEY` and `--provider anthropic` for Claude, or the variable your gateway uses.
 
 **With ChatGPT:** the sign-in returns to a port on 127.0.0.1, which the browser on your machine cannot reach inside a
-container. Sign in on your machine into a Freehand home kept only for the container, and mount that:
+container. Sign in on your machine into a Threadcrest home kept only for the container, and mount that:
 
 ```bash
 FREEHAND_HOME=~/.freehand-container freehand login

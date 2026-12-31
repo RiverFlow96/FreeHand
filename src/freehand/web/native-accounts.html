@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Freehand — ChatGPT accounts</title>
+<title>Threadcrest — ChatGPT accounts</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/native-accounts.css">
@@ -14,8 +14,8 @@
 <main class="account-shell">
   <header class="account-brand">
     <span class="logo">
-      <img class="on-light" src="/logo-on-light.svg" alt="Freehand">
-      <img class="on-dark" src="/logo-on-dark.svg" alt="Freehand">
+      <img class="on-light" src="/logo-on-light.svg" alt="Threadcrest">
+      <img class="on-dark" src="/logo-on-dark.svg" alt="Threadcrest">
     </span>
     <span id="mode" class="account-tag" hidden></span>
   </header>
@@ -46,7 +46,7 @@
       <p>Choose an existing empty owner-only directory. The current conversation directory will not be reused.</p>
       <button id="prepare-launch" type="button" class="account-button" disabled>Prepare next launch</button>
       <div id="next-result" class="account-launch-result" hidden>
-        <p>Close this manager and the connected FreeHand window, then run this command to start the selected connection without changing the old conversations.</p>
+        <p>Close this manager and the connected Threadcrest window, then run this command to start the selected connection without changing the old conversations.</p>
         <textarea id="launch-command" readonly rows="4" aria-label="Prepared launch command"></textarea>
         <button id="select-command" type="button" class="account-button">Select command to copy</button>
       </div>
@@ -57,13 +57,13 @@
     <p id="account-status" role="status" aria-live="polite">Connecting to the local account manager…</p>
     <button id="cancel-login" class="account-button" type="button" hidden>Cancel sign-in</button>
   </section>
-  <p class="account-footnote">Credentials stay in the selected private Freehand directory.
-    Sign-in opens the system browser. Close this manager and relaunch Freehand to use your selection.</p>
+  <p class="account-footnote">Credentials stay in the selected private Threadcrest directory.
+    Sign-in opens the system browser. Close this manager and relaunch Threadcrest to use your selection.</p>
 </main>
 <dialog id="logout-dialog" aria-labelledby="logout-title">
   <h2 id="logout-title">Sign out of this account?</h2>
   <p id="logout-account"></p>
-  <p>Freehand will attempt to revoke this registration and clear its local tokens.
+  <p>Threadcrest will attempt to revoke this registration and clear its local tokens.
      Other accounts remain unchanged.</p>
   <div class="account-dialog-actions">
     <button id="logout-back" class="account-button" type="button">Cancel</button>

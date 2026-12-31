@@ -374,7 +374,7 @@ async fn handle(
     if !allowed {
         return error(
             StatusCode::FORBIDDEN,
-            "Open Freehand with the address printed at startup.",
+            "Open Threadcrest with the address printed at startup.",
             "forbidden",
         );
     }

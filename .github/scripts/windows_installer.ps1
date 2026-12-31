@@ -5,11 +5,11 @@ if (!$IsWindows -or !$env:RUNNER_TEMP -or $env:RUNNER_ENVIRONMENT -ne 'github-ho
     throw 'This check requires a fresh GitHub-hosted Windows runner.'
 }
 $version = (Get-Content -Raw desktop/package.json | ConvertFrom-Json).version
-$name = "Freehand-Setup-$version.exe"
+$name = "Threadcrest-Setup-$version.exe"
 $setup = (Resolve-Path "desktop/dist/$name").Path
-$folder = Join-Path $env:RUNNER_TEMP "Freehand Test 测试 $([guid]::NewGuid())"
-$app = Join-Path $folder 'Freehand.exe'
-$remove = Join-Path $folder 'Uninstall Freehand.exe'
+$folder = Join-Path $env:RUNNER_TEMP "Threadcrest Test 测试 $([guid]::NewGuid())"
+$app = Join-Path $folder 'Threadcrest.exe'
+$remove = Join-Path $folder 'Uninstall Threadcrest.exe'
 
 function Invoke-Checked([string]$program, [string]$options = '') {
     $start = @{FilePath = $program; PassThru = $true}
@@ -28,7 +28,7 @@ try {
     $env:FREEHAND_HOME = Join-Path $env:RUNNER_TEMP "Demo Home 示例 $([guid]::NewGuid())"
     $cli = Join-Path $folder 'resources\freehand\freehand.exe'
     $shown = & $cli --version
-    if ($LASTEXITCODE -ne 0 -or $shown -ne "freehand $version") { throw "Unexpected bundled CLI version: $shown" }
+    if ($LASTEXITCODE -ne 0 -or $shown -ne "threadcrest $version") { throw "Unexpected bundled CLI version: $shown" }
     Invoke-Checked $cli 'mcp add demo -- example-command'
     $demo = Join-Path $env:FREEHAND_HOME 'config.json'
     $before = (Get-FileHash $demo -Algorithm SHA256).Hash

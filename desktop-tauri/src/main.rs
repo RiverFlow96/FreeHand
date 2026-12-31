@@ -102,7 +102,7 @@ fn open_account_window(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error:
     let profile = private_temp("freehand-connected-accounts-")?;
     let window =
         WebviewWindowBuilder::new(app, "connected-accounts", WebviewUrl::External(address))
-            .title("FreeHand — Accounts and next connection")
+            .title("Threadcrest — Accounts and next connection")
             .inner_size(800.0, 760.0)
             .min_inner_size(460.0, 500.0)
             .data_directory(profile.path().to_path_buf())
@@ -516,7 +516,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         Command::Version => {
-            println!("FreeHand Rust preview {}", freehand_native::version());
+            println!("Threadcrest Rust preview {}", freehand_native::version());
             return Ok(());
         }
         Command::InspectConfig(path, origin, connection) => {
@@ -590,7 +590,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("Account manager unavailable: {e}");
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.set_title(
-                        "FreeHand — Finish active tasks or close the existing account manager",
+                        "Threadcrest — Finish active tasks or close the existing account manager",
                     );
                 }
             }
@@ -627,11 +627,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             });
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
                 .title(if account_manager {
-                    "FreeHand — ChatGPT accounts"
+                    "Threadcrest — ChatGPT accounts"
                 } else if app.state::<Runtime>().account_context.is_some() {
-                    "FreeHand — Connected Rust preview"
+                    "Threadcrest — Connected Rust preview"
                 } else {
-                    "FreeHand — Rust preview (offline)"
+                    "Threadcrest — Rust preview (offline)"
                 })
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(640.0, 480.0)
@@ -649,7 +649,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         && payload.url().path() == "/"
                     {
                         page_loaded.store(true, Ordering::Release);
-                        println!("FreeHand preview page loaded");
+                        println!("Threadcrest preview page loaded");
                     }
                 })
                 .build()?;
@@ -669,7 +669,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         {
             runtime.close_accounts();
             if let Some(main)=handle.get_webview_window("main") {
-                let _=main.set_title("FreeHand — Connected Rust preview");
+                let _=main.set_title("Threadcrest — Connected Rust preview");
             }
         }
 
@@ -683,7 +683,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 fn main() {
     if let Err(err) = run() {
-        eprintln!("FreeHand Rust preview could not start: {err}");
+        eprintln!("Threadcrest Rust preview could not start: {err}");
         std::process::exit(1);
     }
 }

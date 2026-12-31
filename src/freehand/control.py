@@ -27,7 +27,7 @@ from freehand.suggestions import Suggestions
 
 OUTPUT_MAX = 20000            # characters of a command's output sent to an interface; the whole is in the session
 TAIL_EVERY_S = 0.2            # how often a running command's output file is read for the interface
-WATCH_EVERY_S = 0.5           # how often the journal is looked at for what another Freehand process does
+WATCH_EVERY_S = 0.5           # how often the journal is looked at for what another Threadcrest process does
 IMAGES_MAX = attachments.IMAGES_MAX
 
 
@@ -333,7 +333,7 @@ class Controller:
         self.asked_at = 0.0                               # when the person last sent a message that started a turn
         self._said, self._said_at = "", -1                # the reply being streamed, and the items before it
         self._reply_start = 0                             # journal offset before the current call
-        # Another Freehand process (the terminal, a second server) may run a turn of this session: it holds the
+        # Another Threadcrest process (the terminal, a second server) may run a turn of this session: it holds the
         # session's lock, and what it does goes into the journal. A watcher follows it for the page.
         self.elsewhere = self.locked_elsewhere()
         self.elsewhere_since: float | None = None
@@ -528,7 +528,7 @@ class Controller:
             return 0
 
     def locked_elsewhere(self) -> bool:
-        """Whether another Freehand process runs a turn of this session now: it holds the session's lock. Looked at
+        """Whether another Threadcrest process runs a turn of this session now: it holds the session's lock. Looked at
         with a shared lock let go at once, and only when there is reason to (see watch), since the other process
         could not take the lock in the moment this one holds it."""
         if not osutil.can_lock() or self.busy:
@@ -703,10 +703,10 @@ class Controller:
                 return "queued"
             if self.locked_elsewhere():
                 self.elsewhere = True
-                raise ControlError("The model is working on this session in another Freehand window or terminal. "
+                raise ControlError("The model is working on this session in another Threadcrest window or terminal. "
                                    "Your message stays in the input: send it once that turn is done.")
             if osutil.WINDOWS and not osutil.find_bash():
-                raise ControlError(f"Freehand needs Git Bash: {osutil.NO_BASH}. Then restart Freehand and send again.")
+                raise ControlError(f"Threadcrest needs Git Bash: {osutil.NO_BASH}. Then restart Threadcrest and send again.")
             problem = session.credentials_problem(self.agent.cfg)
             if problem:
                 raise ControlError(problem)
@@ -873,7 +873,7 @@ class Controller:
         return None
 
     def turn(self, text: str, images: list[tuple[str, bytes]]) -> bool:
-        self.agent.sync()                    # turns run meanwhile by another Freehand on this session come first
+        self.agent.sync()                    # turns run meanwhile by another Threadcrest on this session come first
         asked, at, sent = text, len(self.agent.items), time.time()
         tools_before = self.agent.meta["tool_calls"]
         entry = {"items": at, "commit": None, "text": asked[:4000], "time": sent}
@@ -968,7 +968,7 @@ class Controller:
             # taken by another process just now: the message was not sent, and goes back to the input
             self.elsewhere = True
             self.emit({"type": "turn_end", "status": "error", "not_sent": [asked], "give_back": [asked],
-                       "summary": "The model is working on this session in another Freehand window or terminal; "
+                       "summary": "The model is working on this session in another Threadcrest window or terminal; "
                                   "your message was not sent."})
             return False
         except Exception as exc:  # noqa: BLE001

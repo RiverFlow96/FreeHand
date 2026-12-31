@@ -2,7 +2,7 @@
 
 The browser and desktop interfaces pair the conversation with a side workbench for files, changes, Git, web preview
 and an integrated terminal. Settings and workspace management are also available through **Cmd/Ctrl-K**. Every panel
-here serves the person using Freehand; none of them add model tools, alter the prompt, or introduce automatic planning
+here serves the person using Threadcrest; none of them add model tools, alter the prompt, or introduce automatic planning
 or approval prompts.
 
 See [web-ui.md](web-ui.md) for general interface behaviour and keyboard interactions, and
@@ -24,7 +24,7 @@ See [web-ui.md](web-ui.md) for general interface behaviour and keyboard interact
   keeping the conversation listed under its parent project. **Merge into…** in the Git menu merges the branch back;
   creating a pull request uses `gh` when installed, otherwise opens GitHub's compare page.
 - **Settings:** one window grouped into General, Appearance, Shortcuts, Models, Context, Tools (MCP servers, Skills),
-  Data (Usage, Workspaces, Trash) and Freehand (Advanced, About / Service health).
+  Data (Usage, Workspaces, Trash) and Threadcrest (Advanced, About / Service health).
 
 ## Capabilities and boundaries
 
@@ -64,7 +64,7 @@ an agent turn. A shallow history is explicitly identified.
 When the active service reports plan limits, the sidebar footer shows both available window rings (for ChatGPT,
 typically five hours and seven days) and remaining percentages. Hover or focus to see reset times and the
 source; click for Usage. ChatGPT limits are reported by the local, signed-in Codex CLI's account API; they are not
-per-model estimates. A known mismatch with the Freehand account hides the rings; if account agreement cannot be
+per-model estimates. A known mismatch with the Threadcrest account hides the rings; if account agreement cannot be
 verified, the tooltip identifies the source. Unsupported services and missing windows are never estimated. No
 model inference is needed to retrieve limits.
 
@@ -121,8 +121,8 @@ provide filesystem-level transactions.
   line/character insert and delete, alternate screen, bracketed paste, application cursor keys, wide CJK characters
   and 3,000 lines of scrollback. Mouse reporting and terminal graphics protocols are not supported; use an external
   terminal for programs that require them. Terminal output never executes HTML or OSC clipboard sequences.
-- **Local web preview:** uses a loopback hostname distinct from Freehand's own origin, so Freehand's page storage and
-  cookies are never sent to your dev server. Freehand's own port is refused and top-level navigation from the iframe
+- **Local web preview:** uses a loopback hostname distinct from Threadcrest's own origin, so Threadcrest's page storage and
+  cookies are never sent to your dev server. Threadcrest's own port is refused and top-level navigation from the iframe
   is blocked.
   Servers that send restrictive `CSP` or `X-Frame-Options` headers cannot be embedded—use **Open in browser** instead.
   Similarly, if browser policy blocks inline PDF rendering, download the file or open it in the default application.

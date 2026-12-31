@@ -16,7 +16,7 @@ import freehand
 from freehand import __version__, cli, session
 from freehand.runtime import auth
 
-INDEX = f"https://pypi.org/pypi/{cli.DIST}/json"
+INDEX = "https://api.github.com/repos/RiverFlow96/FreeHand/releases/latest"
 DAY_S = 24 * 3600
 MAX_VERSION_LENGTH = 128
 
@@ -36,7 +36,7 @@ def _version(text: Any) -> tuple[int, ...] | None:
 def _state() -> dict[str, Any]:
     """What the last check left: {"checked": time, "latest": version}."""
     try:
-        data = json.loads((auth.home() / "update.json").read_text(encoding="utf-8"))
+        data = json.loads((auth.home() / "threadcrest-update.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -53,7 +53,7 @@ def _claim_check() -> bool:
         state = _state()
         if _checked_today(state):
             return False
-        session._atomic_write_json(auth.home() / "update.json", {**state, "checked": time.time()})
+        session._atomic_write_json(auth.home() / "threadcrest-update.json", {**state, "checked": time.time()})
         return True
 
 
@@ -81,10 +81,11 @@ def check_later() -> threading.Thread | None:
             if not _claim_check():
                 return
             with urllib.request.urlopen(INDEX, timeout=10) as resp:
-                latest = json.load(resp)["info"]["version"]
+                tag = json.load(resp)["tag_name"]
+                latest = tag.removeprefix("v") if isinstance(tag, str) else None
             if _version(latest):
                 with session._settings_lock():
-                    session._atomic_write_json(auth.home() / "update.json", {**_state(), "latest": latest})
+                    session._atomic_write_json(auth.home() / "threadcrest-update.json", {**_state(), "latest": latest})
         except Exception:  # noqa: BLE001  (offline, or an index that answers something else: the next day asks again)
             pass
     thread = threading.Thread(target=work, name="freehand-update-check", daemon=True)
@@ -95,4 +96,4 @@ def check_later() -> threading.Thread | None:
 def notice() -> str | None:
     """The line for the start of a session."""
     latest = newer()
-    return f"Freehand {latest} is available: freehand update" if latest and enabled() else None
+    return f"Threadcrest {latest} is available: threadcrest update" if latest and enabled() else None

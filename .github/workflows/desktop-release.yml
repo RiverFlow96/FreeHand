@@ -125,7 +125,7 @@ jobs:
           if [ '${{ runner.os }}' = 'Windows' ]; then
             unset CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_ID APPLE_API_ISSUER
             # Local builds keep the Beta name; updates.js looks for this one.
-            extra="--config.nsis.artifactName=Freehand-Setup-\${version}.\${ext}"
+            extra="--config.nsis.artifactName=Threadcrest-Setup-\${version}.\${ext}"
           fi
           if [ '${{ runner.os }}' = 'macOS' ] && [ "$MAC_SIGNED" = 'true' ]; then
             extra="--config.forceCodeSigning=true"
@@ -137,7 +137,7 @@ jobs:
         if: runner.os == 'macOS' && !inputs.allow_unsigned
         working-directory: desktop
         run: |
-          for app in dist/mac*/Freehand.app; do
+          for app in dist/mac*/Threadcrest.app; do
             codesign --verify --deep --strict "$app"
             spctl --assess --type execute "$app"
             xcrun stapler validate "$app"
@@ -151,12 +151,12 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: runner.os == 'Windows'
         with:
-          name: windows-installer-check             # not Freehand-*: the publishing job downloads those
+          name: windows-installer-check             # not Threadcrest-*: the publishing job downloads those
           path: ${{ runner.temp }}/windows-installer.png
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: Freehand-${{ matrix.os }}
+          name: Threadcrest-${{ matrix.os }}
           path: |
             desktop/dist/*.dmg
             desktop/dist/*.zip
@@ -190,7 +190,7 @@ jobs:
         working-directory: desktop
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: Freehand-*
+          pattern: Threadcrest-*
           path: ${{ runner.temp }}/desktop-artifacts
       - name: Merge and verify all update assets
         working-directory: desktop

@@ -127,11 +127,11 @@ def test_update_uses_the_installer(tmp_path):
     pkg = tmp_path / "lib" / "python3.12" / "site-packages" / "freehand" / "__init__.py"
     pkg.parent.mkdir(parents=True)
     pip = [sys.executable, "-m", "pip", "install", "--upgrade", "--force-reinstall"]
-    assert cli.update_command(tmp_path, pkg) == pip + ["git+https://github.com/microsoft/FreeHand"]
+    assert cli.update_command(tmp_path, pkg) == pip + ["git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration"]
     (tmp_path / "pipx_metadata.json").write_text("{}")
-    assert cli.update_command(tmp_path, pkg) == ["pipx", "upgrade", "freehand-ai"]
+    assert cli.update_command(tmp_path, pkg) == ["pipx", "install", "--force", cli.SOURCE]
     (tmp_path / "uv-receipt.toml").write_text("")
-    assert cli.update_command(tmp_path, pkg) == ["uv", "tool", "upgrade", "freehand-ai"]
+    assert cli.update_command(tmp_path, pkg) == ["uv", "tool", "install", "--force", cli.SOURCE]
     assert cli.update_command(tmp_path, Path(freehand.__file__)) is None     # this source checkout
 
 
@@ -172,7 +172,7 @@ def test_install_sh_builds_from_the_github_source_unless_told_otherwise(tmp_path
     run = lambda **extra: subprocess.run(["/bin/sh", str(script)], capture_output=True, text=True, check=True,
                                          env={**env, "PATH": f"{fake}:/usr/bin:/bin", **extra})
     run()
-    assert "tool install --upgrade --python 3.12 git+https://github.com/microsoft/FreeHand" in log.read_text()
+    assert "tool install --upgrade --python 3.12 git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration" in log.read_text()
     log.unlink()
     run(FREEHAND_INSTALL_SPEC=str(tmp_path / "checkout"))
     assert f"tool install --upgrade --python 3.12 {tmp_path / 'checkout'}" in log.read_text()
@@ -228,8 +228,8 @@ def test_windows_update_respects_installer_without_replacing_a_running_exe(tmp_p
     monkeypatch.setattr(cli.subprocess, "call", lambda *a, **k: pytest.fail("must wait for freehand.exe to exit"))
     assert cli.cmd_update(None) == 0
     message = capsys.readouterr().out
-    expected = {"uv": "uv tool upgrade freehand-ai", "pipx": "pipx upgrade freehand-ai",
-                "pip": r"& 'C:\User''s Files\python.exe' -m pip install --upgrade freehand-ai",
+    expected = {"uv": "uv tool install --force " + cli.SOURCE, "pipx": "pipx install --force " + cli.SOURCE,
+                "pip": r"& 'C:\User''s Files\python.exe' -m pip install --upgrade threadcrest-ai",
                 "source": "git pull", "checkout": r".\install.ps1", "desktop": "Desktop"}
     if installer == "checkout":
         assert "upgrade" not in message and "file:///" not in message

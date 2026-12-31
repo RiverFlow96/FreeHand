@@ -1,6 +1,6 @@
 use std::{path::PathBuf, time::Duration};
 
-pub const HELP: &str = "FreeHand Rust preview (offline unless explicitly launched in connected text mode)
+pub const HELP: &str = "Threadcrest Rust preview (offline unless explicitly launched in connected text mode)
 Usage:
   freehand-tauri-fixture                  temporary writable offline lab
   freehand-tauri-fixture --lab DIR        persistent marked offline lab

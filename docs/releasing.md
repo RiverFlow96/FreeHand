@@ -1,4 +1,8 @@
-# Releasing Freehand
+# Fork release policy
+
+Threadcrest is currently distributed from its Git source. The fork owner must configure and verify independent trusted publishing and signing before enabling any package registry release. Do not publish upstream-owned packages or download upstream release binaries as Threadcrest. The original release document below is development reference only.
+
+# Releasing Threadcrest
 
 ## Required checks
 
@@ -65,7 +69,7 @@ npm run test:updates
 ## Platform targets
 
 - CLI and web: macOS, Linux (including WSL2) and native Windows (Preview). All use the same
-  `freehand-ai` distribution and version; adding support does not trigger a separate release.
+  `threadcrest-ai` distribution and version; adding support does not trigger a separate release.
 - Desktop: macOS Apple Silicon/Intel, Linux x64 and Windows x64 (Preview); the release matrix uses native macOS runners,
   Ubuntu 24.04 and Windows Server 2025.
   Linux outputs are AppImage, deb and x86_64 RPM (for Fedora). The Ubuntu runner installs `rpm` and `xz-utils`
@@ -74,7 +78,7 @@ npm run test:updates
   by this matrix; Linux ARM64 desktop packages and WSL2 desktop GUI builds are not covered.
   The Windows installer is unsigned, so it is part of preview releases only. The release runner installs it, starts the
   app, reinstalls it and removes it before the publishing job accepts it. It has no automatic update metadata: the app
-  offers the download for a manual update. Installers built locally are named `Freehand-Beta-Setup-*.exe`.
+  offers the download for a manual update. Installers built locally are named `Threadcrest-Setup-*.exe`.
 
 A configured workflow is not evidence that a signed installer has shipped. See
 [desktop/README.md](../desktop/README.md) for signing, notarization and update-feed requirements.
@@ -110,7 +114,7 @@ Do not treat local partial test results or dependency-audit success as a substit
 
 ## Desktop update acceptance
 
-The official feed is `microsoft/FreeHand` GitHub releases. The application stores its update channel explicitly;
+The official feed is `RiverFlow96/FreeHand` GitHub releases. The application stores its update channel explicitly;
 plain numeric preview versions are not treated as stable automatically. Release discovery uses only public metadata
 and never needs the user's GitHub or model credentials. After selecting a newer version, the native updater is pinned
 to that release's metadata and assets. SHA-512 validation and native macOS signature verification remain enabled.
@@ -127,7 +131,7 @@ Before advertising automatic updates, test two consecutive signed builds with th
 4. Install and confirm the new app **and bundled CLI** versions, service restart, and retained sessions/settings/drafts.
    Repeat on Linux x64 for AppImage and deb, including package-manager permission failure and service recovery.
    RPM clients should offer the matching RPM download for a manual dnf upgrade, not an AppImage or deb. Windows clients
-   should offer `Freehand-Setup-VERSION.exe`.
+   should offer `Threadcrest-Setup-VERSION.exe`.
 5. For an unsigned preview, confirm the button opens the correct architecture's official installer instead of native
    installation. Clearly label the manual-install requirement in the release notes.
 

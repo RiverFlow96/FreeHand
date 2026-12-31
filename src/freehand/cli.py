@@ -19,8 +19,8 @@ from freehand.runtime import agent as runtime
 from freehand.runtime import auth, osutil, providers
 
 PROMPT = Path(__file__).resolve().parent / "prompt.md"
-DIST = "freehand-ai"                 # the distribution name; the command and the package are called freehand
-SOURCE = "git+https://github.com/microsoft/FreeHand"
+DIST = "threadcrest-ai"                 # the distribution name; the command and the package are called freehand
+SOURCE = "git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration"
 CHECK_MODEL = "gpt-6.1-sol"          # live checks use this model by default, not the benchmark model (gpt-6-astra)
 # `freehand login <service>` saves an API key under the variable the provider reads it from.
 KEY_SERVICES = {
@@ -51,7 +51,7 @@ GOOGLE_SERVICES = {"vertex": ("Google Vertex AI", providers.CHAT),
                    "vertex-claude": ("Vertex AI Claude", providers.ANTHROPIC)}
 UNTRUSTED_HEADLESS = ("This folder is not trusted, so its AGENTS.md and project skills are left out. To load them, "
                       "run `freehand` here once and trust the folder.")
-CHECK_TASK = ("This is a connectivity check of the Freehand harness. Call the bash tool with command "
+CHECK_TASK = ("This is a connectivity check of the Threadcrest harness. Call the bash tool with command "
               "'echo freehand-check && cat check_token.txt' right now, then reply with its output.")
 
 
@@ -284,12 +284,12 @@ def cmd_login(args: argparse.Namespace) -> int:
         return 1
     print(f"Signed in with ChatGPT as {acct.get('email') or acct['subject']}.")
     if not acct.get("plan_usage"):
-        print("Plan usage was not granted, so Freehand cannot use your ChatGPT plan with this sign-in. Run "
+        print("Plan usage was not granted, so Threadcrest cannot use your ChatGPT plan with this sign-in. Run "
               "`freehand login` again and allow it, or use your own API key (`freehand login openai`).")
         return 1
     if first:
         print("\nYou're using your ChatGPT plan\n"
-              "Freehand's requests count toward your ChatGPT plan usage. You can cap Freehand's weekly share or check "
+              "Threadcrest's requests count toward your ChatGPT plan usage. You can cap Threadcrest's weekly share or check "
               f"your usage at {auth.USAGE_URL}\n")
     print(plan_line())
     if args.default:
@@ -323,13 +323,13 @@ def cmd_logout(args: argparse.Namespace) -> int:
     if auth.logout(store):
         print("Signed out; the refresh token was revoked.")
     else:
-        print("Signed out locally, but revocation could not be confirmed. To be sure, disconnect Freehand in ChatGPT "
+        print("Signed out locally, but revocation could not be confirmed. To be sure, disconnect Threadcrest in ChatGPT "
               "Settings > Security and login > Sign in with ChatGPT.")
     return 0
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    """Every credential Freehand could use, without showing any of them."""
+    """Every credential Threadcrest could use, without showing any of them."""
     import os
 
     from freehand import session
@@ -479,7 +479,7 @@ def cmd_check(args: argparse.Namespace) -> int:
                    and bool(acct and acct.get("refresh_token")) and not overrides.get("api_key_env"))
     if use_chatgpt:
         assert acct is not None
-        print(f"Freehand {__version__} check: Sign in with ChatGPT as {acct.get('email') or acct['subject']}")
+        print(f"Threadcrest {__version__} check: Sign in with ChatGPT as {acct.get('email') or acct['subject']}")
         print(f"  {plan_line()}")
         print("  This sends a few small requests on your ChatGPT plan.")
         try:
@@ -506,7 +506,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         except auth.NeedLogin as exc:
             print(exc, file=sys.stderr)
             return 1
-        print(f"Freehand {__version__} check: {prov_name} at {base}")
+        print(f"Threadcrest {__version__} check: {prov_name} at {base}")
         slugs = []
         try:
             if prov_name == providers.COPILOT:
@@ -604,7 +604,7 @@ def ask_trust(cwd: Path) -> bool | None:
             ("No", "its AGENTS.md and project skills are left out")]
     pick = startup_select("Do you trust the files in this folder?", rows, filterable=False,
                           subtitle=f"{session.project_key(cwd)}\n Either way, commands run with your permissions: "
-                                   "Freehand has no sandbox. Use a container for code you do not trust.")
+                                   "Threadcrest has no sandbox. Use a container for code you do not trust.")
     if pick is None:
         return None
     session.set_trust(cwd, pick == 0)
@@ -835,7 +835,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
         return 1
     r = calltrace.Reader(calltrace.trace_dir(d))
     if not r.requests:
-        print(f"{d.name} has no call trace: sessions record one from this version of Freehand on.", file=sys.stderr)
+        print(f"{d.name} has no call trace: sessions record one from this version of Threadcrest on.", file=sys.stderr)
         return 1
     if args.request is not None:
         if args.request not in r.requests:
@@ -1044,7 +1044,7 @@ def cmd_web(args: argparse.Namespace) -> int:
     if args.json:                                    # one line for the program that started us
         print(json.dumps({"url": url, "version": __version__}), flush=True)
     else:
-        print(f"Freehand {__version__} is at {url}\n"
+        print(f"Threadcrest {__version__} is at {url}\n"
               "It answers this machine only, and only someone with this address. Ctrl-C stops it.", flush=True)
         if not args.no_open:
             import webbrowser
@@ -1117,7 +1117,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         mark = "✓" if passed is True else "!" if passed is None else "✗"
         print(f"  {mark} {label:<16} {detail}")
 
-    print(f"Freehand {__version__} doctor ({sys.platform}, Python {sys.version.split()[0]})")
+    print(f"Threadcrest {__version__} doctor ({sys.platform}, Python {sys.version.split()[0]})")
     # 1. Git (needed for /undo snapshots and @file indexing)
     git_bin = shutil.which("git")
     if git_bin:
@@ -1168,7 +1168,7 @@ def cmd_gc(args: argparse.Namespace) -> int:
     actions: list[str] = []
 
     def remove(path: Path, label: str) -> None:
-        """Remove *path*, which must be inside Freehand's home through real folders only: a link on the way (a
+        """Remove *path*, which must be inside Threadcrest's home through real folders only: a link on the way (a
         session's log/ pointing elsewhere, say) is never followed, and a link itself is removed, not its target."""
         nonlocal freed
         try:
@@ -1234,7 +1234,7 @@ def cmd_gc(args: argparse.Namespace) -> int:
     if snaps.is_dir() and not osutil.is_link(snaps):
         for repo in sorted(snaps.iterdir()):
             if osutil.is_link(repo) or not repo.is_dir():
-                continue                             # a snapshot repository is a real folder Freehand made
+                continue                             # a snapshot repository is a real folder Threadcrest made
             wf = repo / "workdir"
             if wf.is_file() and not osutil.is_link(wf):
                 target = Path(wf.read_text(encoding="utf-8", errors="replace").strip())
@@ -1260,7 +1260,7 @@ def cmd_gc(args: argparse.Namespace) -> int:
 def cmd_stats(args: argparse.Namespace) -> int:
     from freehand import stats
     by = stats.collect(args.days)
-    print(f"Token use in the last {args.days:g} days (Freehand sessions; Codex and Claude Code from their local logs)")
+    print(f"Token use in the last {args.days:g} days (Threadcrest sessions; Codex and Claude Code from their local logs)")
     for line in stats.report(by, args.by_model):
         print(line)
     if not by:
@@ -1273,21 +1273,21 @@ def update_command(prefix: Path, package_file: Path) -> list[str] | None:
     if "site-packages" not in package_file.resolve().parts:
         return None
     if (prefix / "uv-receipt.toml").exists():
-        return ["uv", "tool", "upgrade", DIST]
+        return ["uv", "tool", "install", "--force", SOURCE]
     if (prefix / "pipx_metadata.json").exists():
-        return ["pipx", "upgrade", DIST]
+        return ["pipx", "install", "--force", SOURCE]
     # pip keeps an installation from a Git URL whose version has not changed, which is most new commits
     return [sys.executable, "-m", "pip", "install", "--upgrade", "--force-reinstall", SOURCE]
 
 
 def cmd_update(args: argparse.Namespace) -> int:
     if sys.platform == "win32" and getattr(sys, "frozen", False):
-        print("This CLI ships with Freehand Desktop. Check for updates in Desktop, or rebuild a local build.")
+        print("This CLI ships with Threadcrest Desktop. Check for updates in Desktop, or rebuild a local build.")
         return 0
     import freehand
     cmd = update_command(Path(sys.prefix), Path(freehand.__file__))
     if cmd is None:
-        print(f"Freehand {__version__} runs from a source checkout at {Path(freehand.__file__).resolve().parents[2]}; "
+        print(f"Threadcrest {__version__} runs from a source checkout at {Path(freehand.__file__).resolve().parents[2]}; "
               "update it with git pull.")
         return 0
     if sys.platform == "win32":
@@ -1296,7 +1296,7 @@ def cmd_update(args: argparse.Namespace) -> int:
         with contextlib.suppress(metadata.PackageNotFoundError, OSError, ValueError):
             origin = json.loads(metadata.distribution(DIST).read_text("direct_url.json") or "{}")
             if isinstance(origin, dict) and "dir_info" in origin:
-                print(r"Close running Freehand sessions, update your checkout and rerun .\install.ps1 in PowerShell.")
+                print(r"Close running Threadcrest sessions, update your checkout and rerun .\install.ps1 in PowerShell.")
                 return 0
         # Windows locks the running launcher. Let PowerShell replace it after this process exits.
         if cmd[0] == sys.executable:
@@ -1304,12 +1304,12 @@ def cmd_update(args: argparse.Namespace) -> int:
             command = f"& '{python}' -m pip install --upgrade {DIST}"
         else:
             command = " ".join(cmd)
-        print(f"Close running Freehand sessions, then run in PowerShell:\n  {command}")
+        print(f"Close running Threadcrest sessions, then run in PowerShell:\n  {command}")
         return 0
     if not shutil.which(cmd[0]) and not Path(cmd[0]).is_absolute():
-        print(f"Freehand was installed with {cmd[0]}, which is not on PATH. Run: {' '.join(cmd)}", file=sys.stderr)
+        print(f"Threadcrest was installed with {cmd[0]}, which is not on PATH. Run: {' '.join(cmd)}", file=sys.stderr)
         return 1
-    print(f"Freehand {__version__}: {' '.join(cmd)}")
+    print(f"Threadcrest {__version__}: {' '.join(cmd)}")
     return subprocess.call(cmd)
 
 
@@ -1341,14 +1341,14 @@ def windows_problem(command: str | None) -> str | None:
         return ("`freehand acp` is not available on native Windows yet: it needs Unix sockets. "
                 "Run it inside WSL2, or use `freehand` and `freehand web` here.")
     if command in (None, "check") and osutil.find_bash() is None:
-        return f"Freehand runs the model's commands in Git Bash, and {osutil.NO_BASH}."
+        return f"Threadcrest runs the model's commands in Git Bash, and {osutil.NO_BASH}."
     return None
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="freehand", description="An agent harness that leaves the decisions to the model. "
+    parser = argparse.ArgumentParser(prog="threadcrest", description="An agent harness that leaves the decisions to the model. "
                                      "Run without a command for an interactive session in the current directory.")
-    parser.add_argument("--version", action="version", version=f"freehand {__version__}")
+    parser.add_argument("--version", action="version", version=f"threadcrest {__version__}")
     parser.add_argument("-p", "--print", dest="task", metavar="TASK", help="run TASK without the interactive UI; "
                         "activity goes to stderr, the final summary to stdout. `-p -` reads TASK from standard input")
     parser.add_argument("--json", action="store_true", help="with -p: print one JSON event per line on stdout "
@@ -1388,7 +1388,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=auth.DEFAULT_PORT, help="local callback port (default 1455)")
     p.add_argument("--no-browser", action="store_true", help="print the sign-in link instead of opening a browser")
     p.add_argument("--allow-plaintext", action="store_true", help="copilot: agree, without being asked, that the "
-                   "GitHub sign-in is kept in a file under Freehand's home instead of the system keychain")
+                   "GitHub sign-in is kept in a file under Threadcrest's home instead of the system keychain")
     p.set_defaults(func=cmd_login)
     p = sub.add_parser("logout", help="revoke and remove the ChatGPT sign-in, or remove a saved API key")
     p.add_argument("service", nargs="?", default="chatgpt", choices=["chatgpt", "copilot", *KEY_SERVICES])
@@ -1463,7 +1463,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true", help="print the address as one JSON line and open nothing "
                    "(what the desktop app uses)")
     p.set_defaults(func=cmd_web)
-    p = sub.add_parser("stats", help="token use: Freehand, and Codex and Claude Code from their local logs")
+    p = sub.add_parser("stats", help="token use: Threadcrest, and Codex and Claude Code from their local logs")
     p.add_argument("--days", type=float, default=7, help="period in days (default 7)")
     p.add_argument("--by-model", action="store_true", help="one row per tool and model")
     p.set_defaults(func=cmd_stats)
@@ -1474,7 +1474,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="clean trash and outputs older than this many days (default 30)")
     p.add_argument("--dry-run", action="store_true", help="show what would be removed without deleting anything")
     p.set_defaults(func=cmd_gc)
-    sub.add_parser("update", help="upgrade Freehand with the tool that installed it (uv, pipx or pip)").set_defaults(
+    sub.add_parser("update", help="upgrade Threadcrest with the tool that installed it (uv, pipx or pip)").set_defaults(
         func=cmd_update)
     p = sub.add_parser("check", help="live check of a provider or sign-in with a tiny agent run")
     p.add_argument("service", nargs="?", choices=[*KEY_SERVICES], help="service preset (e.g. gemini, deepseek)")

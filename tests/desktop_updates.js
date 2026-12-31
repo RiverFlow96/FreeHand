@@ -3,11 +3,11 @@ const { test } = require("node:test");
 const { EventEmitter } = require("node:events");
 const { createUpdates, publishedReleases, latestRelease, installerURL, prepareMacInstall }
   = require("../desktop/updates");
-const base = "https://github.com/microsoft/FreeHand/releases";
+const base = "https://github.com/RiverFlow96/FreeHand/releases";
 function release(version = "0.2.0", changes = {}) {
-  const names = [`Freehand-${version}-arm64.dmg`, `Freehand-${version}.dmg`, `Freehand-${version}.AppImage`,
-    `freehand-desktop_${version}_amd64.deb`, `freehand-desktop-${version}.x86_64.rpm`,
-    `Freehand-Setup-${version}.exe`];
+  const names = [`Threadcrest-${version}-arm64.dmg`, `Threadcrest-${version}.dmg`, `Threadcrest-${version}.AppImage`,
+    `threadcrest-desktop_${version}_amd64.deb`, `threadcrest-desktop-${version}.x86_64.rpm`,
+    `Threadcrest-Setup-${version}.exe`];
   return { tag_name: `v${version}`, draft: false, prerelease: true,
     assets: names.map((name) => ({ name, browser_download_url: `${base}/download/v${version}/${name}` })), ...changes };
 }
@@ -21,8 +21,8 @@ function fixture(options = {}) {
   engine.checkForUpdates = async () => {
     calls.push(["check"]);
     return { updateInfo: { version: "0.2.0", freehandMacSigned: true,
-      files: ["Freehand-0.2.0-arm64-mac.zip", "Freehand-0.2.0-mac.zip", "Freehand-0.2.0.AppImage",
-        "freehand-desktop_0.2.0_amd64.deb"].map((url) => ({ url, sha512: "fixture-hash" })) } };
+      files: ["Threadcrest-0.2.0-arm64-mac.zip", "Threadcrest-0.2.0-mac.zip", "Threadcrest-0.2.0.AppImage",
+        "threadcrest-desktop_0.2.0_amd64.deb"].map((url) => ({ url, sha512: "fixture-hash" })) } };
   };
   engine.downloadUpdate = async () => { calls.push(["download"]); };
   engine.quitAndInstall = (...args) => { calls.push(["quit", ...args]); };
@@ -53,7 +53,7 @@ test("preview discovers numeric GitHub prereleases; stable excludes previews and
 
 test("release requests are bounded and unauthenticated, with stable-only 404 handling", async () => {
   const request = async (url, options) => {
-    assert.equal(url, "https://api.github.com/repos/microsoft/FreeHand/releases?per_page=100");
+    assert.equal(url, "https://api.github.com/repos/RiverFlow96/FreeHand/releases?per_page=100");
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(options.headers.Authorization, undefined);
     return { ok: true, json: async () => [release()] };
@@ -85,7 +85,7 @@ test("unsigned Mac uses the matching manual installer, without loading the nativ
   const f = fixture({ macSigned: false }); f.answers.push(0);
   assert.match((await f.check()).message, /Opened the official download/);
   assert.equal(f.count("updater"), 0);
-  assert.equal(f.calls.find(([name]) => name === "open")[1], `${base}/download/v0.2.0/Freehand-0.2.0-arm64.dmg`);
+  assert.equal(f.calls.find(([name]) => name === "open")[1], `${base}/download/v0.2.0/Threadcrest-0.2.0-arm64.dmg`);
 });
 
 test("unsupported and missing packages offer the official release page instead of another architecture", async () => {
@@ -249,7 +249,7 @@ test("installer rejection after shutdown restores the service and offers a manua
 test("an incomplete feed never silently falls back from Apple Silicon to Intel", async () => {
   const f = fixture();
   f.engine.checkForUpdates = async () => ({ updateInfo: { version: "0.2.0", freehandMacSigned: true,
-    files: [{ url: "Freehand-0.2.0-mac.zip", sha512: "fixture-hash" }] } });
+    files: [{ url: "Threadcrest-0.2.0-mac.zip", sha512: "fixture-hash" }] } });
   await f.check();
   assert.equal(f.count("download"), 0);
   assert.match(f.calls.find(([name]) => name === "dialog")[1].detail, /Automatic update failed/);
@@ -260,7 +260,7 @@ test("Windows offers only a matching official x64 installer and never installs i
   const f = fixture({ platform: "win32", arch: "x64" });
   f.answers.push(0);
   await f.check();
-  assert.equal(f.calls.find(([name]) => name === "open")[1], `${base}/download/v0.2.0/Freehand-Setup-0.2.0.exe`);
+  assert.equal(f.calls.find(([name]) => name === "open")[1], `${base}/download/v0.2.0/Threadcrest-Setup-0.2.0.exe`);
   assert.equal(f.count("updater"), 0);
   assert.equal(f.count("/api/shutdown"), 0);
   assert.equal(installerURL(release(), "win32", "arm64"), null);
@@ -268,7 +268,7 @@ test("Windows offers only a matching official x64 installer and never installs i
 
 test("Windows checks without offering another platform or a non-official URL", async () => {
   const version = release();
-  version.assets.at(-1).browser_download_url = "https://example.invalid/Freehand-Setup-0.2.0.exe";
+  version.assets.at(-1).browser_download_url = "https://example.invalid/Threadcrest-Setup-0.2.0.exe";
   const f = fixture({ platform: "win32", arch: "x64", releases: async () => [version] });
   const result = await f.check();
   assert.match(result.message, /source/);
@@ -285,6 +285,6 @@ test("RPM updates offer a manual RPM download, never native installation or anot
     assert.equal(f.count("updater"), 0);
     assert.equal(f.count("quit"), 0);
     assert.equal(f.calls.find(([name]) => name === "open")[1], missing ? `${base}/tag/v0.2.0`
-      : `${base}/download/v0.2.0/freehand-desktop-0.2.0.x86_64.rpm`);
+      : `${base}/download/v0.2.0/threadcrest-desktop-0.2.0.x86_64.rpm`);
   }
 });

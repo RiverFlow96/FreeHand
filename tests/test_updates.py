@@ -22,7 +22,7 @@ def publish(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "update_command", lambda prefix, package: ["uv", "tool", "upgrade", cli.DIST])
 
     def publish(version):
-        index.write_text(json.dumps({"info": {"version": version}}), encoding="utf-8")
+        index.write_text(json.dumps({"tag_name": "v" + version if isinstance(version, str) else version}), encoding="utf-8")
     publish(NEWER)
     return publish
 
@@ -38,7 +38,7 @@ def check():
 def test_a_newer_release_is_named_with_the_command_that_installs_it(publish):
     assert updates.notice() is None                          # nothing is known before the first check
     assert check()
-    assert updates.notice() == f"Freehand {NEWER} is available: freehand update"
+    assert updates.notice() == f"Threadcrest {NEWER} is available: threadcrest update"
 
 
 @pytest.mark.parametrize("version", [__version__, "0.0.1", "999.0.0rc1", "999.0\x1b[31m", "", None, 999])
@@ -65,7 +65,7 @@ def test_trailing_zeros_do_not_make_a_new_release(publish, monkeypatch: pytest.M
 def test_oversized_cached_version_does_not_interrupt_startup(publish, isolated_home) -> None:
     isolated_home.mkdir(parents=True, exist_ok=True)
     state = {"latest": "9" * 5000 + ".0"}
-    (isolated_home / "update.json").write_text(json.dumps(state), encoding="utf-8")
+    (isolated_home / "threadcrest-update.json").write_text(json.dumps(state), encoding="utf-8")
     assert updates.notice() is None
     assert check()
     assert NEWER in updates.notice()
@@ -128,7 +128,7 @@ def test_a_slow_index_does_not_delay_the_start(publish, monkeypatch):
 @pytest.mark.parametrize("content", ["not json", "[]", '{"checked": "x", "latest": {}}'])
 def test_a_damaged_state_file_counts_as_no_check(publish, isolated_home, content):
     isolated_home.mkdir(parents=True, exist_ok=True)
-    (isolated_home / "update.json").write_text(content, encoding="utf-8")
+    (isolated_home / "threadcrest-update.json").write_text(content, encoding="utf-8")
     assert updates.notice() is None
     assert check()
     assert updates.notice()
@@ -151,13 +151,13 @@ def test_turned_off_there_is_no_check_and_no_line(publish, monkeypatch, how):
 
 def test_the_terminal_shows_the_line_and_checks_at_start(publish, isolated_home, tmp_path):
     check()
-    state = isolated_home / "update.json"
+    state = isolated_home / "threadcrest-update.json"
     state.write_text(json.dumps({"checked": 0, "latest": NEWER}), encoding="utf-8")
     publish("999.0.1")
     d = Driver(session.create(tmp_path, interactive=True, overrides={"auth": "none"}), tmp_path)
     try:
         wait_until(lambda: updates.newer() == "999.0.1", what="the check at start")
-        assert d.out.count(f"Freehand {NEWER} is available: freehand update") == 1
+        assert d.out.count(f"Threadcrest {NEWER} is available: threadcrest update") == 1
     finally:
         d.quit()
 
@@ -169,4 +169,4 @@ def test_a_headless_run_does_not_check(publish, isolated_home, tmp_path, monkeyp
         monkeypatch.setattr(updates, name, refuse)
     monkeypatch.setattr(ui, "run_headless", lambda *args, **kwargs: (0, "done"))
     assert cli.run_print("hello", tmp_path, {"auth": "none"}, True) == 0
-    assert not (isolated_home / "update.json").exists()
+    assert not (isolated_home / "threadcrest-update.json").exists()

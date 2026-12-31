@@ -33,7 +33,7 @@ def test_packaging_includes_cli_and_signed_release_configuration():
     data = json.loads((ROOT / "desktop" / "package.json").read_text())
     assert data["build"]["extraResources"][0]["to"] == "freehand"
     # released under Microsoft's name: installed copies update in place only while this stays the same
-    assert data["build"]["appId"] == "com.microsoft.freehand"
+    assert data["build"]["appId"] == "io.github.riverflow96.threadcrest"
     assert data["build"]["mac"]["notarize"] and data["build"]["mac"]["hardenedRuntime"]
     assert data["build"]["mac"].get("identity") != "-"
     assert data["dependencies"]["electron-updater"]

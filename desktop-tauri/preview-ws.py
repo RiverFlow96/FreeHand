@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Developer-only, disposable TLS peer for the native FreeHand preview.
+"""Developer-only, disposable TLS peer for the native Threadcrest preview.
 
 The desktop runs in Rust. This stdlib-only test harness never contacts an AI
 provider, reads credentials or opens a project. It uses an ephemeral local CA.
@@ -33,10 +33,10 @@ def certificates(root):
         subprocess.run([openssl, *args], cwd=root, check=True, timeout=20,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-        "-keyout", "root.key", "-out", "root.pem", "-subj", "/CN=FreeHand local TEST",
+        "-keyout", "root.key", "-out", "root.pem", "-subj", "/CN=Threadcrest local TEST",
         "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
     run("req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", "server.key",
-        "-out", "server.csr", "-subj", "/CN=FreeHand local TEST peer")
+        "-out", "server.csr", "-subj", "/CN=Threadcrest local TEST peer")
     (root/"server.ext").write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:127.0.0.1\n")
     run("x509","-req","-in","server.csr","-CA","root.pem","-CAkey","root.key",
         "-CAcreateserial","-days","1","-out","server.pem","-extfile","server.ext")

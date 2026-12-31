@@ -1,9 +1,9 @@
 {
-  "name": "freehand-desktop",
-  "productName": "Freehand",
+  "name": "threadcrest-desktop",
+  "productName": "Threadcrest",
   "version": "0.2.0",
-  "description": "A local-first AI workbench with a bundled Freehand CLI.",
-  "homepage": "https://github.com/microsoft/FreeHand",
+  "description": "A local-first AI workbench with a bundled Threadcrest CLI.",
+  "homepage": "https://github.com/RiverFlow96/FreeHand",
   "license": "MIT",
   "private": true,
   "main": "main.js",
@@ -22,7 +22,7 @@
     "js-yaml": "^4.3.2"
   },
   "build": {
-    "appId": "com.microsoft.freehand",
+    "appId": "io.github.riverflow96.threadcrest",
     "files": [
       "main.js",
       "preload.js",
@@ -50,7 +50,7 @@
     "linux": {
       "icon": "build/icon.png",
       "category": "Development",
-      "maintainer": "Microsoft Corporation",
+      "maintainer": "Yordany Almeda",
       "target": [
         "AppImage",
         "deb",
@@ -70,7 +70,7 @@
       ]
     },
     "nsis": {
-      "artifactName": "Freehand-Beta-Setup-${version}.${ext}",
+      "artifactName": "Threadcrest-Beta-Setup-${version}.${ext}",
       "perMachine": false
     },
     "extraResources": [
@@ -85,7 +85,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "microsoft",
+        "owner": "RiverFlow96",
         "repo": "FreeHand",
         "releaseType": "draft",
         "channel": "latest"
@@ -96,7 +96,7 @@
     "electron-updater": "^6.6.2",
     "semver": "^7.8.6"
   },
-  "author": "Microsoft Corporation",
+  "author": "Yordany Almeda",
   "overrides": {
     "minimatch@>=7 <11.0.1": "^11.0.10",
     "plist@>=3 <5.0.1": "^5.2.2",

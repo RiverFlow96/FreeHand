@@ -1,17 +1,17 @@
 #!/bin/sh
-# Install Freehand with uv, which also provides the Python it runs on; nothing else needs to be installed first.
+# Install Threadcrest with uv, which also provides the Python it runs on; nothing else needs to be installed first.
 #
-#   curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/RiverFlow96/FreeHand/feat/rust-migration/install.sh | sh
 #
-# Freehand is built from its source on GitHub; it is not published on PyPI yet. FREEHAND_INSTALL_SPEC picks something
+# Threadcrest is built from its source on GitHub; it is not published on PyPI yet. FREEHAND_INSTALL_SPEC picks something
 # else to install, for example a local checkout. Run it again, or `freehand update`, to upgrade.
 set -eu
 
-spec="${FREEHAND_INSTALL_SPEC:-git+https://github.com/microsoft/FreeHand}"
+spec="${FREEHAND_INSTALL_SPEC:-git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration}"
 caller_path="$PATH"     # the PATH of the shell that ran this, which is where `freehand` is typed next
 
 if ! command -v uv >/dev/null 2>&1; then
-    echo "Installing uv (https://docs.astral.sh/uv/), which manages Freehand's Python environment..."
+    echo "Installing uv (https://docs.astral.sh/uv/), which manages Threadcrest's Python environment..."
     if command -v curl >/dev/null 2>&1; then
         curl -LsSf https://astral.sh/uv/install.sh | sh
     elif command -v wget >/dev/null 2>&1; then
@@ -28,7 +28,7 @@ uv tool install --upgrade --python 3.12 "$spec"     # warns, with the fix, if th
 
 bin_dir="$(uv tool dir --bin 2>/dev/null || echo "$HOME/.local/bin")"
 echo
-echo "Freehand is installed. Next:"
+echo "Threadcrest is installed. Next:"
 case ":$caller_path:" in
     *":$bin_dir:"*) ;;
     *)
@@ -39,5 +39,5 @@ case ":$caller_path:" in
             echo "  uv tool update-shell   # then open a new terminal: $bin_dir is not on PATH yet"
         fi ;;
 esac
-echo "  freehand login      # Continue with ChatGPT (or an API key: freehand login openai | anthropic)"
+echo "  threadcrest login      # Continue with ChatGPT (or an API key: threadcrest login openai | anthropic)"
 echo "  cd your/project && freehand"

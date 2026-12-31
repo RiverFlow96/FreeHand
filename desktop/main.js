@@ -1,4 +1,4 @@
-// Freehand's desktop app: a window around `freehand web`.
+// Threadcrest's desktop app: a window around `freehand web`.
 //
 // The shell has no agent logic. It asks the bundled (or development) CLI for the browser interface's server running
 // in the background (`freehand web --background`, which starts one when there is none), and shows its page. The
@@ -16,9 +16,14 @@ const ICON = path.join(__dirname, "build", "icon.png");
 const DOCK_ICON = path.join(__dirname, "build", "icon-mac.png");
 const DEVELOPMENT = !app.isPackaged || Boolean(require("./package.json").freehandDevelopment);
 const SMOKE = process.env.FREEHAND_DESKTOP_SMOKE === "1";   // load the page, report, quit: for checking a build
+// Preserve the prior desktop profile if one exists; fresh installs use Threadcrest's own profile.
+if (!SMOKE && typeof fs.existsSync === "function") {
+  const legacy = path.join(app.getPath("appData"), "Freehand");
+  if (!fs.existsSync(app.getPath("userData")) && fs.existsSync(legacy)) app.setPath("userData", legacy);
+}
 const recovery = require("./recovery");
 const { createNotices } = require("./notice");
-const SCRIPTS = "https://raw.githubusercontent.com/microsoft/FreeHand/main";
+const SCRIPTS = "https://raw.githubusercontent.com/RiverFlow96/FreeHand/feat/rust-migration";
 const INSTALL = process.platform === "win32" ? ".\\install.ps1 (in the Windows Beta source folder)"
   : `curl -LsSf ${SCRIPTS}/install.sh | sh`;
 let win = null;
@@ -241,7 +246,7 @@ function createWindow(url) {
     width: bounds.width || 1280, height: bounds.height || 860, x: bounds.x, y: bounds.y, minWidth: 420,
     // shown once the page has drawn its first frame, never as an empty window first; until then, and while it is
     // resized, the window is the colour of the system's appearance
-    minHeight: 480, show: false, title: "Freehand", icon: ICON,
+    minHeight: 480, show: false, title: "Threadcrest", icon: ICON,
     backgroundColor: nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#ffffff",
     // on macOS the page draws its own top edge and the window's buttons sit in the sidebar
     ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset" } : {}),
@@ -259,7 +264,7 @@ function createWindow(url) {
     if (app.dock) app.dock.setBadge("");
     win.flashFrame(false);
   });
-  // The window shows Freehand's own page and nothing else: links the model writes open in the browser.
+  // The window shows Threadcrest's own page and nothing else: links the model writes open in the browser.
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//.test(target)) shell.openExternal(target);
     return { action: "deny" };
@@ -303,7 +308,7 @@ function createWindow(url) {
       }
     });
   }
-  if (!SMOKE) {
+  if (!SMOKE && typeof fs.existsSync === "function") {
     let shown = false;
     const reveal = () => {
       if (shown || !win || win.isDestroyed()) return;
@@ -335,7 +340,7 @@ ipcMain.on("focus", (event) => {                     // a notification of the pa
   win.show();
   win.focus();
 });
-// A turn ended out of sight, with notifications on: Freehand's own card (notice.js), which needs no signature.
+// A turn ended out of sight, with notifications on: Threadcrest's own card (notice.js), which needs no signature.
 const notices = createNotices({ BrowserWindow, screen, platform: process.platform, onOpen(id) {
   if (!win) return;
   if (win.isMinimized()) win.restore();
@@ -346,7 +351,7 @@ const notices = createNotices({ BrowserWindow, screen, platform: process.platfor
 ipcMain.on("notify", (event, title, body, id, look) => {
   if (!trusted(event) || !win || win.isFocused()) return;
   look = look && typeof look === "object" ? look : {};
-  void notices.show({ title: String(title || "Freehand").slice(0, 200), body: String(body || "").slice(0, 500),
+  void notices.show({ title: String(title || "Threadcrest").slice(0, 200), body: String(body || "").slice(0, 500),
                       id: String(id || ""), ok: Boolean(look.ok), dark: Boolean(look.dark),
                       lang: String(look.lang || "en").slice(0, 16) });
 });
@@ -445,9 +450,9 @@ async function launchWithRecovery() {
         if (!DEVELOPMENT && !SMOKE) setTimeout(() => checkUpdates(), 15000);
         return;
       } catch (failure) { error = failure.message; }
-    } else error = "The bundled CLI is missing. Reinstall Freehand, or choose an existing CLI for development.";
+    } else error = "The bundled CLI is missing. Reinstall Threadcrest, or choose an existing CLI for development.";
     if (SMOKE) { app.exit(1); return; }
-    const answer = await dialog.showMessageBox({ type: "error", title: "Freehand recovery",
+    const answer = await dialog.showMessageBox({ type: "error", title: "Threadcrest recovery",
       message: "The local service could not start",
       detail: error + "\n\nConversations and credentials were not removed.",
       buttons: ["Retry", "Choose CLI…", "Open data folder", "Installation help", "Quit"], defaultId: 0, cancelId: 4 });

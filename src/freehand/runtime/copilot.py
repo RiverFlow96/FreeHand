@@ -22,7 +22,7 @@ except ImportError:
     import pylaunch
 
 IDLE_SECONDS = 60
-INSTALL = ('Install Copilot support with Python 3.11+: uv tool install --python 3.12 "freehand-ai[copilot]". '
+INSTALL = ('Install Copilot support with Python 3.11+: uv tool install --python 3.12 "threadcrest-ai[copilot] @ git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration". '
            "The desktop app uses that installation when both are the same version.")
 
 
@@ -124,7 +124,7 @@ def install_hint() -> str:
     if not found or found == mine:
         return INSTALL
     older = [int(n) for n in re.findall(r"\d+", found)] < [int(n) for n in re.findall(r"\d+", mine)]
-    action = "Update it: uv tool upgrade freehand-ai" if older else "Update the desktop app to use it."
+    action = "Update it: uv tool install --force git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration" if older else "Update the desktop app to use it."
     return f"The installed freehand command is version {found}, but this app is {mine}. {action}"
 
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "FreeHand Rust Preview",
+  "productName": "Threadcrest Rust Preview",
   "version": "0.2.0",
-  "identifier": "com.riverflow.freehand.rust-fixture",
+  "identifier": "io.github.riverflow96.threadcrest.preview",
   "app": {
     "windows": [],
     "withGlobalTauri": false,
