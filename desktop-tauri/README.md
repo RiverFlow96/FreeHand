@@ -274,3 +274,21 @@ Production-like modes cannot use the fixture-only headless check. Native
 API-key workspace tests use the marked TLS fixture and actual Tauri binary;
 no real provider calls. Physical GUI/Wayland and installed-app cutover still
 require verification.
+
+### Accounts while connected (checkpoint 43)
+
+Open **Connections → Manage accounts and next connection** (Ctrl+Shift+A).
+The account window is separate from Workbench and only opens when all turns
+are idle. Its close cancels a pending login and releases the paused actor
+after the manager finishes. Existing conversations remain bound to their
+original route. A saved profile can be selected under the same approved
+origin/authentication kind; enter an existing empty owner-only directory
+(e.g. create one in your own shell with `mkdir -m 700 "$HOME/.freehand-rust-other"`).
+Prepare the launch and copy its command. Close the old app before launching
+the new connection. The command includes `--expect-route`, checked against
+the actual resolved route at startup, so a changed account/model is refused
+rather than silently selected. The previous conversations remain on disk.
+
+This is an actual native menu and isolated manager implementation, not a
+claim of physical Wayland GUI validation. Automatic relaunch within the
+application, full safe shell and installed-package testing remain open.
