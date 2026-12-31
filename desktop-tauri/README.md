@@ -292,3 +292,25 @@ rather than silently selected. The previous conversations remain on disk.
 This is an actual native menu and isolated manager implementation, not a
 claim of physical Wayland GUI validation. Automatic relaunch within the
 application, full safe shell and installed-package testing remain open.
+
+### Isolated Bash opt-in (checkpoint 44)
+
+On a permitted Linux desktop, build the locked Tauri executable and run
+`freehand-tauri-fixture --sandbox-check --operator-approved-sandbox`
+first. This is the same real isolation test as the native CLI and does
+not use a provider, project or actual account. The existing preview
+remains offline / text-only / file-only unless explicitly requested.
+
+```sh
+freehand-tauri-fixture --connected-shell ABS_STATE ABS_AUTH ABS_PROJECT APPROVED_ORIGIN CONNECTION_OR_- \
+  --operator-approved-live --operator-approved-workspace --operator-approved-sandbox
+```
+
+For a selected saved API-key profile, use `--api-key-shell` and
+`--operator-approved-api-key` instead of live plan approval.
+ChatGPT mode accepts the existing explicit `--operator-approved-quota
+ABS_CODEX ABS_CODEX_HOME` suffix. The connected account menu preserves the
+shell capability in the next-launch planner. See the native README for
+requirements, no-network and timeout limits, and the required real target
+host isolation self-test. No unsandboxed fallback. Real Wayland package
+and successful target-host execution remain unverified.
