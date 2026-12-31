@@ -162,7 +162,7 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
         return Err(reject("invalid or oversized turn sequence"));
     }
     let mut turns = Vec::new();
-    for pair in items.chunks_exact(2) {
+    for pair in items.as_chunks::<2>().0 {
         for (item, role) in pair.iter().zip(["user", "assistant"]) {
             if item["role"] != role
                 || item.get("type").is_some_and(|x| x != "message")
@@ -202,10 +202,7 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
             Some("model_call") if v["status"] == "completed" && v["purpose"].is_null() => (),
             Some("reasoning") => (),
             Some("turn_end" | "finish")
-                if matches!(v["status"].as_str(), Some("replied" | "done")) =>
-            {
-                ()
-            }
+                if matches!(v["status"].as_str(), Some("replied" | "done")) => {}
             _ => {
                 return Err(reject(
                     "journal contains unsupported or unfinished activity",

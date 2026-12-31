@@ -887,4 +887,8 @@ single and batch adoption now preserve valid explicit conversation titles
 (1–200 characters, without edge whitespace or control characters). Archived
 and pinned flags, projects, timestamps, configuration, credentials, and usage
 remain outside the adoption scope. No provider or model is invoked. Like single
-adoption, this is Linux-only and never replaces a stable profile.
+adoption, this is Linux-only and never replaces a stable profile. An installed
+native desktop preview can open this same private lab with
+`threadcrest-native-preview --lab "$new_lab"` after stopping its loopback
+server; do not open the same lab concurrently. The batch digest is distinct
+from prior single-session digests; review again after upgrading the importer.

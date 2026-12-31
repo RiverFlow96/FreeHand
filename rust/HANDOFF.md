@@ -824,3 +824,36 @@ Outstanding: richer history import and UI, model settings/drafts, real
 account/provider UI and safe relaunch, PTY/MCP/project/write workflows,
 native full GUI host acceptance, and complete package/upgrade tests. Retain
 the default stable launcher until the acceptance checklist passes.
+
+## Checkpoint 46 — atomic multi-conversation offline adoption
+
+Recovered exact candidate f63c2db from its verified bundle on base c651855,
+without changing stable main or feat/rust-migration. Commit d508968 adds batch
+selection (1–16 explicit IDs, unique, order-independent, bounded to 1,024
+turns and 8 MB of visible text). Validate every selected conversation before
+staging. The digest binds each exact source history and common destination;
+any changed member or selection fails closed. Publish one private offline lab
+atomically without replacing existing destination; receipt maps original IDs
+to new native IDs. Preserve valid custom titles, never original projects, flags,
+timestamps, credentials, settings or usage. The staged directory is created
+0700 and the receipt and directories are synced. Original metadata/journal/
+transcript bytes remain unchanged. Single adoption uses the same staging code
+and an upgraded domain-separated digest; old approvals require fresh review.
+
+Fresh cloud Linux Rust 1.101.0 debug locked build passed; 33/33 native unit
+tests, 50/50 targeted independent protocol contracts (10 import tests, of which
+five are new, including real original Python runtime output using a synthetic
+local Responses peer, actual server reopen of two imported histories, isolated
+continuation, unchanged originals, private destination, invalid/changed
+selection refusal), and 6/6 Python package/verifier tests passed. Strict
+all-target Clippy passed after two mechanical lint fixes. No new Rust or
+Python dependencies and no changes to lockfiles. All provider tests used
+synthetic peers; no real credentials, inference or subscription quota used.
+The actual Tauri release build and display remain unverified because this
+fresh environment lacks GTK/WebKit development packages and the physical host.
+
+Next: broaden adoption to tool/image history and explicit draft import, then
+safe production project/workspace migration and full GUI/persistent profile
+acceptance. Current importer remains deliberately offline, Linux-only, and
+does not bind a migrated history to a live provider. Keep stable main and
+original user state intact.
