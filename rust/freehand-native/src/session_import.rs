@@ -79,7 +79,11 @@ impl Plan {
     }
 
     fn image_bytes(&self) -> usize {
-        self.turns.iter().flat_map(|t| &t.pictures).map(|p| p.bytes.len()).sum()
+        self.turns
+            .iter()
+            .flat_map(|t| &t.pictures)
+            .map(|p| p.bytes.len())
+            .sum()
     }
 
     fn draft_bytes(&self) -> usize {
@@ -167,8 +171,9 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
     let tx = parse(transcript)?;
     let approvals_raw = sessions::import_image_approval(&src, id)?;
     let mut approvals = Approvals::parse(approvals_raw.as_deref())?;
-    let turns = history_import::parse(&tx, journal, &mut approvals,
-        |digest| sessions::import_image_blob(&src, id, digest))?;
+    let turns = history_import::parse(&tx, journal, &mut approvals, |digest| {
+        sessions::import_image_blob(&src, id, digest)
+    })?;
     let source_image_bytes = approvals.source_bytes();
     let mut hash = Sha256::new();
     hash.update(b"threadcrest-offline-import-v5");
@@ -268,7 +273,11 @@ fn prepare_batch(source: &Path, ids: &[String], dest: &Path) -> io::Result<Batch
         bytes += p.text_bytes();
         tools += p.tool_count();
         image_bytes += p.source_image_bytes;
-        if turns > MAX_BATCH_TURNS || bytes > MAX_BATCH_TEXT || tools > MAX_BATCH_TOOLS || image_bytes > MAX_BATCH_IMAGE_BYTES {
+        if turns > MAX_BATCH_TURNS
+            || bytes > MAX_BATCH_TEXT
+            || tools > MAX_BATCH_TOOLS
+            || image_bytes > MAX_BATCH_IMAGE_BYTES
+        {
             return Err(reject("selected sessions exceed the batch history limit"));
         }
         hash.update(p.hash.as_bytes());

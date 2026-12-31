@@ -84,3 +84,26 @@ assert.equal(question.box.children[0].children[0].textContent,"Imported historic
 assert.equal(question.status.textContent,"Historical · answered");
 assert(!question.box.classList.contains("running")&&!question.box.classList.contains("failed"));
 console.log("Native Workbench imported tool cards: historical status and inert redacted text verified");
+
+
+// Actual user message renderer receives only newly numbered, session-scoped
+// imported images. No original URLs or filesystem paths are passed to the DOM.
+CardNode.prototype.addEventListener=function(){};
+const pictureStart=source.indexOf("function userNode(ev)");
+const pictureEnd=source.indexOf("// Keep the session with the click:",pictureStart);
+assert(pictureStart>=0&&pictureEnd>pictureStart);
+const pictureRenderer=eval("(()=>{const el=(tag,cls,text)=>new CardNode(tag,cls,text);"
+  +"const icon=()=>new CardNode('icon');const view={session:'new-native-session'};"
+  +"const splitMessageFiles=text=>({text,files:[]});const authURL=url=>url+'?ticket=synthetic';"
+  +"const viewPicture=()=>{};const IMAGE_ONLY_TEXT='(see the image)';"
+  +source.slice(pictureStart,pictureEnd)+";return userNode;})()");
+const importedPicture=pictureRenderer({text:"See approved images",images:2,pictures:["0001.png","0002.png"],n:0});
+assert(importedPicture.classList.contains("has-attachments"));
+const showPics=importedPicture.children[0];
+assert.equal(showPics.children.length,2);
+assert.deepEqual(showPics.children.map(n=>n.src),[
+  "/api/sessions/new-native-session/images/0001.png?ticket=synthetic",
+  "/api/sessions/new-native-session/images/0002.png?ticket=synthetic"]);
+assert(showPics.children.every(n=>n.tag==="img"&&n.loading==="lazy"));
+assert.equal(importedPicture.children[1].textContent,"See approved images");
+console.log("Native Workbench imported pictures: numbered private session asset rendering verified");

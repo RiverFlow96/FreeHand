@@ -838,8 +838,8 @@ and https://github.com/containers/bubblewrap/blob/main/bubblewrap.c .
 
 The native runtime does **not** open the installed legacy profile or copy auth,
 configuration, project/worktree paths, tool output files, or provider bindings.
-For a closed, finalized conversation with visible text and supported completed
-historical tools, prepare a private,
+For a closed, finalized conversation with visible text, supported completed
+historical tools and optionally explicitly approved user PNGs, prepare a private,
 detached snapshot by copying only the selected session's `session.json`,
 `transcript.json`, `.state/meta.json`, and `log/journal.jsonl`. The snapshot
 root must be owner-only, contain the session ID subdirectory, and have a regular
@@ -861,8 +861,8 @@ overwriting an existing destination. No model calls occur. A receipt identifies
 the new session ID, which is intentionally different from the source ID.
 Legacy reasoning items and recognized harness status lines are discarded, not transferred. Message timestamps are normalized to import time, and usage is not carried into
 the new lab. User-visible text can itself contain sensitive information; choose
-the snapshot carefully. Unsupported roles, context, attached images, unknown
-tools, edits, incomplete or divergent journals, and running sessions fail
+the snapshot carefully. Unsupported roles, context, unapproved or unsupported
+attached images, unknown tools, edits, incomplete or divergent journals, and running sessions fail
 closed. This is not yet a general history conversion, account migration, or
 live-workspace resume; it is safe adoption of a deliberately narrow subset.
 
@@ -871,8 +871,8 @@ live-workspace resume; it is safe adoption of a deliberately narrow subset.
 Use the same detached snapshot marker and store each selected conversation in its
 own session-ID directory with the four files above. Give explicit IDs; unselected
 directories are not enumerated. Up to 16 sessions, 1,024 total turns,
-4,096 historical tool records and 8 MB of visible text can be imported
-in a single private offline lab.
+4,096 historical tool records, 8 MB of visible text and 8 MB of approved source
+PNG bytes can be imported in a single private offline lab.
 
 ```sh
 freehand-native plan-import-sessions "$snapshot" "$new_lab" "$session_id" "$another_session_id"
@@ -946,3 +946,45 @@ those explicitly selected texts can contain sensitive material. Review the
 snapshot before adoption. The importer does not transfer an actual credential
 store, live configuration, tool output archive, project capability, model
 reasoning, usage, or provider state.
+
+#### Optional approved historical user PNG attachments
+
+The finalized Responses-style user message may contain embedded
+`data:image/png;base64,...` attachments or original `freehand-image:<sha256>`
+references. Neither is imported silently. Copy only the chosen session's
+exact referenced PNG files into its detached `image-blobs/` directory,
+named by their lowercase SHA-256 hashes (no extensions), and create an
+explicit `import-images.json` in that session directory:
+
+```json
+{"schema": 1, "sha256": ["<64 lowercase hex characters>", "<next approved digest>"]}
+```
+
+List the source SHA-256 of each user attachment in historical order, repeating
+a digest when an image occurs more than once. For inline attachments, use the
+hash of the decoded source PNG (for example, `sha256sum` on its matching old
+numbered picture); there is no need to copy an additional blob. For a
+`freehand-image:` reference, list its exact hash and copy only the corresponding
+`image-blobs/<hash>` file. Do not copy unrelated image directories, browsing
+history, project paths, local files, or provider settings. A mismatched,
+missing, unlisted, or extra approval, symlink/hardlink, changed source blob,
+missing journal image count or non-PNG/remote/file reference fails closed.
+The plan includes image counts plus source and stored byte counts; its digest
+binds the exact transcript, approved source bytes and list. Review again after
+upgrading the importer or changing any approval.
+
+The conservative PNG-only import validates signature, dimensions (maximum
+8192 each dimension, 16 million pixels), chunk framing and CRC, mandatory
+pixel chunks and exact image end; animation, unknown chunks/profile formats,
+SVG, JPEG, GIF and WebP are not imported in this milestone. Known text, EXIF
+and modification-time metadata chunks are removed from the stored PNG.
+The importer does not decode compressed pixels itself; the browser uses its
+raster decoder. No external path or URL is fetched; only an approved hash-named blob can be read. Output has newly numbered,
+private per-session PNG names and the original Workbench picture viewer's
+authenticated asset endpoint; neither original references nor original file
+paths are copied. Limits: four images per turn, 64 per session, 4 MB source
+bytes per session and 8 MB per batch. Images already contain potentially
+sensitive pixels: inspect chosen images before approving. No provider or
+model is invoked; this remains an explicit offline history adoption, not
+live resume. Draft attachments and model/tool-generated image history remain
+outside the supported subset.

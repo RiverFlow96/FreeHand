@@ -935,3 +935,42 @@ packages an independent preview artifact, then verifies its checksum and
 installation in a disposable HOME. Xvfb is not physical Wayland acceptance.
 The trigger schema was verified locally; actual hosted execution/results
 remain to be confirmed after publication.
+
+## Checkpoint 49 — explicitly approved historical PNG attachments
+
+Starting from the exact published candidate 9efe77a (the earlier optimized
+Tauri CI gate was green), add an optional per-session import-images.json
+manifest listing source SHA-256 digests in occurrence order. A finalized
+Responses-style user message may have at most four input_image blocks:
+embedded data:image/png;base64 or an exact freehand-image:<hash> reference
+to that session's bounded, single-link, no-follow image-blobs/<hash>.
+No original path, URL fetch, other session directory or unapproved blob is
+opened. Exact source hash and original journal image count must agree.
+Manifest presence/bytes are digest-bound and rechecked before staging
+publication; mismatches or changed approvals fail closed. Limits: 64 images
+and 4 MB source bytes per session, 8 MB source bytes per batch.
+
+A conservative PNG structure/CRC/signature/dimension validator rejects
+truncated/oversized/animated/unknown-profile images, external references,
+SVG and other formats. Known text/EXIF/time metadata is removed; compressed
+pixels remain subject to the normal browser raster decoder (no full decode
+inside importer). Explicitly approved PNGs get newly numbered private
+attachments, durable redo with recorded counts, transcript embedding and
+the session-scoped authorized image endpoint without a project capability.
+No source file path or original reference survives. Images themselves can
+contain sensitive visible content; the user must review before approval.
+No provider or real model is called. Draft attachments, generated/tool
+pictures, other image formats and live migration remain excluded.
+
+The cloud reset during this work; the known source changes and four
+image contracts were reconstructed and revalidated from exact 9efe77a.
+Fresh Rust 1.101.0 locked debug build passed, 21/21 adoption contracts
+including the actual original Python runtime synthetic inline image,
+metadata removal, reference+inline reopen and auth/cross-session/traversal
+checks, stale digest/symlink/hardlink rejection, malformed/animated/SVG/URL
+and CRC refusals. 69/69 selected offline protocol regressions including
+project attachment paths, 33/33 native unit tests, 6/6 package/verifier
+tests and actual app.js imported picture renderer DOM-stub contract passed.
+No real accounts or user data modified and no subscription usage. A new
+hosted Tauri optimized/Xvfb gate is required for this candidate; physical
+Wayland remains unverified.
