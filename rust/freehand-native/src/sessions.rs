@@ -116,6 +116,28 @@ pub(crate) fn import_draft(root: &Dir, id: &str) -> io::Result<Option<Vec<u8>>> 
         Err(e) => Err(e),
     }
 }
+/// Read only the explicit per-session historical image approval manifest.
+pub(crate) fn import_image_approval(root: &Dir, id: &str) -> io::Result<Option<Vec<u8>>> {
+    if !valid_id(id) {
+        return Err(invalid("invalid snapshot session ID"));
+    }
+    let dir = snapshot_dir(root, id)?;
+    match dir.symlink_metadata("import-images.json") {
+        Ok(_) => Ok(Some(read_file(&dir, "import-images.json", 16_000)?.0)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+/// An original freehand-image reference is exactly a hash-named regular file;
+/// never read source project paths, numbered picture paths or arbitrary names.
+pub(crate) fn import_image_blob(root: &Dir, id: &str, digest: &str) -> io::Result<Vec<u8>> {
+    if !valid_id(id) || !crate::image_import::digest_name(digest) {
+        return Err(invalid("invalid historical image reference"));
+    }
+    let session = snapshot_dir(root, id)?;
+    let blobs = snapshot_dir(&session, "image-blobs")?;
+    Ok(read_file(&blobs, digest, crate::pictures::MAX_TOTAL as u64)?.0)
+}
 pub(crate) fn import_marker(root: &Dir) -> io::Result<Vec<u8>> {
     Ok(read_file(root, ".threadcrest-detached-snapshot-v1", 64)?.0)
 }

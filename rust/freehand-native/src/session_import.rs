@@ -3,6 +3,7 @@
 //! workspace bindings, tool traces, and provider state are never transferred.
 use crate::{
     history_import::{self, ImportedTurn},
+    image_import::Approvals,
     lab::Lab,
     legacy_store, sessions,
 };
@@ -20,6 +21,7 @@ const MAX_BATCH_SESSIONS: usize = 16;
 const MAX_BATCH_TURNS: usize = 1024;
 const MAX_BATCH_TEXT: usize = 8_000_000;
 const MAX_BATCH_TOOLS: usize = 4096;
+const MAX_BATCH_IMAGE_BYTES: usize = 8_000_000;
 fn reject(reason: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, reason)
 }
@@ -57,6 +59,7 @@ struct Plan {
     hash: String,
     title: Option<String>,
     draft: Option<String>,
+    source_image_bytes: usize,
     turns: Vec<ImportedTurn>,
     parent: Dir,
     parent_path: std::path::PathBuf,
@@ -71,6 +74,14 @@ impl Plan {
         self.turns.iter().map(ImportedTurn::tool_count).sum()
     }
 
+    fn image_count(&self) -> usize {
+        self.turns.iter().map(|t| t.pictures.len()).sum()
+    }
+
+    fn image_bytes(&self) -> usize {
+        self.turns.iter().flat_map(|t| &t.pictures).map(|p| p.bytes.len()).sum()
+    }
+
     fn draft_bytes(&self) -> usize {
         self.draft.as_ref().map_or(0, String::len)
     }
@@ -79,10 +90,12 @@ impl Plan {
         json!({"schema":1,"source_session":self.source_id,"digest":self.hash,
             "turns":self.turns.len(),"text_bytes":self.text_bytes(),"custom_title":self.title.is_some(),
             "historical_tools":self.tool_count(),"raw_tool_contents_imported":false,
+            "approved_images":self.image_count(),"source_image_bytes":self.source_image_bytes,
+            "stored_image_bytes":self.image_bytes(),
             "draft_present":self.draft.is_some(),"draft_bytes":self.draft_bytes(),
             "mode":"offline_history_only","provider_bound":false,"model_calls":0,
             "timestamps":"normalized_to_import_time",
-            "note":"Visible message text, titles and exported drafts may contain sensitive information. Tool arguments, outputs, original paths and credentials are not adopted."})
+            "note":"Visible message text, approved user pictures, titles and exported drafts may contain sensitive information. Tool arguments, outputs, original paths and credentials are not adopted."})
     }
 }
 fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
@@ -152,9 +165,13 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
         _ => return Err(reject("unsupported custom session title")),
     };
     let tx = parse(transcript)?;
-    let turns = history_import::parse(&tx, journal)?;
+    let approvals_raw = sessions::import_image_approval(&src, id)?;
+    let mut approvals = Approvals::parse(approvals_raw.as_deref())?;
+    let turns = history_import::parse(&tx, journal, &mut approvals,
+        |digest| sessions::import_image_blob(&src, id, digest))?;
+    let source_image_bytes = approvals.source_bytes();
     let mut hash = Sha256::new();
-    hash.update(b"threadcrest-offline-import-v4");
+    hash.update(b"threadcrest-offline-import-v5");
     for bytes in [
         source.as_os_str().as_encoded_bytes(),
         id.as_bytes(),
@@ -174,11 +191,21 @@ fn prepare(source: &Path, id: &str, dest: &Path) -> io::Result<Plan> {
     } else {
         hash.update([0]);
     }
+    // The original transcript, digest-named bytes and explicit approval list
+    // must match on every review and final recheck.
+    if let Some(raw) = &approvals_raw {
+        hash.update([1]);
+        hash.update((raw.len() as u64).to_be_bytes());
+        hash.update(raw);
+    } else {
+        hash.update([0]);
+    }
     Ok(Plan {
         source_id: id.into(),
         hash: format!("{:x}", hash.finalize()),
         title,
         draft,
+        source_image_bytes,
         turns,
         parent,
         parent_path: parent_path.into(),
@@ -205,13 +232,16 @@ impl BatchPlan {
             "total_turns": self.plans.iter().map(|p| p.turns.len()).sum::<usize>(),
             "total_text_bytes": self.plans.iter().map(Plan::text_bytes).sum::<usize>(),
             "total_historical_tools": self.plans.iter().map(Plan::tool_count).sum::<usize>(),
+            "total_approved_images": self.plans.iter().map(Plan::image_count).sum::<usize>(),
+            "total_source_image_bytes": self.plans.iter().map(|p|p.source_image_bytes).sum::<usize>(),
+            "total_stored_image_bytes": self.plans.iter().map(Plan::image_bytes).sum::<usize>(),
             "raw_tool_contents_imported": false,
             "total_draft_bytes": self.plans.iter().map(Plan::draft_bytes).sum::<usize>(),
             "mode": "offline_history_only",
             "provider_bound": false,
             "model_calls": 0,
             "timestamps": "normalized_to_import_time",
-            "note": "Selected visible messages, redacted historical tool records, valid custom titles and explicit text drafts are imported together; projects, flags, settings and credentials are not imported."
+            "note": "Selected visible messages, approved PNGs, redacted historical tool records, valid custom titles and explicit text drafts are imported together; projects, flags, settings and credentials are not imported."
         })
     }
 }
@@ -229,6 +259,7 @@ fn prepare_batch(source: &Path, ids: &[String], dest: &Path) -> io::Result<Batch
     let mut turns = 0;
     let mut bytes = 0;
     let mut tools = 0;
+    let mut image_bytes = 0;
     let mut hash = Sha256::new();
     hash.update(b"threadcrest-offline-batch-import-v1");
     for id in &sorted {
@@ -236,7 +267,8 @@ fn prepare_batch(source: &Path, ids: &[String], dest: &Path) -> io::Result<Batch
         turns += p.turns.len();
         bytes += p.text_bytes();
         tools += p.tool_count();
-        if turns > MAX_BATCH_TURNS || bytes > MAX_BATCH_TEXT || tools > MAX_BATCH_TOOLS {
+        image_bytes += p.source_image_bytes;
+        if turns > MAX_BATCH_TURNS || bytes > MAX_BATCH_TEXT || tools > MAX_BATCH_TOOLS || image_bytes > MAX_BATCH_IMAGE_BYTES {
             return Err(reject("selected sessions exceed the batch history limit"));
         }
         hash.update(p.hash.as_bytes());

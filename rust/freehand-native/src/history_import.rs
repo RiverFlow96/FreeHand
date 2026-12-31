@@ -1,5 +1,6 @@
 //! Validates explicitly detached finalized conversational histories. Only
 //! visible message text and allowlisted historical tool metadata may survive.
+use crate::{image_import::{Approvals, MAX_TURN_IMAGES}, pictures::Picture};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -164,6 +165,7 @@ pub(crate) enum ImportedEvent {
 }
 pub(crate) struct ImportedTurn {
     pub(crate) user: String,
+    pub(crate) pictures: Vec<Picture>,
     pub(crate) events: Vec<ImportedEvent>,
 }
 impl ImportedTurn {
@@ -187,7 +189,7 @@ impl ImportedTurn {
 }
 
 enum Evidence {
-    User(String),
+    User(String, Vec<Picture>),
     Assistant(String),
     Tool {
         kind: ToolKind,
@@ -363,7 +365,31 @@ fn call_id(value: &Value) -> io::Result<&str> {
         .ok_or_else(|| reject("invalid historical call ID"))
 }
 
-fn transcript_evidence(tx: &Value) -> io::Result<Vec<Evidence>> {
+fn user_message(
+    content: &Value, approved: &mut Approvals, load: &impl Fn(&str)->io::Result<Vec<u8>>,
+) -> io::Result<(String, Vec<Picture>)> {
+    if let Some(parts) = content.as_array()
+        && parts.len() > 1
+    {
+        if parts.len() > MAX_TURN_IMAGES + 1
+            || !matches!(parts[0]["type"].as_str(), Some("input_text"|"text"))
+        {
+            return Err(reject("unsupported historical user image message"));
+        }
+        let message = text(&parts[0]["text"], "user")?;
+        let mut pictures = Vec::new();
+        for block in &parts[1..] {
+            pictures.push(approved.picture(block, load)?);
+        }
+        Ok((message,pictures))
+    } else {
+        Ok((text(content, "user")?, Vec::new()))
+    }
+}
+
+fn transcript_evidence(
+    tx: &Value, approved: &mut Approvals, load: &impl Fn(&str)->io::Result<Vec<u8>>,
+) -> io::Result<Vec<Evidence>> {
     let items = tx["items"]
         .as_array()
         .ok_or_else(|| reject("missing transcript items"))?;
@@ -427,13 +453,13 @@ fn transcript_evidence(tx: &Value) -> io::Result<Vec<Evidence>> {
                     Some("user")
                         if !started || matches!(expected.last(), Some(Evidence::Assistant(_))) =>
                     {
-                        let s = text(&item["content"], "user")?;
+                        let (s, pictures) = user_message(&item["content"], approved, load)?;
                         if s.trim() != s {
                             return Err(reject(
                                 "message whitespace cannot be losslessly committed",
                             ));
                         }
-                        expected.push(Evidence::User(s));
+                        expected.push(Evidence::User(s, pictures));
                         started = true;
                     }
                     Some("assistant") if started => {
@@ -464,8 +490,12 @@ fn push_turn(turns: &mut Vec<ImportedTurn>, current: ImportedTurn) -> io::Result
     Ok(())
 }
 
-pub(crate) fn parse(tx: &Value, journal: &[u8]) -> io::Result<Vec<ImportedTurn>> {
-    let mut expected = transcript_evidence(tx)?.into_iter();
+pub(crate) fn parse(
+    tx: &Value, journal: &[u8], approved: &mut Approvals,
+    load: impl Fn(&str)->io::Result<Vec<u8>>,
+) -> io::Result<Vec<ImportedTurn>> {
+    let mut expected = transcript_evidence(tx, approved, &load)?.into_iter();
+    approved.finish()?;
     if !journal.ends_with(b"\n") {
         return Err(reject("journal has an incomplete trailing record"));
     }
@@ -484,23 +514,23 @@ pub(crate) fn parse(tx: &Value, journal: &[u8]) -> io::Result<Vec<ImportedTurn>>
             return Err(reject("unfinished journal tool call"));
         }
         match v["kind"].as_str() {
-            Some("user")
-                if (v["images"].is_null() || v["images"].as_u64() == Some(0))
-                    && ["queued", "steered", "context_only"]
-                        .iter()
-                        .all(|k| v[*k].is_null() || v[*k] == false) =>
+            Some("user") if ["queued", "steered", "context_only"].iter()
+                .all(|k| v[*k].is_null() || v[*k] == false) =>
             {
                 let s = text(&v["text"], "user")?;
-                if !matches!(expected.next(), Some(Evidence::User(e)) if e == s) {
+                let Some(Evidence::User(expected_user, pictures)) = expected.next() else {
                     return Err(reject("journal and transcript user messages differ"));
+                };
+                let count = if v["images"].is_null() {
+                    0
+                } else {
+                    v["images"].as_u64().ok_or_else(|| reject("invalid historical image count"))?
+                };
+                if expected_user != s || count != pictures.len() as u64 {
+                    return Err(reject("journal and transcript user messages or image counts differ"));
                 }
-                if let Some(turn) = current.take() {
-                    push_turn(&mut turns, turn)?;
-                }
-                current = Some(ImportedTurn {
-                    user: s,
-                    events: Vec::new(),
-                });
+                if let Some(turn) = current.take() { push_turn(&mut turns, turn)?; }
+                current = Some(ImportedTurn { user: s, pictures, events: Vec::new() });
             }
             Some("assistant") => {
                 let s = text(&v["text"], "assistant")?;

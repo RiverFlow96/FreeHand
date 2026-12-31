@@ -1,5 +1,8 @@
 """Offline adoption uses a fresh native state and never transfers credentials."""
 import hashlib
+import base64
+import struct
+import zlib
 import json
 import os
 from pathlib import Path
@@ -273,6 +276,208 @@ finally:
                          ["pregunta real uno", "respuesta real uno",
                           "pregunta real dos", "respuesta real dos"])
         self.assertEqual(before, self.source_hashes())
+
+    @staticmethod
+    def png_chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    def png(self, private_metadata=False, extra=b"", width=2, height=2):
+        chunk = self.png_chunk
+        header = chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        metadata = chunk(b"tEXt", b"Comment\x00SYNTHETIC_PRIVATE_IMAGE_METADATA") if private_metadata else b""
+        pixels = chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00\x00\xff\x00" * 2))
+        return b"\x89PNG\r\n\x1a\n" + header + metadata + extra + pixels + chunk(b"IEND", b"")
+
+    @staticmethod
+    def inline_png(png):
+        return "data:image/png;base64," + base64.b64encode(png).decode()
+
+    def approve_images(self, digests, folder=None):
+        self.put((folder or self.folder) / "import-images.json", {"schema": 1, "sha256": digests})
+
+    def image_history(self, urls, *, journal_count=None):
+        items = [{"role": "user", "content": [{"type": "input_text", "text": "See approved pictures"},
+                  *[{"type": "input_image", "image_url": url, "detail": "auto"} for url in urls]]},
+                 {"role": "assistant", "content": "Received"}]
+        events = [{"kind": "user", "text": "See approved pictures",
+                   "images": len(urls) if journal_count is None else journal_count},
+                  {"kind": "assistant", "text": "Received"}]
+        self.store_rich_history(items, events)
+
+    def test_original_runtime_inline_png_and_metadata_removed(self):
+        # Produce the real original Responses transcript with a user image
+        # and a local synthetic peer, not a handcrafted imported transcript.
+        source_png = self.png(private_metadata=True)
+        image = self.root / "fixture.png"
+        image.write_bytes(source_png)
+        code = """
+from pathlib import Path
+import sys
+from fakes import FakeResponses, make_session, load_runtime, say
+srv = FakeResponses([[say("Approved picture received")]])
+try:
+    h = make_session(Path(sys.argv[1]), srv.url, api_key="fixture-only")
+    mod = load_runtime(h)
+    a = mod.Agent(h); a.start()
+    part = mod.image_part(Path(sys.argv[2]).read_bytes())
+    assert a.submit("See image", images=[part]) == ("replied", "Approved picture received")
+    assert len(srv.requests) == 1
+finally:
+    srv.close()
+"""
+        fixture_root = self.root / "original-image-runtime"
+        env = {"HOME": str(self.home), "FREEHAND_HOME": str(self.home),
+               "USERPROFILE": str(self.home), "PATH": os.defpath, "LANG": "C.UTF-8",
+               "NO_PROXY": "127.0.0.1", "PYTHONPATH": str(ROOT / "tests"),
+               "PYTHONPYCACHEPREFIX": str(self.root / "pycache")}
+        result = subprocess.run([sys.executable, "-c", code, str(fixture_root), str(image)], env=env,
+                                cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ["transcript.json", ".state/meta.json", "log/journal.jsonl"]:
+            shutil.copyfile(fixture_root / "session" / name, self.folder / name)
+        self.assertIn("data:image/png;base64,", self.tx.read_text())
+        self.run_cmd("plan-import-snapshot", ok=False)  # no silent image adoption
+        self.approve_images([hashlib.sha256(source_png).hexdigest()])
+        before = self.source_hashes()
+        plan = self.plan()
+        self.assertEqual(plan["approved_images"], 1)
+        self.assertEqual(plan["source_image_bytes"], len(source_png))
+        self.assertEqual(plan["stored_image_bytes"], len(self.png()))
+        result = self.adopt(plan["digest"])
+        sid = result["native_session"]
+        native = self.dest/"sessions"/sid
+        self.assertEqual((native/"images/0001.png").read_bytes(), self.png())
+        user = json.loads((native/"transcript.json").read_text())["items"][0]
+        self.assertEqual(user["content"][1]["image_url"], self.inline_png(self.png()))
+        self.assertNotIn(b"SYNTHETIC_PRIVATE_IMAGE_METADATA", (native/"images/0001.png").read_bytes())
+        self.assertEqual(json.loads((native/".state/meta.json").read_text())["model_calls"], 0)
+        self.assertEqual(before, self.source_hashes())
+
+    def test_reference_and_embedded_pngs_reopen_scoped_http_assets(self):
+        raw = self.png()
+        digest = hashlib.sha256(raw).hexdigest()
+        blobs = self.folder/"image-blobs"; blobs.mkdir()
+        (blobs/digest).write_bytes(raw)
+        self.image_history([self.inline_png(raw), "freehand-image:"+digest])
+        self.approve_images([digest, digest])
+        before = self.source_hashes()
+        plan = self.plan()
+        self.assertEqual(plan["approved_images"], 2)
+        result = self.adopt(plan["digest"])
+        sid = result["native_session"]
+        native = self.dest/"sessions"/sid
+        self.assertEqual(sorted(p.name for p in (native/"images").iterdir()), ["0001.png", "0002.png"])
+        self.assertNotIn("freehand-image:", (native/"transcript.json").read_text())
+        for attempt in range(2):
+            proc = subprocess.Popen([BIN, "web-lab", str(self.dest)], env=self.env, cwd=self.home,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                addr = urlsplit(proc.stdout.readline().strip())
+                self.assertEqual(addr.hostname, "127.0.0.1")
+                headers = {"Authorization":"Bearer "+parse_qs(addr.query)["token"][0],
+                           "Content-Type":"application/json"}
+                conn = http.client.HTTPConnection(addr.hostname, addr.port, timeout=10)
+                def call(path, *, auth=True, body=None):
+                    conn.request("GET" if body is None else "POST", path,
+                                 headers=headers if auth else {},
+                                 body=json.dumps(body) if body is not None else None)
+                    response = conn.getresponse()
+                    return response.status, response.read(), dict(response.getheaders())
+                try:
+                    code, body, _ = call(f"/api/sessions/{sid}?history=recent")
+                    self.assertEqual(code, 200, body)
+                    data = json.loads(body)
+                    user = next(e for e in data["history"] if e["type"] == "user")
+                    self.assertEqual(user["pictures"], ["0001.png", "0002.png"])
+                    self.assertEqual(user["images"], 2)
+                    ticket = data["asset_ticket"]
+                    route = f"/api/sessions/{sid}/images/0001.png"
+                    self.assertEqual(call(route, auth=False)[0], 403)
+                    code, body, fields = call(route+"?ticket="+ticket, auth=False)
+                    self.assertEqual(code, 200, body)
+                    self.assertEqual(body, raw)
+                    field = {k.lower(): v for k,v in fields.items()}
+                    self.assertEqual(field["content-type"], "image/png")
+                    self.assertEqual(field["x-content-type-options"], "nosniff")
+                    self.assertEqual(call(f"/api/sessions/{sid}/images/0002.png?ticket="+ticket, auth=False)[1], raw)
+                    code, body, _ = call("/api/sessions", body={"no_project":True})
+                    self.assertEqual(code, 200, body)
+                    other = json.loads(body)["id"]
+                    self.assertEqual(call(f"/api/sessions/{other}/images/0001.png?ticket="+ticket, auth=False)[0], 403)
+                    self.assertNotEqual(call(f"/api/sessions/{sid}/images/../session.json?ticket="+ticket, auth=False)[0], 200)
+                    if attempt == 1:
+                        code, body, _ = call(f"/api/sessions/{sid}/message", body={"text":"Continue offline","mode":"steer"})
+                        self.assertEqual(code, 200, body)
+                finally:
+                    conn.close()
+            finally:
+                proc.terminate()
+                proc.communicate(timeout=10)
+        self.assertEqual(before, self.source_hashes())
+        self.assertIn("Offline fixture response: Continue offline", (native/"transcript.json").read_text())
+
+    def test_image_approval_and_reference_staleness_refused(self):
+        raw = self.png()
+        digest = hashlib.sha256(raw).hexdigest()
+        blobs = self.folder/"image-blobs"; blobs.mkdir()
+        file = blobs/digest
+        file.write_bytes(raw)
+        self.image_history(["freehand-image:"+digest])
+        self.approve_images([digest])
+        plan = self.plan()
+        file.write_bytes(self.png(private_metadata=True))
+        self.adopt(plan["digest"], ok=False)
+        file.write_bytes(raw)
+        approval = self.folder/"import-images.json"
+        approval.write_text(approval.read_text()+" ")
+        self.adopt(plan["digest"], ok=False)
+        self.approve_images([digest])
+        plan = self.plan()
+        file.unlink()
+        outside = self.root/"outside.png"; outside.write_bytes(raw)
+        file.symlink_to(outside)
+        self.adopt(plan["digest"], ok=False)
+        file.unlink()
+        os.link(outside, file)
+        self.run_cmd("plan-import-snapshot", ok=False)
+        file.unlink()
+        self.approve_images(["0"*64])
+        self.run_cmd("plan-import-snapshot", ok=False)
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(outside.read_bytes(), raw)
+
+    def test_malformed_or_unapproved_image_formats_refused(self):
+        raw = self.png()
+        digest = hashlib.sha256(raw).hexdigest()
+        for bad in [
+            raw[:-1], raw + b"<html>trailing</html>",
+            self.png(extra=self.png_chunk(b"acTL", struct.pack(">II", 1, 0))),
+            self.png(extra=self.png_chunk(b"iCCP", b"unknown profile")),
+            self.png(width=8193), self.png(height=8193),
+            raw[:37] + bytes([raw[37] ^ 1]) + raw[38:],
+            b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+        ]:
+            with self.subTest(size=len(bad)):
+                self.image_history([self.inline_png(bad)])
+                self.approve_images([hashlib.sha256(bad).hexdigest()])
+                self.run_cmd("plan-import-snapshot", ok=False)
+        for url in ["https://invalid.example/private.png", "file:///etc/passwd",
+                    "freehand-image:../../auth.json", "data:image/svg+xml;base64,PHN2Zy8+"]:
+            self.image_history([url])
+            self.approve_images([digest])
+            self.run_cmd("plan-import-snapshot", ok=False)
+        self.image_history([self.inline_png(raw)], journal_count=0)
+        self.approve_images([digest])
+        self.run_cmd("plan-import-snapshot", ok=False)
+        self.image_history([self.inline_png(raw)])
+        self.approve_images([digest,digest])
+        self.run_cmd("plan-import-snapshot", ok=False)
+        self.approve_images(["f"*64])
+        self.run_cmd("plan-import-snapshot", ok=False)
+        self.image_history([self.inline_png(raw)]*5)
+        self.approve_images([digest]*5)
+        self.run_cmd("plan-import-snapshot", ok=False)
+        self.assertFalse(self.dest.exists())
 
     def test_real_python_tool_history_reopens_without_replay_or_raw_contents(self):
         code = """

@@ -19,7 +19,7 @@ pub struct Picture {
     pub mime: &'static str,
 }
 impl Picture {
-    fn from_bytes(bytes: Vec<u8>) -> io::Result<Self> {
+    pub(crate) fn from_bytes(bytes: Vec<u8>) -> io::Result<Self> {
         if bytes.len() > MAX_TOTAL {
             return Err(io::Error::new(
                 io::ErrorKind::FileTooLarge,

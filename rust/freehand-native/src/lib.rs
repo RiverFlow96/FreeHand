@@ -49,6 +49,7 @@ pub mod session_route;
 pub mod sessions;
 pub mod session_import;
 mod history_import;
+mod image_import;
 mod settings;
 pub mod steering;
 pub mod transport;

@@ -1867,7 +1867,20 @@ impl Lab {
         }) {
             return Err(invalid("Invalid attachment name"));
         }
-        self.project_files(Some(id), None, true)?.raster(name)
+        if !valid_id(id) {
+            return Err(invalid("Invalid session ID"));
+        }
+        let d = self.sessions.open_dir_nofollow(id)?;
+        if fetch(&d, "session.json")?["id"] != id {
+            return Err(invalid("Session ID mismatch"));
+        }
+        // No project capability is required to view a private session image.
+        // The request still uses that session's authenticated route and the
+        // file root refuses links/nonregular entries and unrecognized rasters.
+        crate::files::FileRoot::session_images(
+            d.open_dir_nofollow("images")?,
+            self.lab_path.join("sessions").join(id).join("images"),
+        )?.raster(name)
     }
     fn offline_service(&self) -> &str {
         if let Some(binding) = &self.bound {
@@ -3008,9 +3021,17 @@ impl Lab {
         }).collect::<Vec<_>>();
         let reply = json!({"response":{"status":"completed","usage":null},
             "digest":{"text":final_answer,"calls":[],"kept":kept}});
-        let (mut pending, _, _, at) = prepare_turn(&d, &turn.user, Some(&reply))?;
+        let (mut pending, _, _, at) = if turn.pictures.is_empty() {
+            prepare_turn(&d, &turn.user, Some(&reply))?
+        } else {
+            prepare_turn_pictures(&d, &turn.user, Some(&reply), &turn.pictures)?
+        };
         let turn_no = pending["meta"]["turn"].clone();
-        let mut records = vec![json!({"kind":"user","ts":at,"turn":turn_no,"text":turn.user,"images":0})];
+        let mut user = json!({"kind":"user","ts":at,"turn":turn_no,"text":turn.user,"images":turn.pictures.len()});
+        if let Some(pictures) = pending["pictures"].as_array() {
+            user["pictures"] = json!(pictures.iter().map(|p| p["name"].clone()).collect::<Vec<_>>());
+        }
+        let mut records = vec![user];
         for event in &turn.events {
             records.push(match event {
                 ImportedEvent::Assistant(s) => json!({"kind":"assistant","ts":at,"turn":turn_no,"text":s}),
