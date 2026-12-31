@@ -225,10 +225,7 @@ fn normalize_png(raw: &[u8]) -> io::Result<Vec<u8>> {
                         2 => n == 6,
                         3 => palette > 0 && n > 0 && n <= palette,
                         _ => false,
-                    } =>
-            {
-                ()
-            }
+                    } => {}
             b"sRGB" if !idat && n == 1 && data[0] <= 3 => (),
             b"gAMA" if !idat && n == 4 => (),
             b"cHRM" if !idat && n == 32 => (),

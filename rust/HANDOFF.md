@@ -974,3 +974,6 @@ tests and actual app.js imported picture renderer DOM-stub contract passed.
 No real accounts or user data modified and no subscription usage. A new
 hosted Tauri optimized/Xvfb gate is required for this candidate; physical
 Wayland remains unverified.
+
+Strict all-target Clippy was also clean after a mechanical unit-expression
+lint correction; rebuilt and repeated all 21 adoption contracts successfully.
