@@ -533,7 +533,7 @@ def list_models(token: str, api_base: str = RESOURCE, timeout: float = 5) -> lis
 # Credentials: `gcloud auth application-default login`, a service account's file, or the metadata server of a Google
 # machine). Google's own library reads and refreshes it; it is an optional dependency, imported only here, so that
 # this module still imports with nothing but the standard library.
-GOOGLE_INSTALL = "Vertex AI needs Google's sign-in library: pip install 'threadcrest-ai[vertex] @ git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration'"
+GOOGLE_INSTALL = "Vertex AI needs Google's sign-in library: pip install 'threadcrest-ai[vertex] @ git+https://github.com/RiverFlow96/Threadcrest@main'"
 GOOGLE_LOGIN = "Not signed in to Google Cloud. Run `gcloud auth application-default login`."
 GOOGLE_SCOPES = ("https://www.googleapis.com/auth/cloud-platform",)
 _google: dict[str, Any] = {}

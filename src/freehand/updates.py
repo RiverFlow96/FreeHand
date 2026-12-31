@@ -16,7 +16,7 @@ import freehand
 from freehand import __version__, cli, session
 from freehand.runtime import auth
 
-INDEX = "https://api.github.com/repos/RiverFlow96/FreeHand/releases/latest"
+INDEX = "https://api.github.com/repos/RiverFlow96/Threadcrest/releases/latest"
 DAY_S = 24 * 3600
 MAX_VERSION_LENGTH = 128
 

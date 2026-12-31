@@ -60,7 +60,7 @@ async function validateLinuxPackageMetadata() {
       name: config.name,
       maintainer: config.author,
       vendor: config.author,
-      url: "https://github.com/RiverFlow96/FreeHand",
+      url: "https://github.com/RiverFlow96/Threadcrest",
     });
   }
 }

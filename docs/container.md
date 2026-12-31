@@ -23,7 +23,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Built from the source on GitHub; --build-arg FREEHAND_SPEC=<path or URL> picks another
-ARG FREEHAND_SPEC=git+https://github.com/RiverFlow96/FreeHand
+ARG FREEHAND_SPEC=git+https://github.com/RiverFlow96/Threadcrest
 RUN pip install --no-cache-dir "$FREEHAND_SPEC"
 
 # Threadcrest's own home (sign-in, sessions, settings) lives in a volume, not in your home directory.

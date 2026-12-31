@@ -141,7 +141,7 @@ def test_without_the_library_or_with_a_project_that_cannot_be_nothing_changes(tm
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
     monkeypatch.setattr(auth, "google_installed", lambda: False)
     assert login("vertex", "--project", "my-project") == 1
-    assert "pip install 'threadcrest-ai[vertex] @ git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration'" in capsys.readouterr().err
+    assert "pip install 'threadcrest-ai[vertex] @ git+https://github.com/RiverFlow96/Threadcrest@main'" in capsys.readouterr().err
     monkeypatch.setattr(auth, "google_installed", lambda: True)
     for project in ("", "evil.com/x", "My_Project", "1project"):
         assert login("vertex", *([f"--project={project}"] if project else [])) == 1

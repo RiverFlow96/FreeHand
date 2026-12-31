@@ -15,7 +15,7 @@ Native Windows needs Threadcrest 0.2.0 or later. Install the [desktop app](#desk
 ## Desktop installation (x64)
 
 1. Download `Threadcrest-Setup-VERSION.exe` and `SHA256SUMS-desktop.txt` from
-   [GitHub Releases](https://github.com/RiverFlow96/FreeHand/releases). The app includes the CLI.
+   [GitHub Releases](https://github.com/RiverFlow96/Threadcrest/releases). The app includes the CLI.
 2. The preview installer is unsigned. Check that this prints the hash listed for it in `SHA256SUMS-desktop.txt`:
 
    ```powershell
@@ -47,7 +47,7 @@ installing it, run `npm start` instead of `npm run dist`. To update a local buil
 In PowerShell, install the CLI with Python 3.12, check Git Bash and sign in:
 
 ```powershell
-uv tool install --python 3.12 git+https://github.com/RiverFlow96/FreeHand@feat/rust-migration
+uv tool install --python 3.12 git+https://github.com/RiverFlow96/Threadcrest@main
 freehand doctor
 freehand login
 ```

@@ -23,7 +23,7 @@ if (!SMOKE && typeof fs.existsSync === "function") {
 }
 const recovery = require("./recovery");
 const { createNotices } = require("./notice");
-const SCRIPTS = "https://raw.githubusercontent.com/RiverFlow96/FreeHand/feat/rust-migration";
+const SCRIPTS = "https://raw.githubusercontent.com/RiverFlow96/Threadcrest/main";
 const INSTALL = process.platform === "win32" ? ".\\install.ps1 (in the Windows Beta source folder)"
   : `curl -LsSf ${SCRIPTS}/install.sh | sh`;
 let win = null;

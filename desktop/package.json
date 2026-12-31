@@ -1,9 +1,9 @@
 {
   "name": "threadcrest-desktop",
   "productName": "Threadcrest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local-first AI workbench with a bundled Threadcrest CLI.",
-  "homepage": "https://github.com/RiverFlow96/FreeHand",
+  "homepage": "https://github.com/RiverFlow96/Threadcrest",
   "license": "MIT",
   "private": true,
   "main": "main.js",
@@ -98,7 +98,7 @@
       {
         "provider": "github",
         "owner": "RiverFlow96",
-        "repo": "FreeHand",
+        "repo": "Threadcrest",
         "releaseType": "draft",
         "channel": "latest"
       }

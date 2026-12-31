@@ -2,7 +2,7 @@
 
 Separate, experimental desktop executable. The Tauri window opens the original
 HTML/CSS/JS Workbench over an in-process, authenticated loopback Rust server.
-It does not invoke Electron, Python or real AI providers. No existing Threadcrest
+The default offline mode does not invoke Electron, Python or real AI providers. Connected modes are explicit opt-in experiments; see the handoff and their approvals. No existing Threadcrest
 installation, authentication, session store or default home directory is used.
 The product name and app identifier remain separate; installation bundles are
 disabled until production migration and visual/platform testing are complete.
@@ -16,7 +16,7 @@ toolchain and pkg-config. The preview does not add a tray or bundler.
 
 ```bash
 sudo pacman -Syu --needed base-devel pkgconf gtk3 webkit2gtk-4.1 librsvg openssl
-# From the Threadcrest repository, on feat/rust-migration:
+# From the Threadcrest repository, on main:
 rustup toolchain install 1.101.0 --profile minimal
 cargo +1.101.0 build --locked --manifest-path desktop-tauri/Cargo.toml
 ./desktop-tauri/target/debug/freehand-tauri-fixture --version

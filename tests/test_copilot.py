@@ -357,7 +357,7 @@ def test_packaged_app_runs_the_adapter_on_the_installed_sdk(monkeypatch, tmp_pat
 
 @pytest.mark.parametrize("answer,expected", [
     ("", "Install Copilot support"),
-    ("0.0.1", "is version 0.0.1, but this app is .* uv tool install --force git\+https://github.com/RiverFlow96/FreeHand@feat/rust-migration"),
+    ("0.0.1", "is version 0.0.1, but this app is .* uv tool install --force git\+https://github.com/RiverFlow96/Threadcrest@main"),
     ("999.0.0", "is version 999.0.0, but this app is .* Update the desktop app"),
 ])
 def test_packaged_app_without_a_matching_sdk_says_what_to_do(monkeypatch, tmp_path, answer, expected):

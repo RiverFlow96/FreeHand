@@ -40,7 +40,7 @@ install them manually. See the update and release requirements below.
 ## Install the RPM on Fedora
 
 Download the `threadcrest-desktop-VERSION.x86_64.rpm` asset from
-[GitHub Releases](https://github.com/RiverFlow96/FreeHand/releases) when available, replacing `VERSION` below with
+[GitHub Releases](https://github.com/RiverFlow96/Threadcrest/releases) when available, replacing `VERSION` below with
 that release's version. Install it with dnf so dependencies and installed files are managed by the system:
 
 ```sh

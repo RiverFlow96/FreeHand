@@ -10,7 +10,7 @@ Threadcrest is an independent identity for the fork of Microsoft FreeHand. The m
 - Electron app ID: `io.github.riverflow96.threadcrest`; native preview ID: `io.github.riverflow96.threadcrest.preview`.
 - Desktop package name: `threadcrest-desktop`.
 
-The GitHub repository remains RiverFlow96/FreeHand for link compatibility; this branch does not rename the repository or change its default branch. Electron and CLI update URLs point at the fork. CLI source installation pins the current fork branch. PyPI publishing is disabled until the owner has an independently verified publishing arrangement.
+The canonical GitHub repository is RiverFlow96/Threadcrest. Electron and CLI update URLs point at the fork, and CLI source installation pins main. The old GitHub repository URL may redirect; new tooling should use the canonical URL. PyPI publishing is disabled until the owner has an independently verified publishing arrangement.
 
 ## Intentionally retained internal identifiers
 
@@ -21,3 +21,23 @@ Provider account credentials, OAuth identifiers, session IDs and data formats ar
 ## Attribution
 
 The original MIT license and third-party notices are retained unmodified. The custom logo geometry is original to this fork. The wordmark and tagline use outlined DejaVu Sans lettering; its font notices are in [wordmark-font-license.txt](wordmark-font-license.txt). No additional runtime font dependency is introduced.
+
+## Stable desktop update and source version 0.3.0
+
+The default packaged application continues to be Python/Electron. Native Rust/Tauri is an explicitly launched preview, not a replacement for the stable desktop or its data. Version 0.3.0 distinguishes the new branded source from 0.2.0 installations; it does not imply that any release artifacts have been built, signed or published.
+
+On a Linux checkout previously named FreeHand-custom, finish active tasks, then update and test:
+
+```bash
+git remote set-url origin https://github.com/RiverFlow96/Threadcrest.git
+git fetch origin
+git switch main
+git pull --ff-only
+uv sync --locked --extra dev
+uv run threadcrest --version
+cd desktop
+npm ci --prefer-offline
+npm run app -- --linux
+```
+
+Run the newly built desktop executable from `desktop/dist/linux-unpacked/` with a disposable profile first, then verify the regular session/profile and the Wayland launcher before replacing the old desktop entry. The `~/.freehand` home is retained. Do not remove the previous working binary/launcher before the new build has been verified, and never delete the session store as part of a name change.

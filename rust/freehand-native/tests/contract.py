@@ -58,7 +58,7 @@ class NativeContract(unittest.TestCase):
         data = json.loads(result)
         self.assertEqual(data["title"], "Hello 🌄")
         self.assertEqual(len(data["items"]), 2)
-        self.assertIn(b"freehand-native 0.2.0", subprocess.check_output([BIN,"--version"], env=self.env))
+        self.assertIn(b"freehand-native 0.3.0", subprocess.check_output([BIN,"--version"], env=self.env))
 
     def test_static_original_assets(self):
         status, body, h = self.request("/", token=False)

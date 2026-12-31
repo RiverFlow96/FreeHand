@@ -9,7 +9,7 @@ An independent, local-first AI development workbench for organizing coding conve
 
 [Features](#features) · [Install from source](#install-from-source) · [Rust preview](#rust--tauri-preview) · [Compatibility](#compatibility) · [License](#license-and-attribution)
 
-> **Development preview.** Threadcrest is an independent fork of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). This branch includes the experimental Rust/Tauri migration. The original Python/Electron architecture remains available. See the migration handoff before adopting the native preview for real work.
+> **Version 0.3.0 (source).** Threadcrest is an independent fork of [Microsoft FreeHand](https://github.com/microsoft/FreeHand). The repository includes the experimental Rust/Tauri migration. The original Python/Electron architecture remains available. See the migration handoff before adopting the native preview for real work.
 
 ## Features
 
@@ -31,10 +31,10 @@ Provider operations require your own authorized connection. The application itse
 
 ## Install from source
 
-The working fork branch is `feat/rust-migration`. Release binaries for Threadcrest should only be trusted when published by the fork's maintainer.
+The stable desktop entry point remains Python/Electron on `main`. The optional Rust/Tauri preview coexists with it and is not enabled by default. Release binaries for Threadcrest should only be trusted when published by the fork's maintainer.
 
 ```bash
-git clone --branch feat/rust-migration https://github.com/RiverFlow96/FreeHand.git Threadcrest
+git clone --branch main https://github.com/RiverFlow96/Threadcrest.git Threadcrest
 cd Threadcrest
 uv sync --locked --extra dev
 uv run threadcrest --version
@@ -62,13 +62,13 @@ cargo build --locked --manifest-path desktop-tauri/Cargo.toml
 desktop-tauri/target/debug/freehand-tauri-fixture
 ```
 
-This is not a declaration of complete production parity with the Python/Electron app. The native binary intentionally retains its fixture name in this development branch.
+This is not a declaration of complete production parity with the Python/Electron app. No production-ready native package or new signed release is implied by this source version. The native binary intentionally retains its fixture name in this development branch.
 
 ## Compatibility
 
 Existing `~/.freehand` local state, session formats, environment variable names, internal API namespaces and Python import paths are preserved. The CLI's new public entry point is `threadcrest`; `freehand` is retained as a compatibility alias. No credentials are copied or migrated by the rebrand. For more detail see [brand migration](docs/brand/MIGRATION.md).
 
-To update a development checkout, finish active tasks, use `git pull --ff-only`, and repeat the same setup commands. The fork's Electron update feed targets **RiverFlow96/FreeHand**, not Microsoft releases. No upstream binary is installed automatically.
+To update a development checkout, finish active tasks, use `git pull --ff-only`, and repeat the same setup commands. The fork's Electron update feed targets **RiverFlow96/Threadcrest**, not Microsoft releases. No upstream binary is installed automatically.
 
 ## Documentation
 

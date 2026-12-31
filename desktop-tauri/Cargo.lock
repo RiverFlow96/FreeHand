@@ -1060,7 +1060,7 @@ dependencies = [
 
 [[package]]
 name = "freehand-native"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "auth-policy-rs",
  "axum",
@@ -1102,7 +1102,7 @@ dependencies = [
 
 [[package]]
 name = "freehand-tauri-fixture"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "freehand-native",
  "serde_json",

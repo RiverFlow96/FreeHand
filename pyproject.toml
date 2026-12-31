@@ -34,8 +34,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/RiverFlow96/FreeHand"
-Issues = "https://github.com/RiverFlow96/FreeHand/issues"
+Homepage = "https://github.com/RiverFlow96/Threadcrest"
+Issues = "https://github.com/RiverFlow96/Threadcrest/issues"
 
 [project.scripts]
 threadcrest = "freehand.cli:main"
