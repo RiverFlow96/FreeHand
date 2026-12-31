@@ -922,3 +922,16 @@ workspace, then import/reopen/continue did not execute them again; raw markers
 and original paths were absent from every adopted state file. No real
 credentials/model/provider requests, usage quota, or stable state touched.
 Tauri optimized/physical Wayland not verified in this environment.
+
+### Candidate-only automated acceptance gate
+
+The existing native preview workflow now runs automatically on relevant pushes
+to the exact feat/native-production-cutover branch, or explicit dispatch.
+Stable main and feat/rust-migration pushes do not trigger it. Permissions stay
+contents: read; no release or provider credentials. Latest candidate run
+supersedes earlier candidate runs, builds both locked Rust manifests, performs
+strict all-target Clippy, independent protocol and actual Xvfb GUI smoke,
+packages an independent preview artifact, then verifies its checksum and
+installation in a disposable HOME. Xvfb is not physical Wayland acceptance.
+The trigger schema was verified locally; actual hosted execution/results
+remain to be confirmed after publication.

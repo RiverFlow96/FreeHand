@@ -1,8 +1,23 @@
 name: Native preview candidate
 
-# Explicit dispatch only; no release publishing or provider account.
+# Run only for native candidate changes or explicit dispatch. No release publishing or provider account.
 on:
+  push:
+    branches:
+      - feat/native-production-cutover
+    paths:
+      - '.github/workflows/native-preview.yml'
+      - 'desktop-tauri/**'
+      - 'rust/**'
+      - 'src/freehand/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
   workflow_dispatch:
+
+concurrency:
+  group: native-preview-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -29,6 +44,10 @@ jobs:
           node-version: "22"
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv sync --locked --extra dev --python 3.12
+      - name: Strict native Rust lint
+        run: |
+          cargo +1.101.0 clippy --locked --all-targets --manifest-path rust/freehand-native/Cargo.toml -- -D warnings
+          cargo +1.101.0 clippy --locked --all-targets --manifest-path desktop-tauri/Cargo.toml -- -D warnings
       - name: Locked Rust builds and unit tests
         run: |
           cargo +1.101.0 test --locked --release --manifest-path rust/freehand-native/Cargo.toml

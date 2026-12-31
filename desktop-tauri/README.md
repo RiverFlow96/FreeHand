@@ -318,7 +318,7 @@ and successful target-host execution remain unverified.
 ## Independent native candidate and target-host acceptance
 
 The Python/Electron desktop remains the default until safe production parity
-is demonstrated. The manual **Native preview candidate** GitHub Actions job
+is demonstrated. The **Native preview candidate** GitHub Actions job
 builds locked Rust 1.101.0 Linux x86_64 release binaries, executes the offline
 contracts and virtual X11 smoke, packages them, and verifies a disposable
 local installation. It uploads an artifact only; it never publishes a release.
