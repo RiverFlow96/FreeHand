@@ -1,6 +1,6 @@
 # Threadcrest branding and compatibility
 
-Threadcrest is an independent identity for the fork of Microsoft FreeHand. The mark depicts two interwoven threads forming a crest; the palette is deep navy, teal and violet. The welcome and startup animations use the same timings and choreography as the former app: trace the mark, move it left, wipe in the wordmark, then fly into the sidebar. Click and keyboard skipping and reduced-motion behavior remain.
+Threadcrest is an independent identity for the fork of Microsoft FreeHand. The approved mark depicts two interlocked hexagonal threads forming a compact woven crest; the palette is deep navy, teal and violet. The welcome and startup animations use the same timings and choreography as the former app: trace the mark, move it left, wipe in the wordmark, then fly into the sidebar. Click and keyboard skipping and reduced-motion behavior remain.
 
 ## Public names
 

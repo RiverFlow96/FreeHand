@@ -123,7 +123,7 @@ def test_the_welcome_is_the_logos_f_the_name_and_the_slogan(tmp_path, monkeypatc
     mark = brand.mark(LIGHT)
     for row, placement, painted in zip(brand.MARK, brand.ALONG, mark):
         for span, step in zip(painted.spans, (step for step in placement if step != " ")):
-            assert span.style.color.triplet.hex == meter.ramp(meter.spectrum(LIGHT), brand._SCALE.index(step) / 35)
+            assert span.style.color.triplet.hex == brand.crest_color(LIGHT, step).lower()
 
     narrow = io.StringIO()
     app.print_banner(Console(file=narrow, force_terminal=False, width=30))

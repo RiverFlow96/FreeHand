@@ -6,27 +6,46 @@ from rich.text import Text
 
 from freehand import meter
 
-MARK = ["   ⢀⡴⢦",
-        "  ⢀⡴⠋ ⠙⢦",
-        "⠠⠴⠋   ⢀⡴⠃",
-        "⠐⠒⠦⡀ ⡴⠋",
-        "    ⠙⠚"]
-ALONG = ["".join(" " if ch == " " else "0123456789abcdefghijklmnopqrstuvwxyz"[min(35, y * 6 + x)]
-                 for x, ch in enumerate(line)) for y, line in enumerate(MARK)]
+MARK = [
+    "   ⢀⣠⣄⡀",
+    "  ⠰⠟⣋⣙⠻⣶⡀",
+    " ⢀⣴⡾⠛⠛⠷⣸⡇",
+    " ⢸⡏⢶⣤⣤⡾⠟⠁",
+    " ⠈⠿⣦⣍⣩⣴⠆",
+    "   ⠈⠙⠋⠁"
+]
+ALONG = [
+    "   0000",
+    "  3333333",
+    " jlnprs66",
+    " jl999999",
+    " jlnprsu",
+    "   nprs"
+]
 WIDTH = max(len(row) for row in MARK)
 NAME = "Threadcrest"
 SLOGAN = "Make space for your next idea."
 _SCALE = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
+def crest_color(p: dict[str, str], cell: str) -> str:
+    """Match the violet and teal paths of the approved crest in each terminal theme."""
+    index = _SCALE.index(cell)
+    bg = p.get("bg", "#0f0f11").lstrip("#")
+    light = len(bg) == 6 and sum(int(bg[i:i + 2], 16) for i in (0, 2, 4)) > 510
+    if light:
+        return "#087F80" if index >= 18 else "#694FCA"
+    if index >= 18:
+        return meter.blend("#24B5B0", "#8DECD0", (index - 18) / 17)
+    return meter.blend("#B2A0FF", "#7565E9", index / 17)
+
 def mark(p: dict[str, str]) -> list[Text]:
     """The crest, a row of the terminal per entry, each padded to WIDTH."""
-    stops = meter.spectrum(p)
     rows = []
     for cells, along in zip(MARK, ALONG):
         row = Text()
         for ch, at in zip(cells, along):
-            row.append(ch, Style(color=meter.ramp(stops, _SCALE.index(at) / (len(_SCALE) - 1))) if ch != " " else None)
+            row.append(ch, Style(color=crest_color(p, at)) if ch != " " else None)
         row.append(" " * (WIDTH - len(cells)))
         rows.append(row)
     return rows

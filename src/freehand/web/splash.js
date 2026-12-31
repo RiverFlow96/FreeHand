@@ -75,6 +75,8 @@
       painted = c;
       wordPath.setAttribute("fill", c);
       wordPath.setAttribute("stroke", "none");
+      const colors = dark ? ["url(#fh-splash-violet)", "url(#fh-splash-teal)"] : ["#694FCA", "#087F80"];
+      markPaths.forEach((path, i) => path.setAttribute("stroke", colors[i]));
     }
     let flight = null;  // where the sidebar's logo is, measured once the flight starts
 

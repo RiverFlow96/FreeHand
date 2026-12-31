@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Threadcrest woven crest"><defs>
+<linearGradient id="fh-splash-violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B2A0FF"/><stop offset="1" stop-color="#7565E9"/></linearGradient>
+<linearGradient id="fh-splash-teal" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#24B5B0"/><stop offset="1" stop-color="#8DECD0"/></linearGradient>
+</defs><g class="mark"><g transform="translate(0 0)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"><path d="M29 25 L46 15 Q50 12.7 54 15 L74 26.6 Q79 29.5 79 35.3 L79 46.4 Q79 51.2 74.8 53.6 L54 65.6 Q50 68 46 65.6 L35 59.3" stroke="url(#fh-splash-violet)" pathLength="1"/><path d="M71 75 L54 85 Q50 87.3 46 85 L26 73.4 Q21 70.5 21 64.7 L21 53.6 Q21 48.8 25.2 46.4 L46 34.4 Q50 32 54 34.4 L65 40.7" stroke="url(#fh-splash-teal)" pathLength="1"/></g></g></svg>

@@ -72,10 +72,12 @@
     const dark = matchMedia("(prefers-color-scheme: dark)");
     let penK = -1;
     return (t) => {
-      const theme = root.dataset.theme, ink = theme === "dark" || (theme !== "light" && dark.matches)
-        ? "rgb(245,245,242)" : "rgb(11,11,12)";
+      const theme = root.dataset.theme, isDark = theme === "dark" || (theme !== "light" && dark.matches);
+      const ink = isDark ? "rgb(245,245,242)" : "rgb(11,11,12)";
       wordPath.setAttribute("fill", ink);
       wordPath.setAttribute("stroke", "none");
+      const colors = isDark ? [`url(#${tag}violet)`, `url(#${tag}teal)`] : ["#694FCA", "#087F80"];
+      markPaths.forEach((path, i) => path.setAttribute("stroke", colors[i]));
       const k = io3(seg(t, ...T.draw));
       if (k !== penK) {
         penK = k;

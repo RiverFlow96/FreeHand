@@ -12,7 +12,7 @@ from freehand import server
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = "{http://www.w3.org/2000/svg}"
-PALETTE = ("#168B94", "#7358C8")
+PALETTE = ("#B2A0FF", "#7565E9", "#24B5B0", "#8DECD0")
 
 
 def svg(name):
@@ -26,7 +26,7 @@ def colors(root):
 def mark_paths(root):
     mark = root.find(f".//{NS}g[@class='mark']")
     assert mark is not None
-    return [(p.get("d"), p.get("stroke"), p.get("pathLength")) for p in mark.findall(NS + "path")]
+    return [(p.get("d"), p.get("stroke"), p.get("pathLength")) for p in mark.iter(NS + "path")]
 
 
 def word(root):
@@ -44,13 +44,17 @@ def test_threadcrest_geometry_and_palette_match_across_themes_and_startup():
         assert all(length == "1" for _, _, length in mark_paths(logo))
         assert word(logo).get("d") == word(header).get("d")
         assert word(logo).get("fill") == ("#0B0B0C" if theme == "light" else "#F5F5F2")
-        lockups.append((mark_paths(logo), word(logo).get("d"), logo.get("viewBox")))
+        assert tuple(stroke for _, stroke, _ in mark_paths(logo)) == (
+            ("#694FCA", "#087F80") if theme == "light" else ("url(#fh-splash-violet)", "url(#fh-splash-teal)"))
+        lockups.append(([(d, length) for d, _, length in mark_paths(logo)], word(logo).get("d"), logo.get("viewBox")))
     assert lockups[0] == lockups[1]
     splash = svg("src/freehand/web/splash.svg")
-    assert lockups[0] == (mark_paths(splash), word(splash).get("d"), splash.get("viewBox"))
+    assert lockups[0] == ([(d, length) for d, _, length in mark_paths(splash)], word(splash).get("d"), splash.get("viewBox"))
     icon = svg("src/freehand/web/favicon.svg")
-    assert colors(icon) == PALETTE
-    assert mark_paths(icon) == lockups[0][0]
+    assert colors(icon)[:4] == PALETTE
+    assert [(d, length) for d, _, length in mark_paths(icon)] == lockups[0][0]
+    approved = svg("docs/brand/threadcrest-symbol.svg")
+    assert [(d, length) for d, _, length in mark_paths(approved)] == lockups[0][0]
     assert icon.get("aria-label") == "Threadcrest"
     assert icon.find(NS + "rect").get("rx") == "113"
 

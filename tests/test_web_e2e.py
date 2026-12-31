@@ -1121,6 +1121,13 @@ def test_web_e2e_the_opening_animation_is_on_the_chosen_theme(tmp_path, isolated
         assert chrome_page.eval(splash) == "rgb(15, 15, 17)"
         word = "document.querySelector('#splash .word path').getAttribute('fill')"
         assert chrome_page.eval(word) == "rgb(245,245,242)"
+        ribbons = "[...document.querySelectorAll('#splash .mark path')].map(p => p.getAttribute('stroke'))"
+        assert chrome_page.eval(ribbons) == ["url(#fh-splash-violet)", "url(#fh-splash-teal)"]
+        chrome_page.eval("document.documentElement.dataset.theme = 'light'")
+        chrome_page.wait_for(f"JSON.stringify({ribbons}) === '[\"#694FCA\",\"#087F80\"]'")
+        assert chrome_page.eval(word) == "rgb(11,11,12)"
+        chrome_page.eval("document.documentElement.dataset.theme = 'dark'")
+        chrome_page.wait_for(f"{word} === 'rgb(245,245,242)'")
         chrome_page.wait_for("!document.getElementById('splash')", timeout=10)
         # A page that came without the theme on it (an older service, a page kept from before): the theme the app then
         # puts on turns the name to its ink with the background, never dark ink on a dark background.
