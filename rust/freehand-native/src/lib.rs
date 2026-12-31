@@ -587,8 +587,41 @@ pub struct NativeServer {
     pub address: String,
     stop: Option<oneshot::Sender<()>>,
     acp_history: Option<(Arc<std::sync::Mutex<lab::Lab>>, Arc<accounts::BoundAgent>)>,
+    connected_accounts: Option<(Arc<std::sync::Mutex<lab::Lab>>, Arc<accounts::BoundAgent>)>,
+}
+/// Held by the separately scoped account manager until its last job exits.
+/// The bound actor cannot acquire a new turn while this permit exists.
+pub(crate) struct AccountPause(Arc<std::sync::Mutex<lab::Lab>>);
+impl Drop for AccountPause {
+    fn drop(&mut self) {
+        if let Ok(mut lab) = self.0.lock() {
+            lab.resume_accounts();
+        }
+    }
 }
 impl NativeServer {
+    /// Deliberately not an HTTP endpoint: only a trusted desktop menu can
+    /// open this separately authorized manager for the pinned auth store.
+    pub async fn open_connected_accounts(
+        &self,
+        launch: accounts::oauth::manager::LaunchContext,
+    ) -> io::Result<NativeServer> {
+        let (lab, bound) = self
+            .connected_accounts
+            .clone()
+            .ok_or_else(|| io::Error::other("Connected account manager unavailable"))?;
+        if bound.synthetic() {
+            return Err(io::Error::other(
+                "Live account management is unavailable in a fixture",
+            ));
+        }
+        lab.lock()
+            .map_err(|_| io::Error::other("Session unavailable"))?
+            .pause_accounts(&launch.state)?;
+        let permit = AccountPause(lab);
+        accounts::oauth::manager::connected(bound, permit, launch).await
+    }
+
     /// Only the local ACP adapter can request this complete, unclipped snapshot.
     pub async fn acp_history(&self, sid: String) -> io::Result<Vec<Value>> {
         let (lab, bound) = self
@@ -859,6 +892,7 @@ pub async fn start_connected_text(
         operator_approved,
         false,
         None,
+        None,
     )
     .await
 }
@@ -880,6 +914,7 @@ pub async fn start_connected_workspace(
         Some(workspace),
         operator_approved,
         false,
+        None,
         None,
     )
     .await
@@ -904,6 +939,7 @@ pub async fn start_connected_with_quota(
         operator_approved,
         false,
         Some(quota),
+        None,
     )
     .await
 }
@@ -926,8 +962,38 @@ pub async fn start_connected_api_key(
         operator_approved_api_key,
         true,
         None,
+        None,
     )
     .await
+}
+#[allow(clippy::too_many_arguments)]
+pub async fn start_connected_checked(
+    state: std::path::PathBuf,
+    auth: std::path::PathBuf,
+    origin: String,
+    connection: Option<String>,
+    workspace: Option<std::path::PathBuf>,
+    operator_approved: bool,
+    api_key: bool,
+    quota: Option<quota::ApprovedQuota>,
+    expected: String,
+) -> io::Result<NativeServer> {
+    start_connected_mode(
+        state,
+        auth,
+        origin,
+        connection,
+        workspace,
+        operator_approved,
+        api_key,
+        quota,
+        Some(expected),
+    )
+    .await
+}
+pub fn route_fingerprint(route: &Value) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(route.to_string().as_bytes()))
 }
 #[allow(clippy::too_many_arguments)]
 async fn start_connected_mode(
@@ -939,6 +1005,7 @@ async fn start_connected_mode(
     operator_approved: bool,
     api_key: bool,
     quota: Option<quota::ApprovedQuota>,
+    expected_route: Option<String>,
 ) -> io::Result<NativeServer> {
     if !operator_approved {
         return Err(io::Error::other(
@@ -955,6 +1022,9 @@ async fn start_connected_mode(
             let pinned = legacy_store::LegacyStore::open(&auth)
                 .and_then(|store| store.bind(&selection, &origin))
                 .map_err(io::Error::other)?;
+            if expected_route.as_ref().is_some_and(|digest| digest != &route_fingerprint(&pinned.metadata())) {
+                return Err(io::Error::other("Prepared connection changed; prepare a new launch"));
+            }
             let mut agent = if api_key {
                 accounts::BoundAgent::live_key(pinned, true)
             } else {
@@ -1141,6 +1211,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         {"role":"assistant","content":"This conversation is a local sample. No AI provider has been called."}
     ]})).map_err(io::Error::other)?;
     let (shutdown, closing) = watch::channel(false);
+    let connected_accounts = lab.clone().zip(bound.clone());
     let acp_history = lab
         .clone()
         .zip(bound.clone())
@@ -1177,6 +1248,7 @@ async fn start(options: StartOptions) -> io::Result<NativeServer> {
         address: format!("http://{addr}/?token={token}"),
         stop: Some(stop),
         acp_history,
+        connected_accounts,
     })
 }
 

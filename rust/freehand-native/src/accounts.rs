@@ -1315,6 +1315,17 @@ impl BoundAgent {
         });
         Some(row)
     }
+    pub(crate) fn manager_store(&self) -> Result<AuthLab> {
+        if self.synthetic() || self.session.store.mode != StoreMode::Original {
+            return Err(config(
+                "connected account management requires original store",
+            ));
+        }
+        Ok(AuthLab {
+            dir: self.session.store.dir.try_clone().map_err(storage)?,
+            mode: StoreMode::Original,
+        })
+    }
     pub(crate) fn workspace(&self) -> Option<&crate::bound_workspace::Workspace> {
         self.workspace.as_ref()
     }

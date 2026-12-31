@@ -11,6 +11,195 @@ const NOTICE_FILE: &str = ".native-account-manager-test-url";
 const MAX_ACTION: usize = 4096;
 const MAX_SUBJECT: usize = 256;
 
+/// Trusted native desktop launch context. Web clients can choose a stored
+/// profile and an explicit existing empty state directory, not arbitrary args.
+#[derive(Clone)]
+pub struct LaunchContext {
+    pub executable: std::path::PathBuf,
+    pub state: std::path::PathBuf,
+    pub auth: std::path::PathBuf,
+    pub origin: String,
+    pub workspace: Option<std::path::PathBuf>,
+    pub api_key: bool,
+    pub quota: Option<(std::path::PathBuf, std::path::PathBuf)>,
+}
+struct Connected {
+    _pause: crate::AccountPause,
+    current: Value,
+    launch: LaunchContext,
+}
+impl Connected {
+    fn profiles(&self, store: &AuthLab, data: &Value) -> Result<Vec<Value>> {
+        let settings = crate::legacy_store::document(&store.dir, "config.json", true)?;
+        let meta = crate::legacy_store::availability(data)?;
+        let mut choices = vec![String::new()];
+        if let Some(profiles) = settings["connections"].as_object() {
+            if profiles.len() > 100 {
+                return Err(config("too many profiles"));
+            }
+            choices.extend(
+                profiles
+                    .keys()
+                    .filter(|s| !s.is_empty() && *s != "-" && !s.starts_with("--"))
+                    .cloned(),
+            );
+        }
+        let mut rows = Vec::new();
+        for id in choices {
+            let selection = if id.is_empty() {
+                json!({})
+            } else {
+                json!({"connection_id":id})
+            };
+            let name = if id.is_empty() {
+                "Default connection"
+            } else {
+                settings["connections"][&id]["name"]
+                    .as_str()
+                    .filter(|s| s.len() <= 256 && !s.chars().any(char::is_control))
+                    .unwrap_or("Saved connection")
+            };
+            let prepared = crate::session_route::PreparedSession::resolve(
+                &settings,
+                &selection,
+                &meta,
+                &self.launch.origin,
+            )
+            .ok()
+            .filter(|p| {
+                if self.launch.api_key {
+                    p.route.kind == Kind::ApiKey
+                        && (p.route.protocol != Protocol::Responses
+                            || p.route.endpoint.url().as_str() == format!("{OFFICIAL}/responses"))
+                } else {
+                    p.route.kind == Kind::ChatGpt && p.route.protocol == Protocol::Responses
+                }
+            });
+            let row = json!({"id":id,"name":name,"route":prepared.as_ref().map(|p|p.metadata()),"ready":prepared.is_some()});
+            // Reject accidental credentials in ANY projected profile metadata.
+            if data["accounts"].as_object().is_some_and(|a| {
+                a.values().any(|v| {
+                    ["access_token", "refresh_token", "id_token"]
+                        .iter()
+                        .any(|k| {
+                            v[*k]
+                                .as_str()
+                                .filter(|s| !s.is_empty())
+                                .is_some_and(|secret| {
+                                    crate::transport::contains_secret(&row, secret)
+                                })
+                        })
+                })
+            }) || data["api_keys"].as_object().is_some_and(|a| {
+                a.values().any(|v| {
+                    v.as_str()
+                        .filter(|s| !s.is_empty())
+                        .is_some_and(|secret| crate::transport::contains_secret(&row, secret))
+                })
+            }) {
+                return Err(config("credential in connection metadata"));
+            }
+            rows.push(row);
+        }
+        Ok(rows)
+    }
+    fn prepare(&self, store: &AuthLab, data: &Value, id: &str, destination: &str) -> Result<Value> {
+        let path = std::path::Path::new(destination);
+        let absent = || {
+            config(
+                "Choose an existing empty, owner-only state directory separate from the current state, auth and workspace",
+            )
+        };
+        let next = crate::legacy_store::root(path).map_err(|_| absent())?;
+        if next.entries().map_err(|_| absent())?.next().is_some() {
+            return Err(absent());
+        }
+        for other in [&self.launch.state, &self.launch.auth]
+            .into_iter()
+            .chain(self.launch.workspace.iter())
+            .chain(self.launch.quota.iter().map(|(_, home)| home))
+        {
+            crate::bound_paths(path, other).map_err(|_| absent())?;
+        }
+        let rows = self.profiles(store, data)?;
+        let row = rows
+            .iter()
+            .find(|r| r["id"] == id && r["ready"] == true)
+            .ok_or_else(|| {
+                config("Connection unavailable for this approved origin or authentication mode")
+            })?;
+        let strpath = |p: &std::path::Path| {
+            p.to_str()
+                .filter(|s| !s.chars().any(char::is_control))
+                .map(str::to_owned)
+                .ok_or_else(|| config("unsupported launcher path"))
+        };
+        let l = &self.launch;
+        let mut args = vec![strpath(&l.executable)?];
+        let flag = match (l.api_key, &l.workspace) {
+            (true, Some(_)) => "--api-key-workspace",
+            (true, None) => "--api-key-text",
+            (false, Some(_)) => "--connected-workspace",
+            (false, None) => "--connected-text",
+        };
+        if l.api_key && l.quota.is_some() {
+            return Err(config("unsupported launcher mode"));
+        }
+        args.extend([flag.to_owned(), strpath(path)?, strpath(&l.auth)?]);
+        if let Some(root) = &l.workspace {
+            args.push(strpath(root)?);
+        }
+        let resolved_id = row["route"]["connection_id"]
+            .as_str()
+            .ok_or_else(|| config("missing connection ID"))?;
+        // A flat default may be ambiguous if settings change. Preserve the
+        // explicitly resolved profile ID in the next launch command.
+        if resolved_id.starts_with("--") || resolved_id == "-" {
+            return Err(config("unsupported profile identifier"));
+        }
+        let pinned = crate::legacy_store::prepare_from_dir(
+            &store.dir,
+            &json!({"connection_id":resolved_id}),
+            &crate::legacy_store::availability(data)?,
+            &l.origin,
+        )?;
+        if pinned.metadata() != row["route"] {
+            return Err(config("Choose an explicit saved profile"));
+        }
+        args.extend([l.origin.clone(), resolved_id.to_owned()]);
+        args.push(
+            if l.api_key {
+                "--operator-approved-api-key"
+            } else {
+                "--operator-approved-live"
+            }
+            .into(),
+        );
+        if l.workspace.is_some() {
+            args.push("--operator-approved-workspace".into());
+        }
+        if let Some((exe, home)) = &l.quota {
+            args.extend([
+                "--operator-approved-quota".into(),
+                strpath(exe)?,
+                strpath(home)?,
+            ]);
+        }
+        args.extend([
+            "--expect-route".into(),
+            crate::route_fingerprint(&row["route"]),
+        ]);
+        // POSIX single-quote every argument. The plan is inert text, never
+        // passed to a shell or executed by the manager.
+        let command = args
+            .iter()
+            .map(|s| format!("'{}'", s.replace('\'', "'\"'\"'")))
+            .collect::<Vec<_>>()
+            .join(" ");
+        Ok(json!({"route":row["route"],"arguments":args,"command":command,"state":destination}))
+    }
+}
+
 struct Job {
     id: u64,
     action: String,
@@ -33,6 +222,7 @@ struct Manager {
     addr: std::net::SocketAddr,
     job: Mutex<Job>,
     closing: AtomicBool,
+    connected: Option<Connected>,
 }
 impl Manager {
     fn origin(&self) -> String {
@@ -69,10 +259,13 @@ impl Manager {
                        "signed_in":truth(&a["refresh_token"])})
             }).collect::<Vec<_>>();
         let job = guard.view();
-        Ok(
-            json!({"mode":if self.peer.lane==Lane::Live {"native"} else {"synthetic"},
-                  "active":data["active"],"accounts":items,"operation":job}),
-        )
+        let mut view = json!({"mode":if self.peer.lane==Lane::Live {"native"} else {"synthetic"},
+                  "active":data["active"],"accounts":items,"operation":job});
+        if let Some(c) = &self.connected {
+            view["connected"] =
+                json!({"current":c.current,"profiles":c.profiles(&self.store,&data)?});
+        }
+        Ok(view)
     }
     fn finish(&self, id: u64, result: Result<Value>) {
         // Fixture-only callback handoff is never sent to the renderer.
@@ -245,7 +438,9 @@ async fn route(State(m): State<Arc<Manager>>, req: Request) -> Response {
             ),
         };
     }
-    if path != "/api/accounts/action" || req.method() != Method::POST {
+    if !matches!(path, "/api/accounts/action" | "/api/accounts/prepare")
+        || req.method() != Method::POST
+    {
         return account_error(StatusCode::NOT_FOUND, "Account manager route unavailable.");
     }
     if h.get(header::ORIGIN).and_then(|v| v.to_str().ok()) != Some(m.origin().as_str())
@@ -257,6 +452,7 @@ async fn route(State(m): State<Arc<Manager>>, req: Request) -> Response {
     {
         return account_error(StatusCode::FORBIDDEN, "Same-origin JSON required.");
     }
+    let preparing = path == "/api/accounts/prepare";
     let Ok(raw) = to_bytes(req.into_body(), MAX_ACTION).await else {
         return account_error(StatusCode::BAD_REQUEST, "Account action too large.");
     };
@@ -266,6 +462,45 @@ async fn route(State(m): State<Arc<Manager>>, req: Request) -> Response {
     let Some(obj) = v.as_object() else {
         return account_error(StatusCode::BAD_REQUEST, "Expected an action object.");
     };
+    if preparing {
+        let Some(c) = &m.connected else {
+            return account_error(
+                StatusCode::NOT_FOUND,
+                "Connected launch planner unavailable.",
+            );
+        };
+        let (Some(profile), Some(state)) = (v["profile"].as_str(), v["state"].as_str()) else {
+            return account_error(
+                StatusCode::BAD_REQUEST,
+                "Profile and explicit state path required.",
+            );
+        };
+        if obj.len() != 2
+            || profile.len() > 256
+            || state.is_empty()
+            || state.len() > 2048
+            || state.chars().any(char::is_control)
+        {
+            return account_error(StatusCode::BAD_REQUEST, "Invalid launch selection.");
+        }
+        let Ok(job) = m.job.lock() else {
+            return account_error(StatusCode::CONFLICT, "Account manager unavailable.");
+        };
+        if job.cancel.is_some() || m.closing.load(Ordering::Acquire) {
+            return account_error(
+                StatusCode::CONFLICT,
+                "Wait for account operation to finish.",
+            );
+        }
+        return match m
+            .store
+            .load_oauth(m.peer.lane)
+            .and_then(|d| c.prepare(&m.store, &d, profile, state))
+        {
+            Ok(plan) => crate::ok(plan),
+            Err(e) => account_error(StatusCode::BAD_REQUEST, &e.message),
+        };
+    }
     if obj
         .keys()
         .any(|k| !matches!(k.as_str(), "action" | "subject" | "confirm" | "id"))
@@ -332,7 +567,11 @@ async fn route(State(m): State<Arc<Manager>>, req: Request) -> Response {
     tokio::spawn(m.run(id, action.to_owned(), subject, rx));
     crate::ok(view)
 }
-async fn serve(store: AuthLab, peer: OAuthClient) -> std::io::Result<NativeServer> {
+async fn serve(
+    store: AuthLab,
+    peer: OAuthClient,
+    connected: Option<Connected>,
+) -> std::io::Result<NativeServer> {
     // One manager per retained directory, no new lock file on startup.
     let manager_lock = store.dir.open(".")?.into_std();
     manager_lock
@@ -362,6 +601,7 @@ async fn serve(store: AuthLab, peer: OAuthClient) -> std::io::Result<NativeServe
             cancel: None,
         }),
         closing: AtomicBool::new(false),
+        connected,
     });
     let router = Router::new().fallback(route).with_state(m.clone());
     let (stop, done) = oneshot::channel();
@@ -377,6 +617,7 @@ async fn serve(store: AuthLab, peer: OAuthClient) -> std::io::Result<NativeServe
         address: format!("http://{addr}/?token={token}"),
         stop: Some(stop),
         acp_history: None,
+        connected_accounts: None,
     })
 }
 
@@ -384,7 +625,7 @@ async fn serve(store: AuthLab, peer: OAuthClient) -> std::io::Result<NativeServe
 pub async fn live(path: &Path, approved: bool) -> std::io::Result<NativeServer> {
     let store = AuthLab::open_oauth(path, false, approved).map_err(std::io::Error::other)?;
     let peer = OAuthClient::live(approved).map_err(std::io::Error::other)?;
-    serve(store, peer).await
+    serve(store, peer, None).await
 }
 /// Marked private lab with numeric loopback TLS; cannot start a real browser.
 pub async fn fixture(path: &Path, spec: Value) -> std::io::Result<NativeServer> {
@@ -411,5 +652,64 @@ pub async fn fixture(path: &Path, spec: Value) -> std::io::Result<NativeServer> 
         Duration::from_secs(2),
     )
     .map_err(std::io::Error::other)?;
-    serve(store, peer).await
+    serve(store, peer, None).await
+}
+
+/// Opens only from a trusted native menu, against the actor's retained auth
+/// directory. The pause is held until the last manager operation is dropped.
+pub(crate) async fn connected(
+    bound: Arc<crate::accounts::BoundAgent>,
+    permit: crate::AccountPause,
+    launch: LaunchContext,
+) -> std::io::Result<NativeServer> {
+    let store = bound.manager_store().map_err(std::io::Error::other)?;
+    let peer = OAuthClient::live(true).map_err(std::io::Error::other)?;
+    store.load_oauth(peer.lane).map_err(std::io::Error::other)?;
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt;
+        let auth = crate::legacy_store::root(&launch.auth).map_err(std::io::Error::other)?;
+        let m = auth.dir_metadata()?;
+        if bound.binding()["auth_directory"] != json!({"device":m.dev(),"inode":m.ino()}) {
+            return Err(std::io::Error::other(
+                "Selected auth directory identity changed",
+            ));
+        }
+    }
+    if launch.api_key == bound.is_chatgpt()
+        || launch
+            .workspace
+            .as_ref()
+            .map(|p| json!(p))
+            .unwrap_or(Value::Null)
+            != bound.binding()["workspace"]["path"]
+        || !launch.executable.is_absolute()
+    {
+        return Err(std::io::Error::other("Desktop launch binding mismatch"));
+    }
+    let current = bound.binding()["route"].clone();
+    let endpoint = reqwest::Url::parse(
+        current["route"]["endpoint"]
+            .as_str()
+            .ok_or_else(|| std::io::Error::other("Missing bound origin"))?,
+    )
+    .map_err(std::io::Error::other)?;
+    let origin = reqwest::Url::parse(&launch.origin).map_err(std::io::Error::other)?;
+    if endpoint.origin() != origin.origin()
+        || origin.path() != "/"
+        || origin.query().is_some()
+        || origin.fragment().is_some()
+    {
+        return Err(std::io::Error::other("Approved origin changed"));
+    }
+    serve(
+        store,
+        peer,
+        Some(Connected {
+            _pause: permit,
+            current,
+            launch,
+        }),
+    )
+    .await
 }

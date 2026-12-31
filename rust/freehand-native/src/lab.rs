@@ -936,6 +936,7 @@ pub struct Lab {
     _owner: OwnedLock,
     streams: HashMap<String, Events>,
     active: HashMap<String, ActiveAgent>,
+    accounts_paused: bool,
     problems: HashMap<String, String>,
     quota_fixture: Option<Arc<crate::quota::QuotaService>>,
     ws_enabled: bool,
@@ -1074,6 +1075,7 @@ impl Lab {
             _owner: owner,
             streams: HashMap::new(),
             active: HashMap::new(),
+            accounts_paused: false,
             problems: HashMap::new(),
             quota_fixture: None,
             ws_enabled: false,
@@ -1908,6 +1910,7 @@ impl Lab {
             state["reasoning_effort"] = binding["route"]["reasoning_effort"].clone();
             state["native_bound_mode"] = binding["mode"].clone();
             state["native_bound"] = json!(true);
+            state["native_accounts_paused"] = json!(self.accounts_paused);
             if binding["workspace"].is_object() {
                 state["native_bound_workspace"] = binding["workspace"].clone();
             }
@@ -1938,10 +1941,43 @@ impl Lab {
         let cfg = fetch(&d, "config.json")?;
         Ok(cfg["chatgpt_account"].as_str().map(str::to_owned))
     }
+    pub(crate) fn pause_accounts(&mut self, state: &Path) -> io::Result<()> {
+        if state.canonicalize()? != self.lab_path {
+            return Err(invalid("Connected state directory mismatch"));
+        }
+        #[cfg(unix)]
+        {
+            use cap_std::fs::MetadataExt;
+            let opened = crate::legacy_store::root(state)
+                .map_err(io::Error::other)?
+                .dir_metadata()?;
+            let pinned = self.root.dir_metadata()?;
+            if (opened.dev(), opened.ino()) != (pinned.dev(), pinned.ino()) {
+                return Err(invalid("Connected state directory changed"));
+            }
+        }
+        if self.bound.is_none() || self.accounts_paused || !self.active.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "Finish active turns before managing accounts",
+            ));
+        }
+        self.accounts_paused = true;
+        Ok(())
+    }
+    pub(crate) fn resume_accounts(&mut self) {
+        self.accounts_paused = false;
+    }
     pub fn create(&mut self) -> io::Result<String> {
         self.create_with_account(None)
     }
     pub fn create_with_account(&mut self, account: Option<String>) -> io::Result<String> {
+        if self.accounts_paused {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "Close account manager first",
+            ));
+        }
         self.create_bound(account, None)
     }
     fn create_bound(
@@ -2385,6 +2421,12 @@ impl Lab {
         ws_sender: Option<tokio::sync::mpsc::Sender<crate::steering::SteerInput>>,
         take_id: Option<String>,
     ) -> io::Result<(Value, watch::Receiver<bool>)> {
+        if self.accounts_paused {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "Close account manager first",
+            ));
+        }
         if !valid_id(id) || message.trim().is_empty() || message.len() > MAX_AGENT_TEXT {
             return Err(invalid("invalid session or message"));
         }
@@ -3407,6 +3449,35 @@ fn newer(revisions: &mut Value, key: &str, client: &str, seq: u64) -> bool {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn account_manager_pause_is_atomic_with_turn_start() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let mut lab = Lab::open(root.path()).unwrap();
+        lab.bound = Some(
+            json!({"mode":"fixture","route":{"model":"offline-fixture","connection_id":"a","route":{"kind":"chatgpt","account":"a"}}}),
+        );
+        let id = lab.create().unwrap();
+        let (_, _cancel) = lab.begin_agent(&id, "first").unwrap();
+        assert_eq!(
+            lab.pause_accounts(root.path()).unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
+        lab.finish_agent(&id, &json!({"status":"interrupted"}))
+            .unwrap();
+        lab.pause_accounts(root.path()).unwrap();
+        assert_eq!(
+            lab.begin_agent(&id, "blocked").unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
+        assert_eq!(lab.create().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        lab.resume_accounts();
+        let (_, _cancel) = lab.begin_agent(&id, "after manager").unwrap();
+        lab.finish_agent(&id, &json!({"status":"interrupted"}))
+            .unwrap();
+    }
     #[test]
     fn live_preview_keeps_durable_cursor_and_utf8_bounds() {
         let mut e = Events::new(7);

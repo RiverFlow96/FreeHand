@@ -18,7 +18,11 @@ async fn run<T: Send + 'static>(
         Ok(Ok(v)) => Ok(v),
         Ok(Err(e)) if e.kind() == io::ErrorKind::WouldBlock => Err(error(
             StatusCode::CONFLICT,
-            "Another process holds the session lock.",
+            if e.to_string() == "Close account manager first" {
+                "Close the account manager before starting another task."
+            } else {
+                "Another process holds the session lock."
+            },
             "refused",
         )),
         Ok(Err(e)) if e.kind() == io::ErrorKind::PermissionDenied => Err(error(
