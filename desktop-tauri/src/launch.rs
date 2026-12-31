@@ -18,6 +18,8 @@ Usage:
   --api-key-workspace STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-api-key --operator-approved-workspace
   --connected-text STATE AUTH ORIGIN CONNECTION|- --operator-approved-live  live text only; can use plan quota
   --connected-workspace STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-live --operator-approved-workspace
+  --connected-shell STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-live --operator-approved-workspace --operator-approved-sandbox
+  --api-key-shell STATE AUTH ROOT ORIGIN CONNECTION|- --operator-approved-api-key --operator-approved-workspace --operator-approved-sandbox
   --bound-workspace-fixture STATE AUTH MARKED_ROOT SPEC_JSON
   Append --operator-approved-quota ABS_CODEX ABS_CODEX_HOME to connected web modes to read plan limits.
   --headless-check (only temporary or marked synthetic modes; no window)
@@ -48,6 +50,15 @@ pub enum Mode {
     BoundFixture(PathBuf, PathBuf, PathBuf),
     BoundWorkspaceFixture(PathBuf, PathBuf, PathBuf, PathBuf),
     ConnectedWorkspace(PathBuf, PathBuf, PathBuf, String, Option<String>),
+    ConnectedShell(
+        PathBuf,
+        PathBuf,
+        PathBuf,
+        String,
+        Option<String>,
+        bool,
+        Option<(PathBuf, PathBuf)>,
+    ),
     ConnectedText(PathBuf, PathBuf, String, Option<String>),
     ConnectedApiKey(PathBuf, PathBuf, String, Option<String>, Option<PathBuf>),
     ConnectedQuota(
@@ -266,6 +277,49 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
                 p(home)?,
             )
         }
+        [
+            flag,
+            state,
+            auth,
+            root,
+            origin,
+            connection,
+            approval,
+            workspace,
+            sandbox,
+            rest @ ..,
+        ] if matches!(flag.as_str(), "--connected-shell" | "--api-key-shell")
+            && approval
+                == (if flag == "--api-key-shell" {
+                    "--operator-approved-api-key"
+                } else {
+                    "--operator-approved-live"
+                })
+            && workspace == "--operator-approved-workspace"
+            && sandbox == "--operator-approved-sandbox"
+            && !origin.starts_with("--")
+            && !connection.starts_with("--")
+            && !connection.is_empty() =>
+        {
+            let quota = match rest {
+                [] => None,
+                [q, exe, home]
+                    if flag == "--connected-shell" && q == "--operator-approved-quota" =>
+                {
+                    Some((p(exe)?, p(home)?))
+                }
+                _ => return Err("invalid isolated Bash quota arguments".into()),
+            };
+            Mode::ConnectedShell(
+                p(state)?,
+                p(auth)?,
+                p(root)?,
+                origin.clone(),
+                (connection != "-").then(|| connection.clone()),
+                flag == "--api-key-shell",
+                quota,
+            )
+        }
         [flag, state, auth, origin, connection, approval]
             if flag == "--api-key-text"
                 && approval == "--operator-approved-api-key"
@@ -355,6 +409,7 @@ pub fn parse(mut args: Vec<String>) -> Result<Command, String> {
             mode,
             Mode::ConnectedText(..)
                 | Mode::ConnectedWorkspace(..)
+                | Mode::ConnectedShell(..)
                 | Mode::ConnectedApiKey(..)
                 | Mode::ConnectedQuota(..)
         )
@@ -375,6 +430,47 @@ mod tests {
     use super::*;
     fn cmd(s: &[&str]) -> Result<Command, String> {
         parse(s.iter().map(|x| x.to_string()).collect())
+    }
+    #[test]
+    fn isolated_shell_requires_all_approvals_and_never_uses_headless_fixture() {
+        let args = [
+            "--connected-shell",
+            "/state",
+            "/auth",
+            "/root",
+            "https://api.openai.com",
+            "profile",
+            "--operator-approved-live",
+            "--operator-approved-workspace",
+            "--operator-approved-sandbox",
+        ];
+        assert!(matches!(
+            cmd(&args),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedShell(_, _, _, _, _, false, None),
+                ..
+            }))
+        ));
+        for pos in 6..=8 {
+            let mut bad = args.to_vec();
+            bad.remove(pos);
+            assert!(cmd(&bad).is_err());
+        }
+        let mut headless = args.to_vec();
+        headless.push("--headless-check");
+        assert!(cmd(&headless).is_err());
+        let mut quota = args.to_vec();
+        quota.extend(["--operator-approved-quota", "/codex", "/codex-home"]);
+        assert!(matches!(
+            cmd(&quota),
+            Ok(Command::Run(Launch {
+                mode: Mode::ConnectedShell(_, _, _, _, _, false, Some(_)),
+                ..
+            }))
+        ));
+        quota[0] = "--api-key-shell";
+        quota[6] = "--operator-approved-api-key";
+        assert!(cmd(&quota).is_err());
     }
     #[test]
     fn manager_launch_is_explicit_with_fixture_only_headless() {

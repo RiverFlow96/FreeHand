@@ -42,12 +42,21 @@ fn account_context(
     mode: &Mode,
 ) -> Option<freehand_native::accounts::oauth::manager::LaunchContext> {
     use freehand_native::accounts::oauth::manager::LaunchContext;
-    let (state, auth, origin, workspace, api_key, quota) = match mode {
-        Mode::ConnectedText(s, a, o, _) => (s, a, o, None, false, None),
-        Mode::ConnectedWorkspace(s, a, w, o, _) => (s, a, o, Some(w.clone()), false, None),
-        Mode::ConnectedApiKey(s, a, o, _, w) => (s, a, o, w.clone(), true, None),
-        Mode::ConnectedQuota(s, a, o, _, w, e, h) => {
-            (s, a, o, w.clone(), false, Some((e.clone(), h.clone())))
+    let (state, auth, origin, workspace, api_key, quota, shell) = match mode {
+        Mode::ConnectedText(s, a, o, _) => (s, a, o, None, false, None, false),
+        Mode::ConnectedWorkspace(s, a, w, o, _) => (s, a, o, Some(w.clone()), false, None, false),
+        Mode::ConnectedApiKey(s, a, o, _, w) => (s, a, o, w.clone(), true, None, false),
+        Mode::ConnectedQuota(s, a, o, _, w, e, h) => (
+            s,
+            a,
+            o,
+            w.clone(),
+            false,
+            Some((e.clone(), h.clone())),
+            false,
+        ),
+        Mode::ConnectedShell(s, a, w, o, _, k, q) => {
+            (s, a, o, Some(w.clone()), *k, q.clone(), true)
         }
         _ => return None,
     };
@@ -58,6 +67,7 @@ fn account_context(
         origin: origin.clone(),
         workspace,
         api_key,
+        shell,
         quota,
     })
 }
@@ -161,6 +171,26 @@ async fn start_expected(
     let Some(expected) = expected else {
         return start(mode).await;
     };
+    if let Mode::ConnectedShell(s, a, w, o, c, k, q) = mode {
+        return Ok((
+            freehand_native::start_connected_shell(
+                s,
+                a,
+                o,
+                c,
+                w,
+                k,
+                true,
+                true,
+                Some(expected),
+                q.map(|(e, h)| freehand_native::quota::ApprovedQuota::new(e, h))
+                    .transpose()
+                    .map_err(io::Error::other)?,
+            )
+            .await?,
+            None,
+        ));
+    }
     let (state, auth, origin, connection, workspace, api_key, quota) = match mode {
         Mode::ConnectedText(s, a, o, c) => (s, a, o, c, None, false, None),
         Mode::ConnectedWorkspace(s, a, w, o, c) => (s, a, o, c, Some(w), false, None),
@@ -256,6 +286,24 @@ async fn start(mode: Mode) -> io::Result<(freehand_native::NativeServer, Option<
         Mode::BoundWorkspaceFixture(state, auth, root, spec) => Ok((
             freehand_native::start_bound_workspace_fixture(state, auth, root, fixture_spec(&spec)?)
                 .await?,
+            None,
+        )),
+        Mode::ConnectedShell(state, auth, root, origin, connection, api_key, q) => Ok((
+            freehand_native::start_connected_shell(
+                state,
+                auth,
+                origin,
+                connection,
+                root,
+                api_key,
+                true,
+                true,
+                None,
+                q.map(|(e, h)| freehand_native::quota::ApprovedQuota::new(e, h))
+                    .transpose()
+                    .map_err(io::Error::other)?,
+            )
+            .await?,
             None,
         )),
         Mode::ConnectedWorkspace(state, auth, root, origin, connection) => Ok((
@@ -445,6 +493,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     // The same executable supplies the bounded synthetic app-server peer.
     // Handle child mode before any GUI/runtime initialization.
+    if let [arg, rest @ ..] = args.as_slice()
+        && arg == "__native-sandbox-child"
+    {
+        freehand_native::sandbox::child(rest)?;
+        return Ok(());
+    }
+    if args.as_slice() == ["--sandbox-check", "--operator-approved-sandbox"] {
+        println!(
+            "{}",
+            tauri::async_runtime::block_on(freehand_native::sandbox::check())?
+        );
+        return Ok(());
+    }
     if args.as_slice() == ["__quota-fixture-child"] {
         freehand_native::quota::fixture_child()?;
         return Ok(());
