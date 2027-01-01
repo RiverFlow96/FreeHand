@@ -9,24 +9,47 @@ The local managed runtime adds concise instructions to its system prompt. Existi
 when the updated runtime opens them; restart Threadcrest only when the current job has finished. The original standalone
 benchmark runtime has no injected note. A task list is useful for multi-step work, not mandatory for a simple question.
 
-Use the exact command advertised in the harness. For a source installation, this is the environment's Python executable
-followed by `-m freehand`, rather than possibly outdated `freehand` or `codex` binaries on PATH. For example:
+### Native Session Tasks
+
+The runtime exposes `update_plan` as a structured model tool. The model publishes a real checklist for multi-step
+work and replaces its snapshot as the work advances, with no Bash task commands needed. For example, an initial
+call contains:
+
+```json
+{"tasks": [
+  {"id": "inspect", "title": "Inspect existing code", "status": "completed"},
+  {"id": "develop", "title": "Implement and test the feature", "status": "in_progress"},
+  {"id": "verify", "title": "Verify acceptance criteria", "status": "pending"}
+]}
+```
+
+Use the same IDs on later calls, mark completed only after checking the work, or use blocked for a real obstacle.
+The native tool can read the current plan with `{}` after resuming or losing context to compaction. It preserves
+linked worker task IDs/titles even if the model omits them from a new list. An empty list clears unlinked tasks.
+Each session (including a child) has its own durable plan. The current board is independent of conversation rewind:
+undoing text does not erase already recorded worker relationships or silently change explicit task statuses.
+Only the agent can decide when to call the tool; rendering the plan does not start additional agents, request
+status from the provider, force an extra inference, or fabricate progress. Plan changes should be meaningful and
+batched with other tools when possible. The existing `tasks` commands remain available for compatibility and
+explicit worker progress reports, but are no longer needed to construct the plan.
+
+### Managed delegation
+
+Use the exact delegation command advertised in the harness with a task ID from the current native plan.
+For a source installation, the command is the environment's Python executable followed by `-m freehand`,
+rather than possibly outdated `freehand` or `codex` binaries on PATH:
 
 ```bash
 # Commands run INSIDE the active parent's Bash tool.
-# Replace the path with the one in your actual installation.
 CLI="$HOME/Programation/Projects/FreeHand-custom/.venv/bin/python"
-"$CLI" -m freehand tasks add develop "Implement and test the feature"
-"$CLI" -m freehand tasks set develop in_progress
 "$CLI" -m freehand delegate --task-id develop --model MODEL_ID --effort LEVEL --prompt "Implement the feature and test it"
 # Inspect the real child result and independently verify the acceptance criteria.
 # If something fails, resume the same CHILD_ID rather than starting another worker.
 "$CLI" -m freehand delegate --task-id develop --model MODEL_ID --effort LEVEL --resume CHILD_ID \
   --prompt "Correct the missing acceptance criterion and rerun the affected tests"
-# Once verified:
-"$CLI" -m freehand tasks set develop completed
-"$CLI" -m freehand tasks list
 ```
+
+Then update the corresponding native plan task to completed only after verification.
 
 Use the actual model ID and supported reasoning effort selected for that provider. The synchronous delegate command uses
 the existing connection and works in the Bash working directory while the parent's runtime lease is held. It refuses
@@ -39,8 +62,8 @@ provider's real quota/credits; the user must authorize delegation and budget. A 
 uses explicit ChatGPT sign-in even when the coordinator uses automatic authentication. If an older tracked worker
 was saved with an account ID and automatic authentication, resuming its exact ID repairs that local configuration
 only after verifying the same account, official Responses endpoint, connection, model and effort. Neither the
-coordinator's settings nor global connection defaults are modified. The task CLI and UI polling themselves
-never call any model. Batch local status updates with existing Bash calls to avoid extra conversation turns.
+coordinator's settings nor global connection defaults are modified. The task storage and UI polling themselves
+never call any model. Native plan updates are explicit tool calls; batch them with existing calls to avoid extra turns.
 
 The worker may track its own local subtasks, but does not delegate them. The parent receives a compact JSON session
 and result, including measured token counts, elapsed time, exit code and a report path.
@@ -104,8 +127,9 @@ requirements; the harness does not automatically start a second model or enforce
 
 ## Backend contract
 
-- `tasks.json` is an atomic, bounded session-local snapshot. An independent file lease serializes CLI updates; no
-  runtime session lock is reacquired from Bash. IDs are unique, titles capped at 160 characters, and at most 64 tasks
+- `tasks.json` is an atomic, bounded session-local snapshot. The native tool and compatible CLI updates share
+  an independent file lease; no runtime session lock is reacquired from Bash. Native calls are scoped to the running
+  local session, validate the entire snapshot before writing, and preserve delegated task IDs and titles. IDs are unique, titles capped at 160 characters, and at most 64 tasks
   can be tracked. Invalid boards are reported rather than silently overwritten.
 - `delegate` validates the active parent lease, the model/effort/configuration, and the task ID before starting a
   fresh headless session, or resumes the exact existing child under a separate coordinator lease. The real child's
@@ -126,7 +150,7 @@ the Python/Electron preview branch; the independent Rust/Tauri migration does no
 ## Verification
 
 ```bash
-uv run --no-sync pytest -q tests/test_taskboard.py tests/test_delegations.py tests/test_web_delegations.py
+uv run --no-sync pytest -q tests/test_native_plan.py tests/test_taskboard.py tests/test_delegations.py tests/test_web_delegations.py
 ```
 
 Tests use local fake responses, actual CLI launches, durable task state, API authorization and JS rendering/navigation

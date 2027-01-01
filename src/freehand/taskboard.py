@@ -120,6 +120,125 @@ def change(root: Path, sid: str, action: str, ident: str, value: str) -> list[di
         return rows
 
 
+
+def plan_spec() -> dict:
+    """The same local tool across Responses, Chat Completions and Messages."""
+    return {
+        "type": "function",
+        "name": "update_plan",
+        "description": (
+            "Read the current session plan with {} or replace it with tasks. For substantial work, publish a short "
+            "plan before starting, then update only at meaningful milestones. Keep stable task IDs and mark "
+            "completed only after verification. Include pending, in_progress, completed or blocked; omit unnecessary "
+            "tasks. Existing delegated tasks keep their IDs and titles (omitted ones are retained). "
+            "Batch with other tools when possible; no plan needed for simple tasks."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "tasks": {"type": "array", "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "description": "Stable ID, up to 48 letters, digits, _, . or -."},
+                        "title": {"type": "string", "description": "Short task description, 1–160 characters."},
+                        "status": {"type": "string", "enum": list(STATES)},
+                    },
+                    "required": ["id", "title", "status"],
+                    "additionalProperties": False,
+                }},
+            },
+            "additionalProperties": False,
+        },
+    }
+
+
+def _plan_rows(value: object) -> list[dict]:
+    if not isinstance(value, list) or len(value) > MAX_TASKS:
+        raise ValueError(f"Expected a list of at most {MAX_TASKS} tasks.")
+    result = []
+    seen = set()
+    for row in value:
+        if not isinstance(row, dict) or set(row) != {"id", "title", "status"}:
+            raise ValueError("Each task needs id, title and status.")
+        ident, title, status = row["id"], row["title"], row["status"]
+        if not delegations.valid_id(ident) or len(ident) > 48 or ident in seen:
+            raise ValueError("Use unique stable task IDs of up to 48 letters, digits, underscores, dots or hyphens.")
+        if not isinstance(title, str) or not 0 < len(title) <= 160 or not title.strip():
+            raise ValueError("Task titles must contain 1–160 characters.")
+        if status not in STATES:
+            raise ValueError("Use pending, in_progress, completed or blocked.")
+        seen.add(ident)
+        result.append({"id": ident, "title": " ".join(title.split()), "status": status})
+    return result
+
+
+def replace_plan(root: Path, sid: str, value: object) -> tuple[list[dict], list[str]]:
+    """One atomic snapshot; don't strand a previously tracked worker if the model revises its plan."""
+    rows = _plan_rows(value)
+    path = _path(root, sid)
+    preserved = []
+    with _lock(root, sid):
+        before = read(root, sid)
+        updated = {r["id"]: r for r in rows}
+        # A linked row can never disappear or be retitled. We don't need to scan children for status-only changes.
+        changed = [r for r in before if r["id"] not in updated or updated[r["id"]]["title"] != r["title"]]
+        if changed:
+            relations = delegations.relations(sid)
+            if relations is None or relations["truncated"]:
+                raise ValueError("Cannot safely check delegated task IDs. Keep existing IDs and titles.")
+            linked = {child["task_id"] for child in relations["children"]}
+            for row in changed:
+                ident = row["id"]
+                if ident not in linked:
+                    continue
+                if ident in updated:
+                    raise ValueError(f"Keep the original title of delegated task {ident}.")
+                rows.append(row)
+                preserved.append(ident)
+        if len(rows) > MAX_TASKS:
+            raise ValueError("Session task limit reached; keep the new plan smaller.")
+        if rows != before:
+            session._atomic_write_json(path, {"version": 1, "tasks": rows})
+    return rows, preserved
+
+
+def native_plan(directory: Path, args: dict) -> str:
+    """Only the active model's own session is writable; no path or worker ID from tool arguments."""
+    try:
+        root = session.sessions_dir()
+        if directory.parent != root or delegations.running(root, directory.name) is not True:
+            raise ValueError("Plan updates require the active local session.")
+        if set(args) - {"tasks"}:
+            raise ValueError("Only the tasks argument is supported.")
+        if "tasks" not in args:
+            return json.dumps({"ok": True, "tasks": read(root, directory.name)}, ensure_ascii=False)
+        rows, preserved = replace_plan(root, directory.name, args["tasks"])
+        result = {"ok": True, "total": len(rows), "completed": sum(r["status"] == "completed" for r in rows)}
+        if preserved:
+            result["preserved_delegated_ids"] = preserved
+        return json.dumps(result, ensure_ascii=False)
+    except (OSError, ValueError) as exc:
+        return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
+
+
+def plan_receipt(result: str) -> tuple[bool, str, str]:
+    """Compact UI result, even when a native call was malformed."""
+    try:
+        data = json.loads(result)
+        if isinstance(data, dict) and data.get("ok") is True:
+            if isinstance(data.get("tasks"), list):
+                return True, "Plan read", f"{len(data['tasks'])} task(s)"
+            if type(data.get("total")) is int and type(data.get("completed")) is int:
+                detail = f"{data['completed']}/{data['total']} completed"
+                if data.get("preserved_delegated_ids"):
+                    detail += " · linked tasks retained"
+                return True, "Plan updated", detail
+        if isinstance(data, dict) and isinstance(data.get("error"), str):
+            return False, "Plan not changed", data["error"]
+    except (ValueError, TypeError):
+        pass
+    return False, "Plan not changed", result
+
 def worker_report(root: Path, sid: str) -> dict | None:
     """Only an explicit, bounded report; no transcript, tool arguments or credentials."""
     info = delegations.metadata(root, sid)
@@ -315,11 +434,10 @@ def note(command: str, *, implementer: bool = False) -> str:
         "to a fresh session between tasks; do not compact or change the model automatically. "
     )
     local = (
-        "For multi-step work keep a short task list using local Bash commands; batch updates with existing calls:\n"
-        f"{command} tasks add ID 'Short task title'\n"
-        f"{command} tasks set ID in_progress\n"
-        f"{command} tasks list\n"
-        "Statuses: pending, in_progress, completed, blocked. Complete only after validation.\n"
+        "For multi-step work keep a short, real plan via the native update_plan tool. Use it directly, not Bash. "
+        "Publish the next milestone when work changes, batching with other tool calls when possible. The right "
+        "sidebar renders this plan without another model request. Simple tasks do not need a plan. "
+        "When delegating, use the ID from your current plan and retain linked IDs.\n"
     )
     if implementer:
         local += (

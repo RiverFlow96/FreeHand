@@ -998,7 +998,9 @@ function addTool(name, args) {
   const cmd = el("span", description ? "cmd description" : "cmd");
   if (description) cmd.textContent = description;
   else if (name === "bash") cmd.append(icon("prompt"), String(args.command ?? ""));
-  else if (name === "request_user_input") {
+  else if (name === "update_plan") {
+    cmd.textContent = Array.isArray(args?.tasks) ? "Updated session plan" : "Read session plan";
+  } else if (name === "request_user_input") {
     cmd.textContent = Array.isArray(args?.questions) ? args.questions.map((q) => q?.title).join(" · ") : "Question";
   } else cmd.textContent = `${name} ${JSON.stringify(args)}`;
   const status = el("span", "status", "running");

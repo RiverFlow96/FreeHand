@@ -44,7 +44,7 @@ from rich.table import Table
 from rich.text import Text
 
 from freehand import (__version__, attachments, brand, cli, connections, export, hooks, inputs, meter, questions,
-                      session, style, tui, updates, usercommands)
+                      session, style, taskboard, tui, updates, usercommands)
 from freehand.runtime import auth, osutil, providers
 from freehand.runtime.agent import PRICING, Agent, Cancelled, SessionBusy, base_model, image_part, plan_signs
 from freehand.snapshots import SnapshotConflict, SnapshotError, Snapshots, warm_async
@@ -1028,6 +1028,8 @@ class Renderer:
                 pass
             room -= 2 + sum(len(text) for _, text in notes)
             return [("shell", "$ "), ("", tui.fit(lines[0], max(room, 12))), *notes]
+        if name == "update_plan":
+            return [("bold", "Update session plan" if "tasks" in args else "Read session plan")]
         shown = tui.fit(clean(json.dumps(args, ensure_ascii=False)), max(room - len(str(name)) - 2, 12))
         return [("bold", str(name)), ("", f"({shown})")]
 
@@ -1049,7 +1051,7 @@ class Renderer:
     def tool_start(self, name: str, args: dict[str, Any]) -> None:
         self.close_line()
         self.tool, self.phase, self.phase_t0 = (name, args), "tool", time.time()
-        if name == "request_user_input":
+        if name in ("request_user_input", "update_plan"):
             self.end_group()
             return
         if self.live and name == "bash":
@@ -1075,6 +1077,10 @@ class Renderer:
         self.spinner.stop()
         self.tool, self.phase, self.phase_t0 = None, "thinking", time.time()
         self.tool_file, self.heard = None, True
+        if name == "update_plan":
+            ok, status, detail = taskboard.plan_receipt(result)
+            self.notice(f"{status} · {detail}", "dim" if ok else "err")
+            return
         if name == "request_user_input":
             status, detail = questions.receipt(result)
             if status != "Asked":
@@ -1267,7 +1273,7 @@ class Renderer:
             self.interrupted()
         elif k == "turn_end" and entry.get("status") not in (None, "replied", "done"):
             self.close_turn(Text(f"{entry['status']}: {entry.get('summary') or ''}".rstrip(": "), style="err"))
-        elif k == "request_user_input" and entry.get("result"):
+        elif k in ("request_user_input", "update_plan") and entry.get("result"):
             self.tool_end(k, entry["args"], entry["result"]["result"])
         elif k == "bash" and entry.get("stopped") and not entry.get("result") and "_truncated" not in entry["args"]:
             self.tool_start("bash", entry["args"])          # stopped with Esc: "Ran … · stopped", as it read live

@@ -46,9 +46,12 @@ When changing `desktop/`, run `python3 ../.github/scripts/npm_audit.py`, `npm ru
 - What the model sees (`prompt.md`, the tool descriptions in `tool_specs`, the status line, harness notes, the
   first message's context block in `session.context_block`) is not changed as part of another task. Ask first.
 - Do not add a feature that decides something for the model: no automatic planning, delegation, compaction or
-  approval prompt. The explicitly requested Threadcrest task board and delegate CLI are local, opt-in operations.
+  approval prompt. The explicitly requested native Threadcrest plan tool and delegate CLI are local operations;
+  the model decides when to track substantial multi-step work, and the user authorizes delegation.
 - Maintain the work-tracking contract in `docs/session-work-tracking.md`: live leases, explicit task state,
   same selected connection, no automatic model calls, no fabricated status. Never infer children from transcript text.
+  For Session Tasks, prefer the native update_plan tool instead of local task-list Bash commands. Keep stable IDs
+  and linked worker titles; update at real milestones, batching with other tool calls when possible.
 - For the explicitly authorized managed workflow, one implementation worker at a time; a tracked worker does not
   delegate. Correct with its exact `delegate --resume CHILD_ID` and retain its original model/effort/account.
   Review acceptance criteria, focused diffs and deterministic checks, not the full conversation. Distinguish

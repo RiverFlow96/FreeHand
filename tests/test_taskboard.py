@@ -40,7 +40,9 @@ def test_managed_prompt_has_exact_command_even_for_existing_session(tmp_path, is
     agent.load_config()
     agent.load_prompt()
     assert session.tracking_command() + " delegate --task-id ID" in agent.prompt
-    assert session.tracking_command() + " tasks set ID" in agent.prompt
+    assert "native update_plan tool" in agent.prompt
+    assert "tasks set ID" not in agent.prompt
+    assert "update_plan" in [tool["name"] for tool in agent.tools]
     # Reopening does not duplicate the instruction.
     agent.load_prompt()
     assert agent.prompt.count("<threadcrest_work_tracking>") == 1

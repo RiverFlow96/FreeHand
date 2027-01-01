@@ -827,10 +827,14 @@ class Agent:
         self.provider: Any = _providers.get(None)
         self.user_input: Any = None  # only interfaces that can collect answers install this tool
         self._interactive = True
+        self._task_tracking = False
 
     @property
     def tools(self) -> list[dict[str, Any]]:
         specs = tool_specs(self.user, interactive=self._interactive)
+        if self._task_tracking:
+            from freehand import taskboard
+            specs.append(taskboard.plan_spec())
         if self._interactive and self.user_input is not None:
             specs.append(self.user_input.spec)
         return specs
@@ -1003,10 +1007,17 @@ class Agent:
         if self.cfg.get("progress_updates") is True:
             self.prompt += _progress.PROMPT
         # Only local managed sessions have the installed CLI. Standalone benchmark runtimes stay unchanged.
+        self._task_tracking = False
         if __package__ == "freehand.runtime":
             from freehand import delegations, session, taskboard
             root = session.sessions_dir()
             if self.h.parent == root and (info := delegations.metadata(root, self.h.name)):
+                self._task_tracking = True
+                if self._interactive and self.user_input is not None:
+                    self.prompt = self.prompt.replace("Tools: bash, request_user_input.",
+                                                      "Tools: bash, update_plan, request_user_input.", 1)
+                else:
+                    self.prompt = self.prompt.replace("Tool: bash.", "Tools: bash, update_plan.", 1)
                 link = info.get("delegation") or {}
                 self.prompt += "\n" + taskboard.note(
                     session.tracking_command(), implementer=bool(isinstance(link, dict) and link.get("task_id")))
@@ -2215,6 +2226,9 @@ class Agent:
                     try:
                         if name == "bash":
                             result = self.tool_bash(args, k)
+                        elif name == "update_plan" and self._task_tracking:
+                            from freehand import taskboard
+                            result = taskboard.native_plan(self.h, args)
                         elif name == "request_user_input" and interactive and self.user_input is not None:
                             result = self.user_input(args, self._check_cancel)
                             self.journal("tool_result", tool=name, result=result)
@@ -2225,6 +2239,8 @@ class Agent:
                     except Exception as exc:  # noqa: BLE001  -- a tool error is the model's to see, not a crash
                         result = f"{name}: the tool call failed ({exc.__class__.__name__}: {exc})"
                         self.journal("tool_error", tool=name, error=result[:3000])
+                if name == "update_plan" and self._task_tracking:
+                    self.journal("tool_result", tool=name, result=result)
                 self.items.append(self.provider.tool_result(call.get("call_id"), result))
                 self.observe("tool_end", name=name, args=args, result=result)
             # The next disposable session imports the new tool output too. Keep this estimate out of billing.

@@ -19,7 +19,7 @@ An independent, local-first AI development workbench for organizing coding conve
 
 | Capability | What it does |
 | --- | --- |
-| **Split sessions** | Arrange up to four coding conversations, each with its own composer and scrolling, using drag-and-drop. |
+| **Split sessions** | Arrange and resize up to four coding conversations, each with its own composer and scrolling. |
 | **Git commit graph** | Inspect branches, merges, references and commit history without invoking a model. |
 | **Plan usage** | View five-hour and weekly limits when an authorized provider connection supplies them; unavailable data stays unknown. |
 | **Account connections** | Manage separate provider connections explicitly. It does not switch accounts automatically. |
@@ -31,10 +31,14 @@ Provider operations require your own authorized connection. The application itse
 
 ### Session work tracking (preview)
 
-Threadcrest's session sidebar shows the agent's explicit tasks, with pending, in-progress, completed and blocked
-states. The Agents panel links actual delegated sessions, their models and live status. The local harness explains
-the task and delegation commands automatically. No model is launched by the panel itself.
+Threadcrest's right session drawer shows the actual agent's plan, with pending, in-progress, completed and blocked
+states. The native `update_plan` tool publishes a short checklist for substantial work and updates it at meaningful
+milestones. The Agents panel links actual delegated sessions, their models and live status. No model is launched by
+the panel itself.
 See [the work-tracking contract and examples](docs/session-work-tracking.md).
+Project TODO reads the root `TODO.md` checklist and prepares an editable, unsent conversation from selected tasks.
+Completed or idle delegated agents move into a collapsible history rather than accumulating in the active list.
+See [Project TODO](docs/project-todo.md).
 
 ## Install from source
 
