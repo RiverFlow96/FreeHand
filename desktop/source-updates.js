@@ -8,6 +8,7 @@ const ORIGINS = new Set([REPO, REPO.slice(0, -4), "https://github.com/RiverFlow9
   "https://github.com/RiverFlow96/FreeHand", "git@github.com:RiverFlow96/Threadcrest.git",
   "git@github.com:RiverFlow96/FreeHand.git"]);
 const sha = /^[0-9a-f]{40}$/;
+const samePath = (a, b, paths = path) => paths.relative(paths.resolve(a), paths.resolve(b)) === "";
 const dependencies = /^(uv\.lock|pyproject\.toml|\.python-version|desktop\/(package(-lock)?\.json|\.npmrc))$/;
 const result = message => ({message});
 
@@ -16,7 +17,7 @@ function createSourceUpdates({root, showDialog, health, freezeAndSave, unfreeze,
     timeout: 60000, maxBuffer: 1024 * 1024, env: {...process.env, GIT_TERMINAL_PROMPT: "0"}})).stdout.trim()}) {
   let checking = null;
   async function inspect() {
-    if (path.resolve(await git("rev-parse", "--show-toplevel")) !== path.resolve(root)
+    if (!samePath(await git("rev-parse", "--show-toplevel"), root)
       || !ORIGINS.has(await git("remote", "get-url", "origin"))) throw new Error("Not the Threadcrest source checkout");
     const branch = await git("symbolic-ref", "--quiet", "--short", "HEAD");
     const head = await git("rev-parse", "HEAD");
@@ -45,7 +46,7 @@ function createSourceUpdates({root, showDialog, health, freezeAndSave, unfreeze,
       if (await git("rev-parse", "FETCH_HEAD") !== target) return result("The branch moved. Check again.");
       try { await git("merge-base", "--is-ancestor", head, target); }
       catch { return result("Your branch has diverged or is ahead. No update was applied; review Git history."); }
-      const changed = (await git("diff", "--name-only", head, target)).split("\n");
+      const changed = (await git("diff", "--name-only", head, target)).split(/\r?\n/);
       if (changed.some(file => dependencies.test(file))) {
         return result("Update available, but dependencies changed. Close Threadcrest and use git pull --ff-only, "
           + "uv sync --locked --extra dev, then npm ci in desktop. No files were changed.");
@@ -86,4 +87,4 @@ function createSourceUpdates({root, showDialog, health, freezeAndSave, unfreeze,
     return checking;
   };
 }
-module.exports = {createSourceUpdates};
+module.exports = {createSourceUpdates, samePath};

@@ -19,7 +19,7 @@ def test_exact_existing_format_and_private_write(tmp_path):
     session_storage.write_python(old,data)
     session._atomic_write_json(new,data)
     assert new.read_bytes()==old.read_bytes()
-    assert json.loads(new.read_text())==data
+    assert json.loads(new.read_text(encoding="utf-8"))==data
     if os.name=="posix" and session_storage._write_native is not None:
         assert new.stat().st_mode & 0o777 == 0o600
 

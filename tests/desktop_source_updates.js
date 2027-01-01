@@ -4,9 +4,14 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { createSourceUpdates } = require("../desktop/source-updates");
+const { createSourceUpdates, samePath } = require("../desktop/source-updates");
 const REPO = "https://github.com/RiverFlow96/Threadcrest.git";
 const branch = "feat/session-agent-visibility";
+test("checkout identity is normalized using the host path rules", () => {
+  assert.ok(samePath("D:/a/Threadcrest", "d:\\a\\Threadcrest", path.win32));
+  assert.ok(!samePath("D:/a/Threadcrest", "D:/a/Threadcrest-other", path.win32));
+  assert.ok(!samePath("/work/Threadcrest", "/work/threadcrest", path.posix));
+});
 
 function fixture(t, opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "threadcrest-source-update-"));
@@ -35,7 +40,7 @@ function fixture(t, opts = {}) {
   const check = createSourceUpdates({root, git: async (...args) => {
     calls.push(args[0]);
     // Only substitute the transport: every Git operation is exercised locally.
-    return git(root, ...args.map(arg => arg === REPO ? upstream : arg));
+    return git(root, ...args.map(arg => arg === REPO ? upstream.replace(/\\/g, "/") : arg));
   }, health: async () => health,
   showDialog: async () => { calls.push("dialog"); return {response: opts.later ? 1 : 0}; },
   freezeAndSave: async () => { calls.push("save"); return !opts.refuseSave; },
