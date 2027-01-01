@@ -49,6 +49,10 @@ When changing `desktop/`, run `python3 ../.github/scripts/npm_audit.py`, `npm ru
   approval prompt. The explicitly requested Threadcrest task board and delegate CLI are local, opt-in operations.
 - Maintain the work-tracking contract in `docs/session-work-tracking.md`: live leases, explicit task state,
   same selected connection, no automatic model calls, no fabricated status. Never infer children from transcript text.
+- For the explicitly authorized managed workflow, one implementation worker at a time; a tracked worker does not
+  delegate. Correct with its exact `delegate --resume CHILD_ID` and retain its original model/effort/account.
+  Review acceptance criteria, focused diffs and deterministic checks, not the full conversation. Distinguish
+  cumulative usage from per-invocation usage; do not infer subscription percentages from token counters.
 - A change in behaviour comes with a test. Never call a real model API from a test.
 - The version lives in four places that must match: `__version__` in `src/freehand/__init__.py`, `VERSION` in
   `src/freehand/runtime/agent.py`, `version` in `desktop/package.json`, and `desktop/package-lock.json`.

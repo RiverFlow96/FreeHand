@@ -18,21 +18,35 @@ followed by `-m freehand`, rather than possibly outdated `freehand` or `codex` b
 CLI="$HOME/Programation/Projects/FreeHand-custom/.venv/bin/python"
 "$CLI" -m freehand tasks add develop "Implement and test the feature"
 "$CLI" -m freehand tasks set develop in_progress
-"$CLI" -m freehand delegate --task-id develop --model MODEL_ID --effort max --prompt "Implement the feature and test it"
+"$CLI" -m freehand delegate --task-id develop --model MODEL_ID --effort LEVEL --prompt "Implement the feature and test it"
 # Inspect the real child result and independently verify the acceptance criteria.
+# If something fails, resume the same CHILD_ID rather than starting another worker.
+"$CLI" -m freehand delegate --task-id develop --model MODEL_ID --effort LEVEL --resume CHILD_ID \
+  --prompt "Correct the missing acceptance criterion and rerun the affected tests"
+# Once verified:
 "$CLI" -m freehand tasks set develop completed
 "$CLI" -m freehand tasks list
 ```
 
 Use the actual model ID and supported reasoning effort selected for that provider. The synchronous delegate command uses
 the existing connection and works in the Bash working directory while the parent's runtime lease is held. It refuses
-changed connection profiles, mismatched model or effort, non-Standard speed, missing task IDs and duplicate active child
-launches. It does not select another account or automatically retry with another model. ChatGPT plan sign-in is pinned
-for the child to the effective authenticated subject before its first request. The command consumes the selected
+changed connection profiles, mismatched model or effort, non-Standard speed, missing task IDs and duplicate or
+concurrent worker launches. The managed command serializes the coordinator's worker launches; a tracked implementation worker cannot
+launch nested tracked agents. A task with an existing worker must be resumed by exact child ID, with the original
+model/effort and effective account. The original worker remains linked in the sidebar. It does not select another
+account or automatically retry with another model. ChatGPT plan sign-in is pinned for the child to the effective authenticated subject before its first request. The command consumes the selected
 provider's real quota/credits; the user must authorize delegation and budget. The task CLI and UI polling themselves
 never call any model. Batch local status updates with existing Bash calls to avoid extra conversation turns.
 
-The child may create its own independent tasks. The parent receives a compact JSON session and result, including measured token counts, exit code and a report path.
+The worker may track its own local subtasks, but does not delegate them. The parent receives a compact JSON session
+and result, including measured token counts, elapsed time, exit code and a report path.
+
+- `usage` is cumulative for the child session.
+- `run_usage` is the increment for this invocation, including cache and reasoning counters; unknown values are null.
+- On a correction, `result_path` points to that correction's report, not the initial session's result.
+- These are measured model counters, not percentages of the subscription. Cache is a subset of input, reasoning a
+  subset of output, and failures without usage cannot be counted as zero.
+
 The child's complete event log remains accessible through its own session; `delegate --events` explicitly restores
 the full event stream for debugging. Long child output is not copied into the parent's context by default. Child
 completion is not proof that the parent has validated the work; explicitly mark the parent task completed only after
@@ -40,8 +54,9 @@ checking the result. On failure, mark blocked or pending and explain the error r
 
 ## Quota-efficient review protocol
 
-When using Astra Low as the coordinator and Luna Max as the implementation worker, choose the actual supported IDs
-and efforts from your configured connection. These roles are a user choice, not hard-coded routing.
+When using Astra Low as the coordinator and Luna as the implementation worker, choose the actual supported IDs
+and the explicitly authorized effort from your configured connection. These roles are a user choice, not hard-coded
+routing. Do not use Max automatically; match the task complexity and user-selected effort.
 
 1. **Plan once:** give the worker a bounded scope, acceptance criteria, relevant files and checks. Do not delegate
    simple changes when the delegation overhead exceeds the work.
@@ -51,7 +66,9 @@ and efforts from your configured connection. These roles are a user choice, not 
    checks when needed, and reviews high-risk changes (authorization, state, data, threading, contracts and integration).
    Escalate missing coverage, failed checks or consequential changes to a deeper review; do not repeat the entire
    implementation or launch a separate review model for every task. A green test suite is not proof of correctness.
-4. **Measure:** compare the 5-hour and weekly quota snapshots before and after each run. If either cannot be measured,
+4. **Reuse:** resume the same worker for narrowly specified fixes. Between separate tasks, prefer a fresh coordinator
+   session with a short handoff if the current context has become large; do not automatically compact or switch models.
+5. **Measure:** compare the 5-hour and weekly quota snapshots before and after each run. If either cannot be measured,
    stop further budgeted tests until the user approves. Token counts and cached input are diagnostic; subscription quota
    is not necessarily proportional to token count or estimated API price. Use an identical task and fresh initial state
    for direct-vs-delegated benchmarking. Do not double-count cached input or reasoning tokens.
@@ -66,8 +83,8 @@ requirements; the harness does not automatically start a second model or enforce
   runtime session lock is reacquired from Bash. IDs are unique, titles capped at 160 characters, and at most 64 tasks
   can be tracked. Invalid boards are reported rather than silently overwritten.
 - `delegate` validates the active parent lease, the model/effort/configuration, and the task ID before starting a
-  fresh headless session. The real child's session metadata contains the parent's ID, task ID, launch model and
-  effort. Existing ordinary headless launches are still linked when the current runtime observes them.
+  fresh headless session, or resumes the exact existing child under a separate coordinator lease. The real child's
+  session metadata contains the parent's ID, task ID, launch model and effort. Existing ordinary headless launches are still linked when the current runtime observes them.
 - The authenticated read-only `GET /api/sessions/{id}/agents` returns direct child relationships and the current
   board (`tasks`: an array, or null if invalid). It does not read transcripts or credentials, create controllers,
   launch models, or give asset tickets access. Child status is based on the runtime lease and durable final state,
@@ -87,4 +104,5 @@ uv run --no-sync pytest -q tests/test_taskboard.py tests/test_delegations.py tes
 ```
 
 Tests use local fake responses, actual CLI launches, durable task state, API authorization and JS rendering/navigation
-without spending provider quota. Browser tests require an installed Chromium binary.
+without spending provider quota. Browser tests require an installed Chromium binary. The sequential-worker and resume
+contracts apply to `delegate`, not generic external commands that can run outside this managed flow.
