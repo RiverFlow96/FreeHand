@@ -32,15 +32,21 @@ function setup(split = false) {
     click() { (this.events.click || this.onclick)?.(); }
   }
   for (const name of ["agents-toggle", "agents-panel", "agents-count", "agents-list", "agents-detail",
-    "task-board", "task-list", "task-count", "pane-task-board", "pane-task-list", "pane-task-count"]) {
+    "tasks-toggle", "tasks-toggle-count", "task-board", "task-list", "task-count", "task-progress", "task-summary",
+    "drawer-body", "task-partners"]) {
     nodes[name] = new Node(name === "agents-toggle" ? "button" : "div");
   }
-  const view = {session: "parent", state: {busy: false}};
+  const view = {session: "parent", state: {busy: false}, drawer: null};
+  const win = {freehandSplit: {open: id => opened.push(["split", id])},
+    parent: {freehandSplit: {openRelated: id => opened.push(["related", id])}}};
   const ctx = vm.createContext({
     document, view, icon: name => new Node(name), splitSession: split ? "parent" : null,
     atWork: state => state?.busy, guard: fn => fn, openSession: id => opened.push(["main", id]),
-    window: {freehandSplit: {open: id => opened.push(["split", id])},
-      parent: {freehandSplit: {openRelated: id => opened.push(["related", id])}}},
+    window: win,
+    openDrawer: (kind, title, tools, body) => {
+      view.drawer = kind; nodes["drawer-body"].replaceChildren(...body); win.freehandTasks.syncDrawer();
+    },
+    closeDrawer: () => { view.drawer = null; win.freehandTasks.syncDrawer(); },
     api: url => new Promise((resolve, reject) => requests.push({url, resolve, reject})),
     setTimeout: (fn, delay) => { timers.set(++sequence, {fn, delay}); return sequence; },
     clearTimeout: timer => timers.delete(timer),
@@ -54,6 +60,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const child = {id:"child", title:"<script>hello</script>", launch_model:"worker", launch_effort:"low",
   status:"running"};
 child.task_id = "develop";
+child.progress = {state: "working", detail: "Checking validation", updated_at: Date.now() / 1000};
+child.last_activity = Date.now() / 1000;
 const result = {parent:null, children:[child], total:1, running:1,
   tasks:[{id:"develop", title:"<script>Implement</script>", status:"in_progress"}]};
 
@@ -66,7 +74,21 @@ const result = {parent:null, children:[child], total:1, running:1,
   assert.equal(nodes["agents-count"].textContent, "Agents 1");
   assert.equal(nodes["task-board"].hidden, false);
   assert.equal(nodes["task-count"].textContent, "0/1");
+  assert.equal(nodes["task-progress"].max, 1);
+  assert.equal(nodes["task-progress"].value, 0);
+  assert.equal(nodes["tasks-toggle-count"].textContent, "Tasks 0/1");
+  assert.equal(view.drawer, null);
+  nodes["tasks-toggle"].click();
+  assert.equal(view.drawer, "session-tasks");
+  assert.equal(nodes["tasks-toggle"].attrs["aria-expanded"], "true");
+  assert.equal(nodes["drawer-body"].children[0], nodes["task-board"]);
+  assert.match(nodes["task-partners"].textContent, /Checking validation/);
+  assert.match(nodes["task-partners"].textContent, /Activity just now/);
+  assert.match(nodes["task-summary"].textContent, /0Completed1In progress0Pending0Blocked/);
   assert.match(nodes["task-list"].textContent, /<script>Implement<\/script>In progress/);
+  nodes["tasks-toggle"].click();
+  assert.equal(view.drawer, null);
+  assert.equal(nodes["tasks-toggle"].attrs["aria-expanded"], "false");
   assert.equal(nodes["task-list"].querySelectorAll("script").length, 0);
   assert.equal(nodes["agents-panel"].hidden, true);
   nodes["agents-toggle"].click();
@@ -95,6 +117,9 @@ const result = {parent:null, children:[child], total:1, running:1,
   assert.equal(nodes["agents-count"].textContent,"Agents 0");
   assert.equal(nodes["agents-list"].textContent,"");
   assert.equal(nodes["task-list"].textContent,"No tasks recorded for this session.");
+  assert.equal(nodes["task-count"].textContent, "0/0");
+  assert.equal(nodes["task-partners"].textContent, "No delegated agent in this session.");
+  assert.equal(nodes["tasks-toggle-count"].textContent, "Tasks");
   assert.equal([...timers.values()][0].delay,20000);
   view.state.busy = true;
   events["freehand-state"]();
@@ -104,8 +129,14 @@ const result = {parent:null, children:[child], total:1, running:1,
   assert.equal(timers.size,0); // a native-preview server without the endpoint does not get hammered
 
   const b = setup(true);
-  b.requests[0].resolve({parent:{id:"root",title:"Parent"},children:[],running:0,total:0});
+  b.requests[0].resolve({parent:{id:"root",title:"Parent"},children:[],running:0,total:0,
+    tasks:[{id:"other",title:"Child task",status:"completed"}]});
   await tick();
+  b.nodes["tasks-toggle"].click();
+  assert.equal(b.view.drawer,"session-tasks");
+  assert.equal(b.nodes["task-count"].textContent,"1/1");
+  assert.equal(b.nodes["task-progress"].value,1);
+  b.nodes["tasks-toggle"].click();
   b.nodes["agents-toggle"].click();
   b.nodes["agents-list"].querySelectorAll("button")[0].click();
   assert.deepEqual(b.opened,[["related","root"]]);

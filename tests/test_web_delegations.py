@@ -5,7 +5,7 @@ import pytest
 
 from freehand import session, taskboard
 from freehand.runtime import osutil
-from test_delegations import record, status
+from test_delegations import status
 import test_server
 import test_web_e2e
 
@@ -21,18 +21,40 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     other = session.create(tmp_path, interactive=True, overrides={"auth": "none"})
     session.set_title(parent, "Main session")
     session.set_title(child, "Review <script>source</script>")
-    record(parent, child, monkeypatch)
+    root = session.sessions_dir()
+    taskboard.change(root, parent.name, "add", "review", "Review <script>source</script>")
+    monkeypatch.setenv("FREEHAND_SESSION", str(parent))
+    with session.locked(parent):
+        taskboard.register_child(root, parent.name, "review", child)
+        taskboard.report(root, child.name, "working", "Reviewed <script>source</script>")
+    monkeypatch.delenv("FREEHAND_SESSION")
     status(child, "done")
-    taskboard.change(session.sessions_dir(), parent.name, "add", "review", "Review <script>source</script>")
-    taskboard.change(session.sessions_dir(), parent.name, "set", "review", "completed")
+    taskboard.change(root, parent.name, "set", "review", "completed")
     session.write_settings({"model_catalog_url": None, "auth": "none"})
     page = chrome_page
     page.navigate(client.base + "/?token=" + client.hub.token + "#" + parent.name)
     page.wait_for("view.session === " + json.dumps(parent.name) + " && !document.getElementById('agents-toggle').hidden")
     assert page.eval("document.getElementById('agents-panel').hidden") is True
-    assert page.eval("document.getElementById('task-board').hidden") is False
+    assert page.eval("document.querySelector('#side #task-board') === null")
+    assert page.eval("document.getElementById('drawer').hidden") is True
+    assert page.eval("document.getElementById('tasks-toggle-count').textContent") == "Tasks 1/1"
+    page.eval("document.getElementById('tasks-toggle').click()")
+    page.wait_for("view.drawer === 'session-tasks' && !document.getElementById('drawer').hidden")
+    assert page.eval("Boolean(document.querySelector('#drawer #task-board'))")
     assert page.eval("document.getElementById('task-count').textContent") == "1/1"
+    assert page.eval("document.getElementById('task-progress').value") == 1
     assert page.eval("document.querySelector('#task-list script') === null")
+    assert "Reviewed <script>source</script>" in page.eval("document.getElementById('task-partners').textContent")
+    assert page.eval("document.querySelector('#task-partners script') === null")
+    # The visible drawer keeps receiving the same authenticated task snapshots.
+    taskboard.change(session.sessions_dir(), parent.name, "add", "test", "Independent test")
+    taskboard.change(session.sessions_dir(), parent.name, "set", "test", "in_progress")
+    page.wait_for("document.getElementById('task-count').textContent === '1/2'", timeout=30)
+    assert page.eval("document.querySelector('#task-summary [data-status=in_progress] strong').textContent") == "1"
+    assert page.eval("document.getElementById('task-progress').max") == 2
+    page.eval("document.getElementById('drawer-close').click()")
+    assert page.eval("document.getElementById('drawer').hidden") is True
+    assert page.eval("document.getElementById('tasks-toggle').getAttribute('aria-expanded')") == "false"
     page.eval("document.getElementById('agents-toggle').click()")
     page.wait_for("!document.getElementById('agents-panel').hidden")
     text = page.eval("document.getElementById('agents-list').textContent")
@@ -42,6 +64,11 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     page.wait_for("Boolean(document.querySelector('.split-secondary iframe')?.contentDocument?."
                   "querySelector('#agents-toggle:not([hidden])'))")
     assert page.eval("view.session") == parent.name
+    page.eval("document.querySelector('.split-secondary iframe').contentDocument.getElementById('tasks-toggle').click()")
+    page.wait_for("!document.querySelector('.split-secondary iframe').contentDocument.getElementById('drawer').hidden")
+    assert page.eval("document.querySelector('.split-secondary iframe').contentDocument."
+                     "getElementById('task-count').textContent") == "0/0"
+    page.eval("document.querySelector('.split-secondary iframe').contentDocument.getElementById('drawer-close').click()")
     page.eval("document.querySelector('.split-secondary iframe').contentDocument.getElementById('agents-toggle').click()")
     page.wait_for("document.querySelector('.split-secondary iframe').contentDocument."
                   "getElementById('agents-list').textContent.includes('Main session')")
@@ -55,9 +82,13 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     assert "Main session" in page.eval("document.getElementById('agents-list').textContent")
     page.eval("document.querySelector('.agent-open').click()")
     page.wait_for("view.session === " + json.dumps(parent.name))
+    page.eval("document.getElementById('tasks-toggle').click()")
     page.eval("void openSession(" + json.dumps(other.name) + ")")
     page.wait_for("view.session === " + json.dumps(other.name) + " && document.getElementById('agents-count').textContent === 'Agents 0'")
     assert page.eval("document.getElementById('agents-list').textContent") == ""
+    assert page.eval("view.drawer") == "session-tasks"
+    assert page.eval("document.getElementById('task-count').textContent") == "0/0"
+    assert page.eval("document.getElementById('task-list').textContent") == "No tasks recorded for this session."
     assert not page.exceptions
 
 

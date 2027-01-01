@@ -11,6 +11,7 @@ const el = (tag, cls, text) => {
 };
 const ICONS = {
   filter: "M3 6h18M6 12h12M9 18h6",
+  checklist: "M3.5 6l2 2 3-3M11 7h9M3.5 12l2 2 3-3M11 13h9M4 19h4M11 19h9",
   menu: "M4 7h16M4 12h16M4 17h16", more: "M5 12h.01M12 12h.01M19 12h.01", send: "M12 19V5M5 12l7-7 7 7",
   moreVertical: "M12 5h.01M12 12h.01M12 19h.01", overview: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   stop: "M8.5 8.5h7v7h-7z", close: "M6 6l12 12M18 6L6 18", check: "M5 12.5l4.5 4.5L19 7.5",
@@ -4476,6 +4477,7 @@ async function openSession(id, carry = false, onOpen) {
   view.assetTicket = String(data.asset_ticket);
   scheduleAssetTicket(id, data.asset_ticket_expires_in);
   const switching = view.session !== id;
+  const keepTasks = switching && view.drawer === "session-tasks";
   if (switching) {
     closeDrawer();
     if (carry) {
@@ -4497,6 +4499,7 @@ async function openSession(id, carry = false, onOpen) {
   if (!splitSession) keep("freehand.lastSession", id);
   if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);    // Back goes to the one before
   drawOpening(data, switching && !carry);
+  if (keepTasks) window.freehandTasks?.open();
   window.freehandSuggestions?.resume();
   // Focus the loaded conversation now, not after the stream handshake: the person may navigate while it connects.
   if (typeof document === "undefined" || document.activeElement === focusStart
@@ -5966,10 +5969,12 @@ function openDrawer(kind, title, tools, body) {
       container.childNodes[i] || null); });
   } else container.replaceChildren(...body);
   $("drawer").classList.toggle("document-preview", kind === "files");
+  $("drawer").classList.toggle("session-task-drawer", kind === "session-tasks");
   $("drawer-body").scrollTop = 0;
   $("drawer").hidden = false;
   $("app").classList.add("drawer");
   window.freehandPanels?.drawTabs(kind);
+  window.freehandTasks?.syncDrawer();
   restoreReading(reading);
   $("app").classList.remove("nav");
   drawSideButtons();
@@ -5998,8 +6003,10 @@ function closeDrawer() {
   view.drawer = null;
   view.drawerCommit = null;
   $("drawer").hidden = true;
+  $("drawer").classList.remove("session-task-drawer");
   $("app").classList.remove("drawer", "nav");
   window.freehandPanels?.drawTabs(null);
+  window.freehandTasks?.syncDrawer();
   restoreReading(reading);
   drawSideButtons();
   if (returnFocus) {

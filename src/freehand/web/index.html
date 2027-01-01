@@ -76,10 +76,6 @@
         <div id="history-list"></div>
       </div>
     </nav>
-    <section id="task-board" class="task-board" aria-label="Session tasks" hidden>
-      <div class="task-board-heading"><h2>Session tasks</h2><span id="task-count" role="status"></span></div>
-      <ul id="task-list" class="task-list"></ul>
-    </section>
     <footer class="side-foot">
       <button id="settings" class="quiet" type="button"><span>Settings</span></button>
       <span id="service-wrap" hidden>
@@ -102,6 +98,10 @@
         <button id="agents-toggle" type="button" aria-controls="agents-panel" aria-expanded="false" hidden>
           <span id="agents-count"></span>
         </button>
+        <button id="tasks-toggle" type="button" aria-controls="drawer" aria-expanded="false"
+                aria-label="Session tasks" title="Session tasks" hidden>
+          <span id="tasks-toggle-count">Tasks</span>
+        </button>
         <button id="more" class="icon" type="button" title="Session menu" aria-label="Session menu"
                 aria-haspopup="menu" disabled></button>
         <button id="split-close" class="icon" type="button" title="Close pane" aria-label="Close pane" hidden></button>
@@ -110,10 +110,6 @@
     <section id="agents-panel" aria-label="Delegated agents" hidden>
       <div class="agents-heading"><h2>Delegated agents</h2><span id="agents-detail" role="status"></span></div>
       <ul id="agents-list"></ul>
-      <section id="pane-task-board" class="task-board" aria-label="Session tasks" hidden>
-        <div class="task-board-heading"><h2>Session tasks</h2><span id="pane-task-count" role="status"></span></div>
-        <ul id="pane-task-list" class="task-list"></ul>
-      </section>
     </section>
 
     <div id="findbar" role="search" hidden>
@@ -162,7 +158,21 @@
   <aside id="drawer" hidden aria-label="Details">
     <header><h2 id="drawer-title"></h2><span id="drawer-tools"></span>
       <button id="drawer-close" class="icon" type="button" aria-label="Close"></button></header>
-    <div id="drawer-body"></div>
+    <div id="drawer-body">
+      <section id="task-board" class="task-board" aria-label="Session task progress" hidden>
+        <div class="task-board-summary">
+          <div class="task-board-heading">
+            <span>Overall progress</span><strong id="task-count" role="status">0/0</strong>
+          </div>
+          <progress id="task-progress" max="1" value="0" aria-label="Completed tasks"></progress>
+          <div id="task-summary" class="task-summary"></div>
+        </div>
+        <div class="task-list-heading">Partner agents</div>
+        <div id="task-partners" class="task-partners"></div>
+        <div class="task-list-heading">Task list</div>
+        <ul id="task-list" class="task-list"></ul>
+      </section>
+    </div>
   </aside>
 </div>
 

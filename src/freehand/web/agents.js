@@ -12,6 +12,7 @@
   const states = {
     running: "Running", completed: "Completed", idle: "Idle", failed: "Failed",
     interrupted: "Interrupted", starting: "Not started", unknown: "Unknown",
+    blocked: "Blocked", needs_feedback: "Needs feedback",
   };
   const validId = id => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(id);
   const el = (tag, cls, text) => {
@@ -22,38 +23,152 @@
   };
   let sid = null, generation = 0, timer = 0, signature = "", data = null, unavailable = false;
   let inflight = false, busySeen = false;
-  const board = document.getElementById(splitSession ? "pane-task-board" : "task-board");
-  const taskList = document.getElementById(splitSession ? "pane-task-list" : "task-list");
-  const taskCount = document.getElementById(splitSession ? "pane-task-count" : "task-count");
+  // Each window/pane owns its own native right drawer and session-local board.
+  const taskToggle = document.getElementById("tasks-toggle");
+  const toggleCount = document.getElementById("tasks-toggle-count");
+  const board = document.getElementById("task-board");
+  const taskList = document.getElementById("task-list");
+  const taskCount = document.getElementById("task-count");
+  const taskProgress = document.getElementById("task-progress");
+  const taskSummary = document.getElementById("task-summary");
+  const partners = document.getElementById("task-partners");
   const taskStates = {pending: "Pending", in_progress: "In progress", completed: "Completed", blocked: "Blocked"};
   let taskSignature = "";
+  if (taskToggle) taskToggle.prepend(icon("checklist"));
+
+  function syncDrawer() {
+    taskToggle?.setAttribute("aria-expanded", String(view.drawer === "session-tasks"));
+  }
+
+  function clearTasks(message) {
+    if (!board || !taskList || !taskCount || !taskProgress || !taskSummary) return;
+    taskCount.textContent = "—";
+    taskProgress.max = 1;
+    taskProgress.value = 0;
+    taskSummary.replaceChildren();
+    if (partners) partners.replaceChildren();
+    taskList.replaceChildren(el("li", "task-board-empty", message));
+    if (toggleCount) toggleCount.textContent = "Tasks";
+    taskSignature = "";
+  }
+
+  function openTasks() {
+    if (!view.session || !board) return;
+    sync();
+    board.hidden = false;
+    openDrawer("session-tasks", "Session tasks", [], [board]);
+    syncDrawer();
+  }
+  if (taskToggle) {
+    taskToggle.addEventListener("click", () => {
+      if (view.drawer === "session-tasks") closeDrawer();
+      else openTasks();
+    });
+  }
+  window.freehandTasks = {open: openTasks, syncDrawer};
+
+  function shownState(child) {
+    const state = Object.hasOwn(states, child.status) ? child.status : "unknown";
+    return state === "running" && ["blocked", "needs_feedback"].includes(child.progress?.state)
+      ? child.progress.state : state;
+  }
+
+  function renderPartners(children) {
+    if (!partners) return;
+    const cards = children.map(child => {
+      const progress = child.progress;
+      const state = Object.hasOwn(states, child.status) ? child.status : "unknown";
+      const reporting = progress && ["blocked", "needs_feedback"].includes(progress.state);
+      // The live lease remains the source of truth. An explicit report may precede the worker's exit.
+      const shown = shownState(child);
+      const card = el("div", "task-partner");
+      const open = el("button", "task-partner-open");
+      open.type = "button";
+      open.title = `Open ${child.title || "agent"}`;
+      open.dataset.agentId = child.id;
+      open.onclick = () => go(child.id, child.title);
+      const glyph = el("span", "agent-glyph");
+      glyph.append(icon("branch"));
+      const identity = el("span", "agent-body");
+      identity.append(el("span", "agent-title", child.launch_model || "Agent"),
+        el("span", "agent-meta", child.launch_effort || "Delegated worker"));
+      const badge = el("span", "agent-status", states[shown]);
+      badge.dataset.status = shown;
+      open.append(glyph, identity, badge);
+      card.append(open);
+      if (typeof progress?.detail === "string" && progress.detail)
+        card.append(el("p", "task-partner-detail", progress.detail));
+      else if (child.title) card.append(el("p", "task-partner-detail", child.title));
+      if (Number.isFinite(child.last_activity) && child.last_activity > 0) {
+        const age = Math.max(0, Math.floor(Date.now() / 1000 - child.last_activity));
+        const text = age < 20 ? "Activity just now" : age < 60 ? "Activity < 1 min ago" :
+          `Activity ${Math.floor(age / 60)} min ago`;
+        const note = el("p", "task-partner-age", text);
+        note.title = new Date(child.last_activity * 1000).toLocaleString();
+        card.append(note);
+        if (state === "running" && age > 180 && !reporting) {
+          card.append(el("p", "task-partner-age", "No recent recorded activity · still running"));
+        }
+      }
+      if (state === "running" && reporting)
+        card.append(el("p", "task-partner-age", "Yielding control after the current tool batch"));
+      return card;
+    });
+    const focused = partners.contains(document.activeElement) ? document.activeElement.dataset.agentId : null;
+    partners.replaceChildren(...(cards.length ? cards : [el("div", "task-board-empty", "No delegated agent in this session.")]));
+    if (focused) partners.querySelectorAll("button").forEach(button => {
+      if (button.dataset.agentId === focused) button.focus();
+    });
+  }
 
   function renderTasks(result, children) {
-    if (!board || !taskList || !taskCount) return;
-    if (!Object.hasOwn(result, "tasks")) { board.hidden = true; return; }
+    if (!board || !taskList || !taskCount || !taskProgress || !taskSummary || !taskToggle || !toggleCount) return;
+    if (!Object.hasOwn(result, "tasks")) {
+      taskToggle.hidden = true;
+      clearTasks("Task tracking is unavailable on this service.");
+      return;
+    }
+    taskToggle.hidden = false;
     board.hidden = false;
     const tasks = Array.isArray(result.tasks) ? result.tasks.filter(t =>
       validId(t.id) && Object.hasOwn(taskStates, t.status) && typeof t.title === "string") : [];
-    taskCount.textContent = result.tasks === null ? "Unavailable" :
-      tasks.length ? `${tasks.filter(t => t.status === "completed").length}/${tasks.length}` : "0";
-    const next = JSON.stringify([result.tasks, children.map(c => [c.id, c.task_id, c.status, c.title])]);
+    const counts = {completed: 0, in_progress: 0, pending: 0, blocked: 0};
+    for (const task of tasks) counts[task.status]++;
+    const known = Array.isArray(result.tasks);
+    taskCount.textContent = known ? `${counts.completed}/${tasks.length}` : "Unavailable";
+    toggleCount.textContent = known && tasks.length ? `Tasks ${taskCount.textContent}` : "Tasks";
+    taskToggle.title = known ? `Session tasks · ${counts.completed} of ${tasks.length} complete` : "Task data unavailable";
+    taskToggle.setAttribute("aria-label", taskToggle.title);
+    taskToggle.classList.toggle("tasks-active", counts.in_progress > 0);
+    taskProgress.max = Math.max(1, tasks.length);
+    taskProgress.value = counts.completed;
+    renderPartners(children);
+    const next = JSON.stringify([result.tasks, children.map(c => [c.id, c.task_id, shownState(c), c.title])]);
     if (next === taskSignature) return;
     taskSignature = next;
+    taskSummary.replaceChildren(...(known ? Object.entries(counts).map(([state, n]) => {
+      const stat = el("div", "task-summary-item");
+      stat.dataset.status = state;
+      stat.append(el("strong", "", String(n)), el("span", "", taskStates[state]));
+      return stat;
+    }) : []));
     const focus = taskList.contains(document.activeElement) ? document.activeElement.dataset.agentId : null;
-    const rows = tasks.map(task => {
+    const rows = tasks.map((task, index) => {
       const li = el("li", "task-board-row");
+      li.dataset.status = task.status;
       const primary = el("div", "task-board-primary");
       const badge = el("span", "task-mark", task.status === "completed" ? "✓" :
         task.status === "in_progress" ? "◉" : task.status === "blocked" ? "!" : "○");
       badge.dataset.status = task.status;
-      badge.setAttribute("aria-label", taskStates[task.status]);
-      badge.title = taskStates[task.status];
+      badge.setAttribute("aria-hidden", "true");
+      const description = el("div", "task-board-description");
       const title = el("span", "task-board-title", task.title);
       title.title = task.title;
-      primary.append(badge, title);
-      li.append(primary, el("span", "task-board-state", taskStates[task.status]));
+      description.append(title, el("span", "task-board-state", taskStates[task.status]));
+      primary.append(badge, description, el("span", "task-position", String(index + 1).padStart(2, "0")));
+      li.append(primary);
       for (const child of children.filter(c => c.task_id === task.id)) {
-        const link = el("button", "task-board-agent", `${child.launch_model || "Agent"} · ${states[child.status] || "Unknown"}`);
+        const link = el("button", "task-board-agent", `${child.launch_model || "Agent"} · ${states[shownState(child)]}`);
         link.type = "button";
         link.dataset.agentId = child.id;
         link.title = `Open ${child.title || "agent"}`;
@@ -110,7 +225,7 @@
     body.append(meta);
     open.append(glyph, body);
     if (!parent) {
-      const state = Object.hasOwn(states, item.status) ? item.status : "unknown";
+      const state = shownState(item);
       const status = el("span", "agent-status", states[state]);
       status.dataset.status = state;
       open.append(status);
@@ -162,7 +277,8 @@
     if (revision !== generation || !id || unavailable) return;
     clearTimeout(timer);
     const fast = atWork(view.state) || data?.running > 0;
-    timer = setTimeout(() => refresh(id, revision), fast ? 2500 : panel.hidden ? 20000 : 6000);
+    const visible = !panel.hidden || view.drawer === "session-tasks";
+    timer = setTimeout(() => refresh(id, revision), fast ? 2500 : visible ? 6000 : 20000);
   }
 
   async function refresh(id, revision) {
@@ -175,11 +291,14 @@
     } catch (error) {
       if (revision !== generation || view.session !== id) return;
       // A previous runtime (including the Rust preview) need not implement the endpoint.
-      if (error.httpStatus === 404 || error.code === "stale") { unavailable = true; toggle.hidden = true; if (board) board.hidden = true; expand(false); }
-      else if (data && !toggle.hidden) {
+      if (error.httpStatus === 404 || error.code === "stale") {
+        unavailable = true; toggle.hidden = true; expand(false);
+        if (taskToggle) taskToggle.hidden = true;
+        clearTasks("Task tracking is unavailable on this service.");
+      } else if (data && !toggle.hidden) {
         details.textContent = "Connection interrupted · last known status";
         if (taskCount) taskCount.textContent = "Last known";
-      }
+      } else clearTasks("Could not load session tasks. Retrying…");
     } finally {
       if (revision === generation) { inflight = false; schedule(id, revision); }
     }
@@ -205,9 +324,14 @@
     data = null;
     signature = "";
     toggle.hidden = true;
-    if (board) board.hidden = true;
-    if (taskList) taskList.replaceChildren();
-    taskSignature = "";
+    if (taskToggle) {
+      taskToggle.hidden = !sid;
+      taskToggle.classList.toggle("tasks-active", false);
+      taskToggle.title = "Session tasks";
+      taskToggle.setAttribute("aria-label", "Session tasks");
+    }
+    clearTasks("Loading session tasks…");
+    syncDrawer();
     expand(false);
     list.replaceChildren();
     if (sid) void refresh(sid, generation);
