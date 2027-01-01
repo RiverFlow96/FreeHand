@@ -81,10 +81,12 @@ def test_actual_harness_delegate_and_task_lifecycle(tmp_path, monkeypatch, isola
         assert body["model"] == "fake-child"
         reached.set()
         assert release.wait(15)
-        return [say("Implemented and tested")]
+        return [call("bash", 1, command="printf 'CHILD_ONLY_MARKER'; echo TEST_OK")]
 
+    report = "Implemented and tested " + "x" * 5000 + "CHILD_REPORT_TAIL"
     fake = FakeResponses([[call("bash", 1, command=cmd)], child_response,
-                          [call("bash", 2, command=finish)], [say("Parent verified")]])
+                          [say(report)], [call("bash", 2, command=finish)],
+                          [say("Parent verified")]])
     session.write_settings({"api_base": fake.url, "auth": "none", "model": "fake-parent",
                             "model_catalog_url": None, "auto_titles": False})
     result = []
@@ -104,7 +106,16 @@ def test_actual_harness_delegate_and_task_lifecycle(tmp_path, monkeypatch, isola
     assert result == [0]
     assert taskboard.read(root, parent.name)[0]["status"] == "completed"
     assert delegations.relations(parent.name)["children"][0]["status"] == "completed"
-    assert len(fake.requests) == 4
+    assert len(fake.requests) == 5
+    # The child sees its own command output; the parent receives only the bounded result, not its events.
+    assert "CHILD_ONLY_MARKER" in json.dumps(fake.requests[2])
+    assert "CHILD_ONLY_MARKER" not in json.dumps(fake.requests[3])
+    assert "Implemented and tested" in json.dumps(fake.requests[3])
+    assert "reasoning_tokens" in json.dumps(fake.requests[3])
+    assert "CHILD_REPORT_TAIL" not in json.dumps(fake.requests[3])
+    assert "summary_truncated" in json.dumps(fake.requests[3])
+    child = delegations.relations(parent.name)["children"][0]["id"]
+    assert report in (root / child / "log" / "result.md").read_text()
 
 
 @pytest.mark.skipif(not osutil.can_lock(), reason="runtime leases unavailable")
@@ -151,3 +162,18 @@ def test_corrupt_or_linked_board_does_not_overwrite_external_file(tmp_path, isol
     with pytest.raises(ValueError, match="Invalid task board"):
         taskboard.change(session.sessions_dir(), parent.name, "add", "x", "Task")
     assert outside.read_text() == '{"tasks": []}'
+
+
+def test_compact_events_omit_output_but_preserve_stream_option():
+    import io
+    from freehand.ui import JsonEvents
+
+    out = io.StringIO()
+    compact = JsonEvents(out, compact=True)
+    compact("stream", {})   # does not inspect or serialize activity
+    compact("tool_end", {"name": "bash", "result": "secret-long-log"})
+    compact.emit({"type": "result", "summary": "verified"})
+    assert json.loads(out.getvalue()) == {"type": "result", "summary": "verified"}
+    full = io.StringIO()
+    JsonEvents(full)("tool_end", {"name": "bash", "result": "full-log"})
+    assert json.loads(full.getvalue())["result"] == "full-log"

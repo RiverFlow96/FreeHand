@@ -3601,14 +3601,18 @@ class JsonEvents:
 
     STREAM = {"response.output_text.delta": "text", "response.reasoning_summary_text.delta": "reasoning"}
 
-    def __init__(self, out: Any) -> None:
+    def __init__(self, out: Any, *, compact: bool = False) -> None:
         self.out = out
+        self.compact = compact
 
     def emit(self, obj: dict[str, Any]) -> None:
         self.out.write(json.dumps(obj, ensure_ascii=False) + "\n")
         self.out.flush()
 
     def __call__(self, kind: str, data: dict[str, Any]) -> None:
+        if self.compact:
+            # The child still records its journal and outputs. Do not feed those back into the parent's context.
+            return
         if kind == "stream":
             name = self.STREAM.get(data["event"])
             if name:
@@ -3635,7 +3639,7 @@ JSON_SCHEMA = 1          # of the events `-p --json` prints; raised when an even
 
 
 def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, message: str | None = None,
-                 overrides: dict[str, Any] | None = None) -> tuple[int, str]:
+                 overrides: dict[str, Any] | None = None, compact_json: bool = False) -> tuple[int, str]:
     """Run a session without the interface. A new one works on its task.md; with *message* an earlier one gets that
     as its next message (*overrides*: the model and effort for this run) and ends when the model replies."""
     agent = Agent(session_dir)
@@ -3647,7 +3651,7 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
         saved_cfg = {}
     workdir = Path((saved_cfg.get("workdir") if isinstance(saved_cfg, dict) else None) or Path.cwd())
     hooks.attach(agent, session_dir, workdir)
-    renderer: Any = (JsonEvents(json_out) if json_out is not None else
+    renderer: Any = (JsonEvents(json_out, compact=compact_json) if json_out is not None else
                      Renderer(console, workdir=workdir,
                               theme=session.load_settings().get("theme")))
     agent.observer = renderer
@@ -3701,10 +3705,19 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
         renderer.close_line()
     meta = agent.meta
     if json_out is not None:
-        renderer.emit({"type": "result", "status": status, "summary": summary,
-                       "session": str(session_dir), "model": agent.cfg.get("model"),
-                       "usage": {k: meta.get(k) for k in ("model_calls", "tool_calls", "input_tokens", "cached_tokens",
-                                                          "cache_write_tokens", "output_tokens", "cost_usd")}})
+        result = {"type": "result", "status": status, "summary": summary,
+                  "session": str(session_dir), "model": agent.cfg.get("model"),
+                  "usage": {k: meta.get(k) for k in ("model_calls", "tool_calls", "input_tokens", "cached_tokens",
+                                                    "cache_write_tokens", "output_tokens", "cost_usd")}}
+        if compact_json:
+            report = str(summary or "")
+            result["summary"] = report[:4000]
+            result["summary_truncated"] = len(report) > 4000
+            result["result_path"] = str(agent.log_dir / "result.md")
+            result["usage"]["reasoning_tokens"] = meta.get("reasoning_tokens")
+            if not meta.get("cost_known", True):
+                result["usage"]["cost_usd"] = None
+        renderer.emit(result)
         return rc, ""
     renderer.gap("done")
     # one line, which the terminal wraps if it must: rich broke it before "session", leaving a " ·" at the end

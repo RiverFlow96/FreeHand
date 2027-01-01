@@ -152,7 +152,7 @@ def note(command: str) -> str:
     return (
         "<threadcrest_work_tracking>\n"
         "For multi-step work, maintain a short real task list using these local Bash commands "
-        "(no additional model request):\n"
+        "(local state only):\n"
         f"{command} tasks add ID 'Short task title'\n"
         f"{command} tasks set ID in_progress\n"
         f"{command} tasks list\n"
@@ -161,7 +161,11 @@ def note(command: str) -> str:
         "so the actual child session appears in the Agents panel:\n"
         f"{command} delegate --task-id ID --model MODEL --effort LEVEL --prompt 'Specific task'\n"
         "Use exact available model/effort, same configured account and Standard speed. The command waits for "
-        "the child; set Bash timeout appropriately. Inspect its actual result before completing the task. "
-        "Delegation uses the selected account quota. Never delegate without authorization, exceed budget, or invent progress.\n"
+        "the child; set Bash timeout appropriately. Give the worker acceptance criteria and request changed files, "
+        "test commands/results and remaining risks. Prefer local deterministic checks (tests, lint, build), "
+        "then inspect the compact result and targeted diff; review security, integration and failures deeply. "
+        "Do not reimplement or reread everything, or launch a separate reviewer by default. "
+        "Use one agent for simple tasks; delegation consumes the selected account quota. "
+        "Never delegate without authorization, exceed budget, or invent progress.\n"
         "</threadcrest_work_tracking>"
     )

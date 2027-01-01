@@ -620,7 +620,7 @@ def startup_error(problem: str, code: str, as_json: bool) -> int:
 
 def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = False, *, cont: bool = False,
               resume: str | None = None, fork: bool = False,
-              delegation: tuple[str, str] | None = None) -> int:
+              delegation: tuple[str, str] | None = None, compact_json: bool = False) -> int:
     """Headless: one task, activity on stderr, the model's final reply on stdout. With *cont* or *resume* the
     task is the next message of an earlier session; *fork* goes on in a copy of it; `-` reads the task from
     standard input."""
@@ -705,7 +705,7 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
             delegations.register(d, task)
         (d / "task.md").write_text(session.context_block(cwd, project=trusted)
                                    + task + "\n", encoding="utf-8")
-        rc, summary = ui.run_headless(d, console=console, json_out=json_out)
+        rc, summary = ui.run_headless(d, console=console, json_out=json_out, compact_json=compact_json)
     if summary:
         # the answer is what stdout is for: `x=$(freehand -p ...)` must not take an error for one
         print(summary, file=sys.stdout if rc == 0 else sys.stderr)
@@ -727,7 +727,7 @@ def cmd_delegate(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         return startup_error(str(exc), "invalid_delegation", True)
     return run_print(args.prompt, Path.cwd(), {"model": args.model, "reasoning_effort": args.effort},
-                     True, delegation=(parent, args.task_id))
+                     True, delegation=(parent, args.task_id), compact_json=not args.events)
 
 
 VALUE_OPTIONS = {"-p", "--print", "--model", "--effort", "--provider", "--api-base", "--api-key-env"}
@@ -1480,6 +1480,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", required=True)
     p.add_argument("--effort", required=True, choices=["none", "low", "medium", "high", "xhigh", "max"])
     p.add_argument("--prompt", required=True)
+    p.add_argument("--events", action="store_true", help="emit the complete child event stream instead of a compact result")
     p.set_defaults(func=cmd_delegate)
     sub.add_parser("skills", help="list the skills a session here is told about").set_defaults(func=cmd_skills)
     p = sub.add_parser("mcp", help="MCP servers: list, add, remove; `tools` and `call` reach one from a command")
