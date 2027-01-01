@@ -2168,3 +2168,13 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
 #check-updates[aria-busy="true"] .i { animation: update-check-spin 1s linear infinite; }
 @keyframes update-check-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #check-updates[aria-busy="true"] .i { animation: none; } }
+
+.agent-history-wrap, .agent-history-content { list-style: none; padding: 0; margin: 0; min-width: 0; }
+.agent-history-summary { display: flex; align-items: center; gap: 7px; min-height: 34px;
+  padding: 5px 6px; color: var(--muted); font-size: var(--text-s); cursor: pointer; list-style: none; }
+.agent-history-summary::-webkit-details-marker { display: none; }
+.agent-history-summary::before { content: "▸"; }
+.agent-history[open] > .agent-history-summary::before { content: "▾"; }
+.agent-history-summary:hover { color: var(--ink); }
+.agent-history-warning { color: var(--amber); margin-left: auto; }
+.task-partners .agent-history-content { display: grid; gap: 8px; }

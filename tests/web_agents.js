@@ -25,8 +25,10 @@ function setup(split = false) {
     replaceChildren(...nodes) { this.children = nodes; this.value = ""; }
     contains(node) { return this === node || this.children.some(child => child.contains(node)); }
     querySelectorAll(tag) {
-      return this.children.flatMap(c => [...(c.tag === tag ? [c] : []), ...c.querySelectorAll(tag)]);
+      const matches = c => tag.startsWith(".") ? (c.className || "").split(" ").includes(tag.slice(1)) : c.tag === tag;
+      return this.children.flatMap(c => [...(matches(c) ? [c] : []), ...c.querySelectorAll(tag)]);
     }
+    querySelector(tag) { return this.querySelectorAll(tag)[0] || null; }
     addEventListener(name, cb) { this.events[name] = cb; }
     focus() { document.activeElement = this; }
     click() { (this.events.click || this.onclick)?.(); }
@@ -127,6 +129,26 @@ const result = {parent:null, children:[child], total:1, running:1,
   requests[3].reject({httpStatus:404});
   await tick();
   assert.equal(timers.size,0); // a native-preview server without the endpoint does not get hammered
+
+  // Finished agents fold into history; a resumed agent returns to the active list without deleting its ID.
+  const h = setup();
+  const finished = {...child, id: "finished", status: "completed"};
+  const idle = {...child, id: "old", status: "idle"};
+  h.requests[0].resolve({...result, children:[child, finished, idle], total:3, running:1});
+  await tick();
+  assert.equal(h.nodes["agents-count"].textContent, "Agents 1");
+  let history = h.nodes["agents-list"].querySelector(".agent-history");
+  assert.equal(history.open, false);
+  assert.match(history.textContent, /Agent history \(2\)/);
+  history.open = true;
+  const poll = [...h.timers.values()][0];
+  h.timers.clear(); poll.fn();
+  h.requests[1].resolve({...result, children:[child, {...finished,status:"running"},idle], total:3, running:2});
+  await tick();
+  assert.equal(h.nodes["agents-count"].textContent, "Agents 2");
+  history = h.nodes["agents-list"].querySelector(".agent-history");
+  assert.equal(history.open, true);
+  assert.match(history.textContent, /Agent history \(1\)/);
 
   const b = setup(true);
   b.requests[0].resolve({parent:{id:"root",title:"Parent"},children:[],running:0,total:0,

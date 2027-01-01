@@ -60,6 +60,11 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     text = page.eval("document.getElementById('agents-list').textContent")
     assert "Review <script>source</script>" in text and "worker-a" in text and "Completed" in text
     assert page.eval("document.querySelector('#agents-list script') === null")
+    assert page.eval("document.querySelector('#agents-list .agent-history').open") is False
+    assert page.eval("document.querySelector('#agents-count').textContent") == "Agents 0"
+    assert page.eval("document.querySelector('#agents-list .agent-history .agent-beside').checkVisibility()") is False
+    page.eval("document.querySelector('#agents-list .agent-history summary').click()")
+    assert page.eval("document.querySelector('#agents-list .agent-history').open") is True
     page.eval("document.querySelector('.agent-beside').click()")
     page.wait_for("Boolean(document.querySelector('.split-secondary iframe')?.contentDocument?."
                   "querySelector('#agents-toggle:not([hidden])'))")
@@ -76,7 +81,8 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     assert page.eval("view.session") == parent.name
     page.eval(f"void window.freehandSplit.close({json.dumps(child.name)})")
     page.wait_for("document.querySelectorAll('.split-secondary').length === 0")
-    page.eval("document.querySelector('.agent-open').click()")
+    page.eval("document.querySelector('#agents-list .agent-history').open = true; "
+              "document.querySelector('.agent-open').click()")
     page.wait_for("view.session === " + json.dumps(child.name) + " && !document.getElementById('agents-toggle').hidden")
     page.eval("document.getElementById('agents-toggle').click()")
     assert "Main session" in page.eval("document.getElementById('agents-list').textContent")

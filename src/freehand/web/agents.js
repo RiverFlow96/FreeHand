@@ -73,9 +73,26 @@
       ? child.progress.state : state;
   }
 
+  // Historical agents retain their session and task links. A resumed worker automatically moves back to active.
+  const isHistorical = child => ["completed", "idle", "interrupted", "failed"].includes(shownState(child));
+  function historySection(items, renderItem, open, listed = false) {
+    const group = el("details", "agent-history");
+    group.open = open;
+    const summary = el("summary", "agent-history-summary", `Agent history (${items.length})`);
+    const failures = items.filter(item => ["failed", "interrupted"].includes(shownState(item))).length;
+    if (failures) summary.append(el("span", "agent-history-warning", `${failures} need review`));
+    const content = el(listed ? "ul" : "div", "agent-history-content");
+    content.append(...items.map(renderItem));
+    group.append(summary, content);
+    if (!listed) return group;
+    const wrapper = el("li", "agent-history-wrap");
+    wrapper.append(group);
+    return wrapper;
+  }
+
   function renderPartners(children) {
     if (!partners) return;
-    const cards = children.map(child => {
+    const cardFor = child => {
       const progress = child.progress;
       const state = Object.hasOwn(states, child.status) ? child.status : "unknown";
       const reporting = progress && ["blocked", "needs_feedback"].includes(progress.state);
@@ -113,9 +130,16 @@
       if (state === "running" && reporting)
         card.append(el("p", "task-partner-age", "Yielding control after the current tool batch"));
       return card;
-    });
+    };
     const focused = partners.contains(document.activeElement) ? document.activeElement.dataset.agentId : null;
-    partners.replaceChildren(...(cards.length ? cards : [el("div", "task-board-empty", "No delegated agent in this session.")]));
+    const historyOpen = Boolean(partners.querySelector(".agent-history")?.open);
+    const active = children.filter(child => !isHistorical(child));
+    const history = children.filter(isHistorical);
+    const cards = active.map(cardFor);
+    if (!active.length) cards.push(el("div", "task-board-empty", history.length
+      ? "No active delegated agents." : "No delegated agent in this session."));
+    if (history.length) cards.push(historySection(history, cardFor, historyOpen));
+    partners.replaceChildren(...cards);
     if (focused) partners.querySelectorAll("button").forEach(button => {
       if (button.dataset.agentId === focused) button.focus();
     });
@@ -254,18 +278,23 @@
     const active = Number.isSafeInteger(result.running) ? result.running : 0;
     renderTasks(result, children);
     toggle.hidden = false;
-    const label = total || result.truncated ? `Agents ${total}${result.truncated ? "+" : ""}` : parent ? "Parent" : "Agents 0";
+    const liveChildren = children.filter(child => !isHistorical(child));
+    const history = children.filter(isHistorical);
+    const label = total || result.truncated ? `Agents ${liveChildren.length}` : parent ? "Parent" : "Agents 0";
     count.textContent = label;
     toggle.classList.toggle("agents-active", active > 0);
-    toggle.title = total || result.truncated ? `${total} delegated agents found · ${active} running` : parent ? "Open parent session" : "No tracked agents";
+    toggle.title = total || result.truncated ? `${liveChildren.length} active · ${total} total delegated agents` : parent ? "Open parent session" : "No tracked agents";
     toggle.setAttribute("aria-label", toggle.title);
-    details.textContent = total || result.truncated ? `${active} running · ${total} ${result.truncated ? "found · limited list" : "total"}` :
+    details.textContent = total || result.truncated ? `${active} running · ${history.length} in history${result.truncated ? " · limited list" : ""}` :
       parent ? "Delegated session" : "No tracked agents. Use the Threadcrest delegate command.";
     const next = JSON.stringify([parent, children]);
     if (signature === next) return;
     signature = next;
     const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
-    list.replaceChildren(...[...(parent ? [row(parent, true)] : []), ...children.map(item => row(item))]);
+    const historyOpen = Boolean(list.querySelector(".agent-history")?.open);
+    const rows = [...(parent ? [row(parent, true)] : []), ...liveChildren.map(item => row(item))];
+    if (history.length) rows.push(historySection(history, item => row(item), historyOpen, true));
+    list.replaceChildren(...rows);
     if (focused?.agentId) {
       const target = [...list.querySelectorAll("button")].find(button =>
         button.dataset.agentId === focused.agentId && button.dataset.agentSplit === focused.agentSplit);
