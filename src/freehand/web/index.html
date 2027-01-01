@@ -76,6 +76,10 @@
         <div id="history-list"></div>
       </div>
     </nav>
+    <section id="task-board" class="task-board" aria-label="Session tasks" hidden>
+      <div class="task-board-heading"><h2>Session tasks</h2><span id="task-count" role="status"></span></div>
+      <ul id="task-list" class="task-list"></ul>
+    </section>
     <footer class="side-foot">
       <button id="settings" class="quiet" type="button"><span>Settings</span></button>
       <span id="service-wrap" hidden>
@@ -106,6 +110,10 @@
     <section id="agents-panel" aria-label="Delegated agents" hidden>
       <div class="agents-heading"><h2>Delegated agents</h2><span id="agents-detail" role="status"></span></div>
       <ul id="agents-list"></ul>
+      <section id="pane-task-board" class="task-board" aria-label="Session tasks" hidden>
+        <div class="task-board-heading"><h2>Session tasks</h2><span id="pane-task-count" role="status"></span></div>
+        <ul id="pane-task-list" class="task-list"></ul>
+      </section>
     </section>
 
     <div id="findbar" role="search" hidden>

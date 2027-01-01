@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from freehand import session
+from freehand import session, taskboard
 from freehand.runtime import osutil
 from test_delegations import record, status
 import test_server
@@ -23,11 +23,16 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     session.set_title(child, "Review <script>source</script>")
     record(parent, child, monkeypatch)
     status(child, "done")
+    taskboard.change(session.sessions_dir(), parent.name, "add", "review", "Review <script>source</script>")
+    taskboard.change(session.sessions_dir(), parent.name, "set", "review", "completed")
     session.write_settings({"model_catalog_url": None, "auth": "none"})
     page = chrome_page
     page.navigate(client.base + "/?token=" + client.hub.token + "#" + parent.name)
     page.wait_for("view.session === " + json.dumps(parent.name) + " && !document.getElementById('agents-toggle').hidden")
     assert page.eval("document.getElementById('agents-panel').hidden") is True
+    assert page.eval("document.getElementById('task-board').hidden") is False
+    assert page.eval("document.getElementById('task-count').textContent") == "1/1"
+    assert page.eval("document.querySelector('#task-list script') === null")
     page.eval("document.getElementById('agents-toggle').click()")
     page.wait_for("!document.getElementById('agents-panel').hidden")
     text = page.eval("document.getElementById('agents-list').textContent")
@@ -51,7 +56,7 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     page.eval("document.querySelector('.agent-open').click()")
     page.wait_for("view.session === " + json.dumps(parent.name))
     page.eval("void openSession(" + json.dumps(other.name) + ")")
-    page.wait_for("view.session === " + json.dumps(other.name) + " && document.getElementById('agents-toggle').hidden")
+    page.wait_for("view.session === " + json.dumps(other.name) + " && document.getElementById('agents-count').textContent === 'Agents 0'")
     assert page.eval("document.getElementById('agents-list').textContent") == ""
     assert not page.exceptions
 

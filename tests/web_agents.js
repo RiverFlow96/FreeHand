@@ -31,7 +31,8 @@ function setup(split = false) {
     focus() { document.activeElement = this; }
     click() { (this.events.click || this.onclick)?.(); }
   }
-  for (const name of ["agents-toggle", "agents-panel", "agents-count", "agents-list", "agents-detail"]) {
+  for (const name of ["agents-toggle", "agents-panel", "agents-count", "agents-list", "agents-detail",
+    "task-board", "task-list", "task-count", "pane-task-board", "pane-task-list", "pane-task-count"]) {
     nodes[name] = new Node(name === "agents-toggle" ? "button" : "div");
   }
   const view = {session: "parent", state: {busy: false}};
@@ -52,7 +53,9 @@ function setup(split = false) {
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const child = {id:"child", title:"<script>hello</script>", launch_model:"worker", launch_effort:"low",
   status:"running"};
-const result = {parent:null, children:[child], total:1, running:1};
+child.task_id = "develop";
+const result = {parent:null, children:[child], total:1, running:1,
+  tasks:[{id:"develop", title:"<script>Implement</script>", status:"in_progress"}]};
 
 (async () => {
   const a = setup(), {nodes, requests, timers, view, events, opened} = a;
@@ -61,6 +64,10 @@ const result = {parent:null, children:[child], total:1, running:1};
   await tick();
   assert.equal(nodes["agents-toggle"].hidden, false);
   assert.equal(nodes["agents-count"].textContent, "Agents 1");
+  assert.equal(nodes["task-board"].hidden, false);
+  assert.equal(nodes["task-count"].textContent, "0/1");
+  assert.match(nodes["task-list"].textContent, /<script>Implement<\/script>In progress/);
+  assert.equal(nodes["task-list"].querySelectorAll("script").length, 0);
   assert.equal(nodes["agents-panel"].hidden, true);
   nodes["agents-toggle"].click();
   assert.equal(nodes["agents-panel"].hidden, false);
@@ -80,12 +87,14 @@ const result = {parent:null, children:[child], total:1, running:1};
   events["freehand-state"]();
   assert.equal(nodes["agents-toggle"].hidden,true);
   assert.equal(requests.length,3);
-  requests[2].resolve({parent:null,children:[],total:0,running:0});
+  requests[2].resolve({parent:null,children:[],total:0,running:0,tasks:[]});
   await tick();
   requests[1].resolve(result);
   await tick();
-  assert.equal(nodes["agents-toggle"].hidden,true);
+  assert.equal(nodes["agents-toggle"].hidden,false);
+  assert.equal(nodes["agents-count"].textContent,"Agents 0");
   assert.equal(nodes["agents-list"].textContent,"");
+  assert.equal(nodes["task-list"].textContent,"No tasks recorded for this session.");
   assert.equal([...timers.values()][0].delay,20000);
   view.state.busy = true;
   events["freehand-state"]();

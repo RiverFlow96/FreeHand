@@ -22,6 +22,53 @@
   };
   let sid = null, generation = 0, timer = 0, signature = "", data = null, unavailable = false;
   let inflight = false, busySeen = false;
+  const board = document.getElementById(splitSession ? "pane-task-board" : "task-board");
+  const taskList = document.getElementById(splitSession ? "pane-task-list" : "task-list");
+  const taskCount = document.getElementById(splitSession ? "pane-task-count" : "task-count");
+  const taskStates = {pending: "Pending", in_progress: "In progress", completed: "Completed", blocked: "Blocked"};
+  let taskSignature = "";
+
+  function renderTasks(result, children) {
+    if (!board || !taskList || !taskCount) return;
+    if (!Object.hasOwn(result, "tasks")) { board.hidden = true; return; }
+    board.hidden = false;
+    const tasks = Array.isArray(result.tasks) ? result.tasks.filter(t =>
+      validId(t.id) && Object.hasOwn(taskStates, t.status) && typeof t.title === "string") : [];
+    taskCount.textContent = result.tasks === null ? "Unavailable" :
+      tasks.length ? `${tasks.filter(t => t.status === "completed").length}/${tasks.length}` : "0";
+    const next = JSON.stringify([result.tasks, children.map(c => [c.id, c.task_id, c.status, c.title])]);
+    if (next === taskSignature) return;
+    taskSignature = next;
+    const focus = taskList.contains(document.activeElement) ? document.activeElement.dataset.agentId : null;
+    const rows = tasks.map(task => {
+      const li = el("li", "task-board-row");
+      const primary = el("div", "task-board-primary");
+      const badge = el("span", "task-mark", task.status === "completed" ? "✓" :
+        task.status === "in_progress" ? "◉" : task.status === "blocked" ? "!" : "○");
+      badge.dataset.status = task.status;
+      badge.setAttribute("aria-label", taskStates[task.status]);
+      badge.title = taskStates[task.status];
+      const title = el("span", "task-board-title", task.title);
+      title.title = task.title;
+      primary.append(badge, title);
+      li.append(primary, el("span", "task-board-state", taskStates[task.status]));
+      for (const child of children.filter(c => c.task_id === task.id)) {
+        const link = el("button", "task-board-agent", `${child.launch_model || "Agent"} · ${states[child.status] || "Unknown"}`);
+        link.type = "button";
+        link.dataset.agentId = child.id;
+        link.title = `Open ${child.title || "agent"}`;
+        link.onclick = () => go(child.id, child.title);
+        li.append(link);
+      }
+      return li;
+    });
+    if (!rows.length) rows.push(el("li", "task-board-empty",
+      result.tasks === null ? "Task data could not be read." : "No tasks recorded for this session."));
+    taskList.replaceChildren(...rows);
+    if (focus) taskList.querySelectorAll("button").forEach(button => {
+      if (button.dataset.agentId === focus) button.focus();
+    });
+  }
 
   function expand(open) {
     panel.hidden = !open;
@@ -90,15 +137,15 @@
     const parent = result.parent && validId(result.parent.id) ? result.parent : null;
     const total = Number.isSafeInteger(result.total) ? result.total : children.length;
     const active = Number.isSafeInteger(result.running) ? result.running : 0;
-    toggle.hidden = !parent && !children.length && !result.truncated;
-    if (toggle.hidden) { expand(false); list.replaceChildren(); signature = ""; return; }
-    const label = total || result.truncated ? `Agents ${total}${result.truncated ? "+" : ""}` : "Parent";
+    renderTasks(result, children);
+    toggle.hidden = false;
+    const label = total || result.truncated ? `Agents ${total}${result.truncated ? "+" : ""}` : parent ? "Parent" : "Agents 0";
     count.textContent = label;
     toggle.classList.toggle("agents-active", active > 0);
-    toggle.title = total || result.truncated ? `${total} delegated agents found · ${active} running` : "Open parent session";
+    toggle.title = total || result.truncated ? `${total} delegated agents found · ${active} running` : parent ? "Open parent session" : "No tracked agents";
     toggle.setAttribute("aria-label", toggle.title);
     details.textContent = total || result.truncated ? `${active} running · ${total} ${result.truncated ? "found · limited list" : "total"}` :
-      "Delegated session";
+      parent ? "Delegated session" : "No tracked agents. Use the Threadcrest delegate command.";
     const next = JSON.stringify([parent, children]);
     if (signature === next) return;
     signature = next;
@@ -128,8 +175,11 @@
     } catch (error) {
       if (revision !== generation || view.session !== id) return;
       // A previous runtime (including the Rust preview) need not implement the endpoint.
-      if (error.httpStatus === 404 || error.code === "stale") { unavailable = true; toggle.hidden = true; expand(false); }
-      else if (data && !toggle.hidden) details.textContent = "Connection interrupted · last known status";
+      if (error.httpStatus === 404 || error.code === "stale") { unavailable = true; toggle.hidden = true; if (board) board.hidden = true; expand(false); }
+      else if (data && !toggle.hidden) {
+        details.textContent = "Connection interrupted · last known status";
+        if (taskCount) taskCount.textContent = "Last known";
+      }
     } finally {
       if (revision === generation) { inflight = false; schedule(id, revision); }
     }
@@ -155,6 +205,9 @@
     data = null;
     signature = "";
     toggle.hidden = true;
+    if (board) board.hidden = true;
+    if (taskList) taskList.replaceChildren();
+    taskSignature = "";
     expand(false);
     list.replaceChildren();
     if (sid) void refresh(sid, generation);

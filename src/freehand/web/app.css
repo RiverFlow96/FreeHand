@@ -2087,3 +2087,26 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
 .agent-beside { align-self: center; min-height: 32px; min-width: 32px; }
 .has-splits #agents-panel, .session-pane #agents-panel { padding-inline: 14px; }
 @media (max-width: 600px) { #agents-panel { padding-inline: 14px; } }
+
+/* The task board is attached to the selected session, not the selected project. */
+.task-board { min-width: 0; flex: none; max-height: min(245px, 29vh); overflow: auto;
+  border: 1px solid var(--hair); border-radius: var(--radius-m); padding: 9px;
+  background: var(--side); scrollbar-width: thin; }
+.task-board-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.task-board-heading h2 { margin: 0; font-size: var(--text-s); font-weight: 600; color: var(--ink); }
+.task-board-heading > span { font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.task-list { list-style: none; padding: 0; margin: 7px 0 0; }
+.task-board-row { padding: 6px 0; border-top: 1px solid var(--hair); min-width: 0; }
+.task-board-primary { display: flex; min-width: 0; align-items: baseline; gap: 7px; }
+.task-mark { flex: none; width: 15px; color: var(--muted); }
+.task-mark[data-status="in_progress"] { color: var(--violet); }
+.task-mark[data-status="completed"] { color: var(--ok); }
+.task-mark[data-status="blocked"] { color: var(--amber); }
+.task-board-title { font-size: var(--text-s); color: var(--ink); overflow-wrap: anywhere; }
+.task-board-state, .task-board-empty { font-size: var(--text-xs); color: var(--muted); }
+.task-board-state { display: block; margin-left: 22px; }
+.task-board-agent { display: block; margin-left: 22px; max-width: calc(100% - 22px);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+  font-size: var(--text-xs); padding: 4px 3px; color: var(--violet); border-radius: var(--radius-s); }
+.task-board-agent:hover { background: var(--hover); }
+#pane-task-board { margin: 8px auto 0; max-width: 760px; }
