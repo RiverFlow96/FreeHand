@@ -53,6 +53,9 @@ When changing `desktop/`, run `python3 ../.github/scripts/npm_audit.py`, `npm ru
   delegate. Correct with its exact `delegate --resume CHILD_ID` and retain its original model/effort/account.
   Review acceptance criteria, focused diffs and deterministic checks, not the full conversation. Distinguish
   cumulative usage from per-invocation usage; do not infer subscription percentages from token counters.
+  Update partner progress only at real milestones, batched with existing Bash calls. A worker uses
+  `tasks report blocked` or `tasks report needs_feedback` with a short reason to yield to its coordinator.
+  The coordinator must handle that result rather than keep waiting; never launch a model just to report progress.
 - A change in behaviour comes with a test. Never call a real model API from a test.
 - The version lives in four places that must match: `__version__` in `src/freehand/__init__.py`, `VERSION` in
   `src/freehand/runtime/agent.py`, `version` in `desktop/package.json`, and `desktop/package-lock.json`.

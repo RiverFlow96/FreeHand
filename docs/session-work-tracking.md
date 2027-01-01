@@ -45,6 +45,27 @@ never call any model. Batch local status updates with existing Bash calls to avo
 The worker may track its own local subtasks, but does not delegate them. The parent receives a compact JSON session
 and result, including measured token counts, elapsed time, exit code and a report path.
 
+### Partner progress and yielding control
+
+A tracked worker can update its own short, explicit progress report from an existing Bash call:
+
+```bash
+"$CLI" -m freehand tasks report working "Finished the regression tests"
+# Use one of these when a decision or intervention is required:
+"$CLI" -m freehand tasks report blocked "The required fixture is missing"
+"$CLI" -m freehand tasks report needs_feedback "Which of the two valid behaviours should we choose?"
+```
+
+The report is local, bounded to 240 characters, and shown in the coordinator's right drawer. Report meaningful
+milestones, not timed model turns. Never include credentials or raw logs. Actual activity timestamps come from local
+session metadata and file modification times, not invented model status. A quiet but leased worker is still running;
+silence is not evidence of a blocker. A blocked or needs-feedback report ends the managed worker's turn after the
+current tool batch, without another worker inference; the compact result contains the explicit status and reason.
+The linked coordinator task automatically becomes blocked. The coordinator resolves the issue or asks the user, then resumes the same worker
+when authorized. Resume resets the current report to working. A tool that never returns is still subject to the
+existing Bash timeout; no new model is started or remote request sent simply to monitor a worker.
+
+
 - `usage` is cumulative for the child session.
 - `run_usage` is the increment for this invocation, including cache and reasoning counters; unknown values are null.
 - On a correction, `result_path` points to that correction's report, not the initial session's result.
@@ -93,8 +114,9 @@ requirements; the harness does not automatically start a second model or enforce
   board (`tasks`: an array, or null if invalid). It does not read transcripts or credentials, create controllers,
   launch models, or give asset tickets access. Child status is based on the runtime lease and durable final state,
   never inferred from text. An interrupted process is not shown as completed.
-- The sidebar is refreshed using the existing agents polling cadence. Split panes show their own board inside the
-  Agents panel. Switching sessions discards stale requests; the user can open a linked child from a task or Agents.
+- The dedicated Tasks button opens the native right-hand drawer, with progress, explicit states, and partner cards.
+  Split panes have their own drawer; switching sessions keeps the task drawer open but discards stale responses.
+  The left navigation stays unchanged. The user can open a linked child from a task, partner card, or Agents.
   Parent task completion is an explicit independent state, not a synonym for child process completion.
 
 External tools such as `codex exec`, legacy binaries, different session homes, and old sessions launched before
