@@ -126,7 +126,7 @@ function startServer(bin) {
 function keepServer(bin) {
   let misses = 0, checking = false;
   setInterval(async () => {
-    if (!address || !win || restarting || checking) return;
+    if (!address || !win || restarting || checking || updateCheck) return;
     checking = true;
     try {
       let replace = false;
@@ -497,9 +497,35 @@ ipcMain.handle("ack-ui-state", (event, changes) => {
   if (!trusted(event)) throw new Error("Untrusted window");
   recovery.ack(recoveryPath(), changes);
 });
-let installedUpdates = null;
-async function checkUpdates() {
-  if (DEVELOPMENT) return { message: "Updates are available in installed releases, not development builds." };
+let installedUpdates = null, sourceUpdates = null, updateCheck = null;
+async function saveAllDrafts(freeze = false) {
+  if (!win || win.isDestroyed()) return false;
+  return win.webContents.executeJavaScript(`(async () => {
+    if (${freeze}) document.body.inert = true;
+    if (!await flushPaneDraft()) return false;
+    for (const frame of document.querySelectorAll(".split-secondary iframe")) {
+      if (!await frame.contentWindow?.flushPaneDraft?.()) return false;
+    }
+    return true;
+  })()`);
+}
+async function checkUpdatesOnce() {
+  if (DEVELOPMENT) {
+    if (app.isPackaged) return {message: "This development package must be updated from its source checkout."};
+    if (!sourceUpdates) {
+      const {createSourceUpdates} = require("./source-updates");
+      sourceUpdates = createSourceUpdates({root: path.resolve(__dirname, ".."),
+        showDialog: options => dialog.showMessageBox(win, options),
+        health: () => callService("/api/workbench/health"),
+        freezeAndSave: () => saveAllDrafts(true),
+        unfreeze: () => win?.webContents.executeJavaScript("document.body.inert = false"),
+        stopService: () => callService("/api/shutdown", {require_no_terminals: true}),
+        recoverService: () => restartService(false),
+        relaunch: () => { app.relaunch(); app.quit(); },
+      });
+    }
+    return sourceUpdates();
+  }
   if (!installedUpdates) {
     const metadata = require("./package.json");
     let packageType = process.env.APPIMAGE ? "AppImage" : "";
@@ -515,12 +541,17 @@ async function checkUpdates() {
       showDialog: (options) => dialog.showMessageBox(win, options), openExternal: (url) => shell.openExternal(url),
       callService, prepareInstall: () => prepareMacInstall(require("electron").autoUpdater),
       recoverService: () => restartService(false), saveDrafts: async () => {
-        if (!win || win.isDestroyed()) throw new Error("No window to save");
-        await win.webContents.executeJavaScript("keepDraft(); saveDrafts(); window.freehandStorage?.flush()");
+        if (!await saveAllDrafts()) throw new Error("Drafts could not be saved");
       },
     });
   }
   return installedUpdates();
+}
+function checkUpdates() {
+  if (!updateCheck) updateCheck = checkUpdatesOnce()
+    .catch(() => ({message: "Could not check for updates. Check your connection and try again."}))
+    .finally(() => { updateCheck = null; });
+  return updateCheck;
 }
 ipcMain.handle("check-updates", (event) => {
   if (!trusted(event)) throw new Error("Untrusted window");

@@ -41,3 +41,14 @@ npm run app -- --linux
 ```
 
 Run the newly built desktop executable from `desktop/dist/linux-unpacked/` with a disposable profile first, then verify the regular session/profile and the Wayland launcher before replacing the old desktop entry. The `~/.freehand` home is retained. Do not remove the previous working binary/launcher before the new build has been verified, and never delete the session store as part of a name change.
+
+The desktop sidebar header has a **Check for updates** button. In a source checkout it checks the current branch
+against the canonical Threadcrest repository and offers a fast-forward update and restart only when the checkout
+has no tracked edits, all agents are idle, all integrated terminals are closed, and every split-pane draft is saved.
+It fetches incremental Git objects, never resets or switches branches, and refuses divergent histories. If dependency
+manifests changed, follow the manual update commands above instead; the app does not install new dependencies itself.
+Packaged desktop apps retain their existing release-channel updater. Checking for updates never calls an AI model.
+
+Split conversations can be resized by dragging their boundaries in either direction. Double-click a divider to
+reset its ratio, or focus it and use arrow keys (Shift for larger steps), Home/End or Enter to reset. Resizing keeps
+each session and composer mounted, with minimum sizes adjusted when the available window becomes too small.

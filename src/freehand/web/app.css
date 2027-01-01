@@ -2164,3 +2164,7 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
 .task-partner-detail { margin: 9px 0 4px; line-height: 1.45; color: var(--ink); font-size: var(--text-m);
   overflow-wrap: anywhere; }
 .task-partner-age { margin: 5px 0 0; font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }
+
+#check-updates[aria-busy="true"] .i { animation: update-check-spin 1s linear infinite; }
+@keyframes update-check-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #check-updates[aria-busy="true"] .i { animation: none; } }

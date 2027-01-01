@@ -1930,3 +1930,16 @@ def test_only_split_pane_may_be_embedded_by_same_origin(client):
     assert client.request("/pane?token=bad", token=False)[0] == 403
     assert client.request("/pane", headers={"Host": "bad.example"}, token=False)[0] == 403
     assert client.request("/api/workbench/state", token=False)[0] == 403
+
+
+def test_update_shutdown_refuses_open_terminal(client):
+    stopped = []
+    client.hub.on_shutdown = lambda: stopped.append(True)
+    client.hub.workbench.terminals["fixture"] = object()
+    try:
+        status, _ = client.request("/api/shutdown", {"require_no_terminals": True})
+        assert status == 409 and not stopped
+    finally:
+        client.hub.workbench.terminals.clear()
+    assert client.request("/api/shutdown", {"require_no_terminals": True})[0] == 200
+    assert stopped == [True]

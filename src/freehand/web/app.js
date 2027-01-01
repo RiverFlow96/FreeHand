@@ -7038,6 +7038,22 @@ $("sessions").addEventListener("scroll", markStuck, { passive: true });
 observeLayout($("sessions"), markStuck);
 $("drawer-close").append(icon("close"));
 $("hide-side").append(icon("side"));
+const updateButton = $("check-updates");
+updateButton.append(icon("refresh"));
+if (desktop?.checkUpdates && !splitSession) {
+  updateButton.hidden = false;
+  updateButton.addEventListener("click", async () => {
+    if (updateButton.disabled) return;
+    updateButton.disabled = true;
+    updateButton.setAttribute("aria-busy", "true");
+    try { const result = await desktop.checkUpdates(); toast(result.message); }
+    catch { toast("Could not check for updates. Try again."); }
+    finally {
+      updateButton.disabled = false;
+      updateButton.removeAttribute("aria-busy");
+    }
+  });
+}
 $("settings").prepend(icon("gear"));
 const NEW_KEY = desktop ? `${MOD}N` : `⇧${MOD}O`;
 $("new").querySelector("kbd").textContent = NEW_KEY;

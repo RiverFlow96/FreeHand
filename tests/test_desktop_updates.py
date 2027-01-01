@@ -15,3 +15,12 @@ def test_desktop_update_chain(script):
         pytest.skip("Run npm ci in desktop to exercise the update chain")
     result = subprocess.run([node, str(ROOT / "tests" / script)], capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_source_update_chain():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js not available")
+    result = subprocess.run([node, "--test", str(ROOT / "tests/desktop_source_updates.js")],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
