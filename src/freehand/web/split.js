@@ -233,7 +233,11 @@
     }
   }
   closeButton.addEventListener("click", () => { void closePrimary(); });
-  window.freehandSplit = { bindRow, open, focusSession, close: remove };
+  function openRelated(id, title) {
+    if (id === view.session) { window.focus(); $("title").focus(); return true; }
+    return focusSession(id) || open(id, title);
+  }
+  window.freehandSplit = { bindRow, open, focusSession, openRelated, close: remove };
   // Rows drawn while this script was loading are also draggable.
   document.querySelectorAll("[data-split-session]").forEach(row => bindRow(row, row.dataset.splitSession, row.title));
 })();

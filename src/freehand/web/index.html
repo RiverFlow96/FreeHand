@@ -95,11 +95,18 @@
         <h1 id="title" title="Rename (Enter or F2)" tabindex="0">New conversation</h1>
       </div>
       <div class="head-tools">
+        <button id="agents-toggle" type="button" aria-controls="agents-panel" aria-expanded="false" hidden>
+          <span id="agents-count"></span>
+        </button>
         <button id="more" class="icon" type="button" title="Session menu" aria-label="Session menu"
                 aria-haspopup="menu" disabled></button>
         <button id="split-close" class="icon" type="button" title="Close pane" aria-label="Close pane" hidden></button>
       </div>
     </header>
+    <section id="agents-panel" aria-label="Delegated agents" hidden>
+      <div class="agents-heading"><h2>Delegated agents</h2><span id="agents-detail" role="status"></span></div>
+      <ul id="agents-list"></ul>
+    </section>
 
     <div id="findbar" role="search" hidden>
       <input id="findtext" type="search" placeholder="Find in this conversation" aria-label="Find in this conversation"
@@ -166,5 +173,6 @@
 <script src="/terminal.js"></script>
 <script src="/panels.js"></script>
 <script src="/split.js"></script>
+<script src="/agents.js"></script>
 </body>
 </html>

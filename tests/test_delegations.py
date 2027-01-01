@@ -163,4 +163,3 @@ def test_actual_parent_launches_model_specific_child_and_tracks_live_progress(tm
     assert outs == [0]
     assert delegations.relations(parent.name)["children"][0]["status"] == "completed"
     assert len(fake.requests) == 3
-

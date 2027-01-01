@@ -344,6 +344,26 @@ another process is using the session.
 `schema` is 1. It goes up when an event changes its meaning or loses a field; new events and new fields do not
 change it, so ignore what you do not know.
 
+## Delegated agent visibility
+
+When an agent's Bash command starts a new Threadcrest headless session (for example,
+`freehand --model MODEL --effort low -p "Review this change" --json`), the child records
+its active local parent. The conversation header gains an **Agents** button when a child
+is registered. Expand it to see direct children, the model and effort at launch, and
+their running, completed, idle, failed or interrupted state. Open a child in the main
+view or beside the parent; a child links back to its parent. Nested agents show their
+own direct children the same way.
+
+The panel only reads local session metadata and existing runtime locks; it does not
+make model requests or launch work automatically. Independently opened sessions,
+sessions using another FreeHand home, existing sessions resumed or forked by ID, and other
+harnesses are not inferred to be new children. Sessions from before this feature
+are not retroactively linked. Models and effort shown are the launch configuration,
+not overrides used in later resumed turns. All model runs still count against the
+account selected for them. Use separate worktrees for parallel agents that write
+files. The feature is supported by the Python Workbench server; the separate
+native Rust preview does not yet expose this endpoint.
+
 ## Trust and permissions
 
 Threadcrest has no sandbox and does not ask before a command runs. Every command the model runs, and every MCP server it

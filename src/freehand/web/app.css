@@ -2051,3 +2051,39 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
   cursor: zoom-in; background: var(--side); }
 .model-pictures .pics img:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .model-picture-missing { color: var(--muted); font-size: var(--text-m); }
+
+/* The relationship list stays out of the composer and reading scroll area. */
+#agents-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 5px 8px;
+  border: 1px solid var(--hair); border-radius: var(--radius-m); color: var(--muted); white-space: nowrap;
+  font-size: var(--text-s); }
+#agents-toggle:hover, #agents-toggle[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+#agents-toggle.agents-active { color: var(--violet); border-color: var(--edge); }
+#agents-toggle .i { width: 16px; height: 16px; flex: none; }
+#agents-panel { flex: none; min-width: 0; max-height: min(240px, 32vh); overflow: auto; padding: 5px 24px 8px;
+  border-bottom: 1px solid var(--hair); background: var(--side); scrollbar-width: thin; }
+.agents-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between;
+  max-width: 760px; margin: 0 auto 4px; }
+.agents-heading h2 { font-size: var(--text-m); font-weight: 600; margin: 0; }
+#agents-detail { color: var(--muted); font-size: var(--text-s); }
+#agents-list { list-style: none; padding: 0; margin: 0 auto; max-width: 760px; }
+.agent-row { display: flex; align-items: stretch; gap: 4px; border-top: 1px solid var(--hair); min-width: 0; }
+.agent-open { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; flex: 1;
+  padding: 5px 6px; text-align: left; border-radius: var(--radius-s); }
+.agent-open:hover, .agent-beside:hover { background: var(--hover); }
+.agent-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center;
+  background: var(--fill); border-radius: var(--radius-s); color: var(--muted); }
+.agent-glyph .i { width: 16px; height: 16px; }
+.agent-body { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.agent-title, .agent-meta { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.agent-title { font-size: var(--text-m); color: var(--ink); }
+.agent-meta { font-size: var(--text-s); color: var(--muted); }
+.agent-status { font-size: var(--text-s); flex: none; color: var(--muted); white-space: nowrap; }
+.agent-status::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px;
+  border-radius: var(--radius-full); background: currentColor; }
+.agent-status[data-status="running"] { color: var(--violet); }
+.agent-status[data-status="completed"] { color: var(--ok); }
+.agent-status[data-status="failed"], .agent-status[data-status="interrupted"] { color: var(--red); }
+.agent-status[data-status="starting"] { color: var(--amber); }
+.agent-beside { align-self: center; min-height: 32px; min-width: 32px; }
+.has-splits #agents-panel, .session-pane #agents-panel { padding-inline: 14px; }
+@media (max-width: 600px) { #agents-panel { padding-inline: 14px; } }
