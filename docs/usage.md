@@ -408,11 +408,25 @@ See the [security model](security.md).
 
 Before each of your messages the files are snapshotted into a private repository for the folder, shared by its
 sessions, in `~/.freehand/snapshots/` (in a git repository it reads the project's own objects instead of copying
-them, and never writes to your repository, index or branches); `/undo` restores them, one turn at a time. Files your `.gitignore` excludes are not
-snapshotted, nor are files over 1 MB (data, media, archives) or folders that can be made again (`node_modules`,
-`.venv`, `venv`, `__pycache__`, tool caches); a file left out once stays out for the session. The snapshot is taken
-while the model is first called, so it does not hold the model up; the model's first command waits for it. Undo
-is off when the working directory is your home directory.
+them, and never writes to your repository, index or branches); `/undo` restores them, one turn at a time.
+Freehand skips files your `.gitignore` excludes, common download partials (`.part`, `.crdownload`, `.download`),
+files larger than 10 MiB and rebuildable folders (`node_modules`, `.venv`, `venv`, `__pycache__`, tool caches).
+A file that grows past the limit stops being captured. Undo does not truncate it to an earlier, smaller version.
+Keep your own backups for these files.
+
+A turn can capture up to 100 MiB of changed regular file contents across its start and end, before compression.
+The initial scan can count the whole folder, except unchanged files borrowed from a project's Git history.
+If the limit is exceeded or disk space is low, Freehand skips the file checkpoint rather than offering a partial
+undo. This does not limit files the agent can work on.
+
+Each session keeps up to 100 file checkpoints. After 30 days without a new file checkpoint or recorded turn end,
+its file history expires. Older file diffs and restores may no longer be available; your conversations and working
+files are not deleted. Shared content stays while another session still needs it. Reclamation is not immediate:
+Freehand periodically checks idle stores and keeps recent objects for at least a day. `freehand gc --dry-run`
+previews stale temporary data and unused references; `freehand gc` also asks Git to compact eligible stores.
+
+Each snapshot starts alongside the first model call. The first command waits for it, not the model. Undo is off
+when the working directory is your home directory.
 
 ## Files
 
