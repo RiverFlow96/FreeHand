@@ -512,8 +512,13 @@ class Workbench:
         if action == "limits":
             rows = []
             # Use a session's saved account, not the global default if a different account is selected.
-            cfg = self.hub.controller(data["session"]).agent.cfg if data.get("session") else session.load_settings()
-            account = data.get("account", cfg.get("chatgpt_account")) or None
+            sid = data.get("session")
+            cfg = self.hub.controller(sid).agent.cfg if sid else session.load_settings()
+            saved = cfg.get("chatgpt_account") or None
+            # A stale sidebar selection cannot ask for another account's quota under this session.
+            if sid and "account" in data:
+                require((data["account"] or None) == saved, "The selected ChatGPT account changed.", 409)
+            account = saved if sid else (data.get("account", saved) or None)
             if account is not None:
                 require(isinstance(account, str) and any(a["id"] == account for a in auth.Store().accounts()),
                         "Unknown ChatGPT account.", 404)

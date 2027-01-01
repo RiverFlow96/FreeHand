@@ -204,3 +204,15 @@ def test_browser_new_account_signin_creates_bound_connection(client, chrome_page
     assert any(p["config"].get("chatgpt_account") == "carol" for p in profiles.values())
     assert client.hub.controller(sid).agent.credentials()[0] == "fake-access-a"
     assert not chrome_page.exceptions
+
+
+def test_quota_rejects_stale_account_selection_for_bound_session(client, monkeypatch):
+    accounts()
+    add(client, "Alice", "alice", True)
+    sid = wb.create(client)
+    add(client, "Bob", "bob", True)
+    def forbidden(*args, **kwargs):
+        pytest.fail("stale selection must not read any quota")
+    monkeypatch.setattr(limits, "read", forbidden)
+    code, _ = client.request(f"/api/workbench/limits?session={sid}&account=bob")
+    assert code == 409

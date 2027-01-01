@@ -178,3 +178,117 @@ def test_windows_are_clamped_without_inventing_missing_or_invalid_data():
                                   "secondary": {"usedPercent": float("nan")}}) == [
         {"id": "primary", "used_percent": 100.0, "minutes": None, "resets_at": None}]
     assert limits._codex_windows({"primary": {"usedPercent": True}}) == []
+
+
+def test_quota_targets_first_party_provider_without_inference(monkeypatch):
+    calls = []
+    monkeypatch.setattr(limits, "find_codex", lambda: "test-codex")
+    monkeypatch.setattr(limits, "_active_chatgpt", lambda: {"email": "owner@example.invalid"})
+    def rpc(command, methods, timeout):
+        calls.append((command, methods, timeout))
+        return [{"result": {"account": {"type": "chatgpt", "email": "owner@example.invalid"}}},
+                {"result": {"rateLimits": SNAPSHOT}}]
+    monkeypatch.setattr(limits, "_rpc", rpc)
+    result = limits.chatgpt()
+    assert result["state"] == "ok"
+    assert calls == [(["test-codex", "-c", 'model_provider="openai"', "app-server"],
+                      [("account/read", {"refreshToken": True}), ("account/rateLimits/read", None)],
+                      limits.CODEX_TIMEOUT_S)]
+
+
+def test_no_gateway_or_model_bucket_is_mistaken_for_shared_quota(monkeypatch):
+    monkeypatch.setattr(limits, "find_codex", lambda: "test-codex")
+    monkeypatch.setattr(limits, "_active_chatgpt", lambda: {"email": "owner@example.invalid"})
+    response = {"result": {"rateLimitsByLimitId": {"codex": {"planType": "plus"},
+                                                  "model_extra": SNAPSHOT},
+                           "rateLimits": {**SNAPSHOT, "limitId": "gateway"}}}
+    identity = {"result": {"account": {"type": "chatgpt", "email": "owner@example.invalid"}}}
+    monkeypatch.setattr(limits, "_rpc", lambda *args: [identity, response])
+    assert limits.chatgpt()["diagnostic"] == "no_windows"
+    # Older app-server responses can provide the actual shared data in the legacy field.
+    response["result"]["rateLimits"] = SNAPSHOT
+    assert limits.chatgpt()["windows"][0]["used_percent"] == 4
+
+
+@pytest.mark.parametrize("error,diagnostic", [
+    ({"code": -32600, "data": {"reason": "usageUnavailable"}}, "provider_unavailable"),
+    ({"code": -32601}, "method_unavailable"),
+    ({"message": "401 unauthorized: private token"}, "login_required"),
+    ({"message": "403 refused: private token"}, "forbidden"),
+    ({"message": "429: private token"}, "rate_limited"),
+    ({"message": "connection timed out: private token"}, "network"),
+    ({"message": "unexpected private token"}, "rpc_error"),
+])
+def test_failure_details_are_actionable_without_exposing_provider_bodies(monkeypatch, error, diagnostic):
+    monkeypatch.setattr(limits, "find_codex", lambda: "test-codex")
+    monkeypatch.setattr(limits, "_rpc", lambda *args: [{"result": {}}, {"error": error}])
+    found = limits.chatgpt()
+    assert found["diagnostic"] == diagnostic and found["detail"]
+    assert "private token" not in json.dumps(found)
+    assert "windows" not in found
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in is a script with a shebang line")
+def test_stdio_read_retries_only_a_parameter_schema_error(tmp_path, monkeypatch, isolated_home):
+    exe = tmp_path / "codex"
+    exe.write_text(f"#!{sys.executable}\n" + '''
+import json, sys
+for line in sys.stdin:
+    call = json.loads(line)
+    if "id" not in call:
+        continue
+    if call["method"] == "account/rateLimits/read" and "params" not in call:
+        result = {"error": {"code": -32602, "message": "missing params"}}
+    else:
+        result = {"result": {"method": call["method"], "params": call.get("params")}}
+    print(json.dumps({"id": call["id"], **result}), flush=True)
+''')
+    exe.chmod(0o755)
+    output = limits._rpc([str(exe)], [("account/read", {"refreshToken": True}),
+                                      ("account/rateLimits/read", None)], 5)
+    assert output[1]["result"]["params"] == {}
+    assert output[1]["id"] == 3
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Unix process group")
+def test_stdio_timeout_ends_wrapper_and_descendant(tmp_path, isolated_home):
+    import time
+    exe = tmp_path / "codex"
+    # The wrapper's child inherits stdout: killing only the wrapper would leave reply() blocked.
+    exe.write_text(f"#!{sys.executable}\nimport subprocess, sys, time\n"
+                   f"subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\ntime.sleep(30)\n")
+    exe.chmod(0o755)
+    started = time.monotonic()
+    with pytest.raises(TimeoutError):
+        limits._rpc([str(exe)], [("account/rateLimits/read", None)], 0.25)
+    assert time.monotonic() - started < 5
+
+
+def test_bun_codex_is_found_without_gui_path(tmp_path, monkeypatch):
+    bin_dir = tmp_path / ".bun" / "bin"
+    bin_dir.mkdir(parents=True)
+    codex = bin_dir / "codex"
+    codex.write_text("#!/bin/sh\n")
+    codex.chmod(0o755)
+    monkeypatch.setattr(limits.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(limits.shutil, "which", lambda _: None)
+    if os.name != "nt":
+        assert limits.find_codex() == str(codex)
+
+
+def test_explicit_account_cache_detects_identity_change(monkeypatch):
+    account = {"subject": "a", "email": "a@example.invalid"}
+    monkeypatch.setattr(limits, "_active_chatgpt", lambda _: account.copy())
+    checks = []
+    def read(account_id):
+        checks.append((account_id, account["email"]))
+        return {"state": "ok", "windows": []}
+    monkeypatch.setattr(limits, "chatgpt", read)
+    limits._cache.clear()
+    try:
+        limits.read("chatgpt", account_id="a")
+        account["email"] = "b@example.invalid"
+        limits.read("chatgpt", account_id="a")
+        assert checks == [("a", "a@example.invalid"), ("a", "b@example.invalid")]
+    finally:
+        limits._cache.clear()

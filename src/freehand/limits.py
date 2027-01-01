@@ -15,6 +15,7 @@ signed in; its numbers are those of the account Codex is signed in to.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -25,9 +26,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from freehand import __version__, limits_policy
-from freehand.runtime import auth
+from freehand.runtime import auth, osutil
 
-CODEX_TIMEOUT_S = 15
+CODEX_TIMEOUT_S = 30
 INSTALL_TIMEOUT_S = 300
 CACHE_S = 60                    # the page may be opened often; the service is asked at most this often
 CODEX_INSTALL = "npm install -g @openai/codex"
@@ -43,14 +44,16 @@ def find_codex() -> str | None:
     found = shutil.which("codex")
     if found:
         return found
-    places = [Path.home() / ".local" / "bin", Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
+    places = [Path.home() / ".local" / "bin", Path.home() / ".bun" / "bin",
+              Path.home() / ".local" / "share" / "pnpm", Path.home() / ".cargo" / "bin",
+              Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
     if os.name == "nt":
         places = [Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "npm"]
     node = shutil.which("node")
     if node:
         places.insert(0, Path(os.path.realpath(node)).parent)
     for place in places:
-        if os.access(place / _program("codex"), os.X_OK):
+        if (place / _program("codex")).is_file() and os.access(place / _program("codex"), os.X_OK):
             return str(place / _program("codex"))
     return None
 
@@ -88,10 +91,16 @@ def install_codex() -> dict[str, Any]:
 
 
 def _rpc(command: list[str], calls: list[tuple[str, dict[str, Any] | None]], timeout: float) -> list[dict[str, Any]]:
-    """Run an app server over standard input and output (a JSON object a line) and return the reply to each call."""
-    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            text=True, encoding="utf-8")
-    timer = threading.Timer(timeout, proc.kill)         # a server that never answers must not hold the request
+    """Read quota RPCs only. A timeout must terminate CLI wrappers and their child processes."""
+    proc = osutil.popen(command, cwd=auth.home(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+    expired = threading.Event()
+
+    def stop() -> None:
+        expired.set()
+        osutil.kill_tree(proc)
+
+    timer = threading.Timer(timeout, stop)
     timer.start()
     try:
         def send(obj: dict[str, Any]) -> None:
@@ -101,28 +110,91 @@ def _rpc(command: list[str], calls: list[tuple[str, dict[str, Any] | None]], tim
 
         def reply(want: int) -> dict[str, Any]:
             assert proc.stdout is not None
-            for line in proc.stdout:
+            while True:
+                line = proc.stdout.readline(2_000_001)
+                if expired.is_set():
+                    raise TimeoutError("Codex quota request timed out.")
+                if not line:
+                    raise OSError("Codex app-server closed before replying.")
+                if len(line) > 2_000_000:
+                    raise ValueError("Codex response was too large.")
                 try:
                     data = json.loads(line)
                 except ValueError:
                     continue
                 if isinstance(data, dict) and data.get("id") == want:
                     return data
-            raise OSError("the app server closed before it answered")
 
         send({"id": 0, "method": "initialize", "params": {"clientInfo": {
-            "name": "freehand", "title": "Freehand", "version": __version__}}})
-        reply(0)
+            "name": "threadcrest", "title": "Threadcrest", "version": __version__}}})
+        initial = reply(0)
+        if initial.get("error") is not None:
+            raise OSError("Codex app-server initialization failed.")
         send({"method": "initialized"})
         out = []
-        for n, (method, params) in enumerate(calls, 1):
+        n = 0
+        for method, params in calls:
+            n += 1
             send({"id": n, "method": method, **({"params": params} if params is not None else {})})
-            out.append(reply(n))
+            response = reply(n)
+            # Older app servers accept a unit request; newer ones may require a parameter object.
+            # Retry only a schema rejection, never an authorization, quota or provider failure.
+            error = _object(response.get("error"))
+            message = str(error.get("message") or "").lower()
+            if (method == "account/rateLimits/read" and params is None and error.get("code") in (-32600, -32602)
+                    and not _object(error.get("data")).get("reason")
+                    and any(word in message for word in ("missing field", "missing params", "expected struct", "invalid params"))):
+                n += 1
+                send({"id": n, "method": method, "params": {}})
+                response = reply(n)
+            out.append(response)
         return out
+    except (OSError, ValueError):
+        if expired.is_set():
+            raise TimeoutError("Codex quota request timed out.") from None
+        raise
     finally:
         timer.cancel()
-        proc.kill()
-        proc.wait()
+        osutil.kill_tree(proc)
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            proc.wait(timeout=5)
+        for pipe in (proc.stdin, proc.stdout):
+            if pipe is not None:
+                with contextlib.suppress(OSError):
+                    pipe.close()
+
+
+def _object(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _rpc_failure(base: dict[str, Any], error: Any) -> dict[str, Any]:
+    """Return a bounded, known diagnostic, never a provider body that could contain account information."""
+    obj = _object(error)
+    message = str(obj.get("message") or "").lower()
+    code = obj.get("code")
+    reason = _object(obj.get("data")).get("reason")
+    if code == -32601:
+        return {**base, "state": "error", "detail": "This Codex CLI does not support quota reads. Update Codex.",
+                "diagnostic": "method_unavailable"}
+    if reason == "usageUnavailable":
+        return {**base, "state": "error", "detail": "Codex could not read ChatGPT usage for its selected provider.",
+                "diagnostic": "provider_unavailable"}
+    if any(word in message for word in ("401", "unauthorized", "not logged in", "not signed in",
+                                        "authentication required", "auth token", "authentication failed")):
+        return {**base, "state": "signed_out", "login": CODEX_LOGIN,
+                "detail": "Sign in to Codex CLI with the same ChatGPT account.", "diagnostic": "login_required"}
+    if "403" in message or "forbidden" in message:
+        detail, kind = "Codex quota access was refused (403). Check account access and your connection.", "forbidden"
+    elif "429" in message or "too many requests" in message:
+        detail, kind = "The quota service is rate limiting reads. Try again shortly.", "rate_limited"
+    elif any(word in message for word in ("timeout", "timed out", "connection", "network", "dns", "tls")):
+        detail, kind = "Codex could not reach the quota service. Check your connection or VPN.", "network"
+    elif code in (-32600, -32602):
+        detail, kind = "Codex rejected the quota request. Check your Codex version and configuration.", "invalid_request"
+    else:
+        detail, kind = "Codex could not report quota. Check Codex login status and try again.", "rpc_error"
+    return {**base, "state": "error", "detail": detail, "diagnostic": kind}
 
 
 def _active_chatgpt(account: str | None = None) -> dict[str, Any]:
@@ -150,19 +222,27 @@ def chatgpt(account_id: str | None = None) -> dict[str, Any]:
         return {**base, "state": "missing", "install": CODEX_INSTALL, "login": CODEX_LOGIN,
                 "can_install": find_npm() is not None}
     try:
-        # account/read first: it refreshes a token that has expired since Codex was last used
-        identity, limits = _rpc([codex, "app-server"], [("account/read", {"refreshToken": True}),
-                                                 ("account/rateLimits/read", None)], CODEX_TIMEOUT_S)
-    except (OSError, ValueError) as exc:
-        return {**base, "state": "error", "detail": str(exc)[:200]}
+        # This is specifically the first-party ChatGPT plan, not the user's configured gateway/provider.
+        # A neutral cwd avoids project config; -c is a per-process override, never a settings edit.
+        identity, limits = _rpc([codex, "-c", 'model_provider="openai"', "app-server"],
+                                [("account/read", {"refreshToken": True}), ("account/rateLimits/read", None)],
+                                CODEX_TIMEOUT_S)
+    except TimeoutError:
+        return {**base, "state": "error", "detail": "Codex quota request timed out. Check your connection and retry.",
+                "diagnostic": "timeout"}
+    except (OSError, ValueError, UnicodeError):
+        return {**base, "state": "error", "detail": "Could not start or communicate with Codex app-server.",
+                "diagnostic": "app_server"}
+    if "error" in identity:
+        return _rpc_failure(base, identity["error"])
     if "error" in limits:
-        message = str((limits["error"] or {}).get("message") or "")
-        signed_out = any(word in message.lower() for word in ("401", "unauthorized", "not logged in", "auth"))
-        return {**base, "state": "signed_out" if signed_out else "error", "login": CODEX_LOGIN,
-                "detail": message.splitlines()[0][:200] if message else ""}
+        return _rpc_failure(base, limits["error"])
     # The CLI can be signed in separately from Freehand. Expose only whether the emails agree,
     # never the account response, email or tokens. Email agreement does not prove a workspace/bucket matches.
-    account = (identity.get("result") or {}).get("account")
+    account = _object(identity.get("result")).get("account")
+    if isinstance(account, dict) and account.get("type") in ("apiKey", "gateway", "gcp"):
+        return {**base, "state": "signed_out", "login": CODEX_LOGIN,
+                "detail": "Codex is not signed in with a ChatGPT subscription.", "diagnostic": "plan_login_required"}
     cli_email = _email(account) if isinstance(account, dict) else ""
     current_email = _email(_active_chatgpt(account_id) if account_id is not None else _active_chatgpt())
     match = limits_policy.account_match(current_email, cli_email, account_id is not None)
@@ -172,11 +252,19 @@ def chatgpt(account_id: str | None = None) -> dict[str, Any]:
     if match == "unverified":
         return {**base, "state": "account_mismatch",
                 "detail": "Codex CLI could not verify that it is signed in to this selected ChatGPT account."}
-    result = limits.get("result") or {}
-    snapshot = (result.get("rateLimitsByLimitId") or {}).get("codex") or result.get("rateLimits") or {}
+    result = _object(limits.get("result"))
+    primary = _object(_object(result.get("rateLimitsByLimitId")).get("codex"))
+    legacy = _object(result.get("rateLimits"))
+    # Never substitute a model-specific or gateway bucket for the ordinary Codex subscription.
+    snapshot = primary
     windows = _codex_windows(snapshot)
+    if not windows and legacy.get("limitId") in (None, "", "codex"):
+        snapshot = legacy
+        windows = _codex_windows(snapshot)
     if not windows:
-        return {**base, "state": "error", "detail": "Codex returned no limits for this account."}
+        return {**base, "state": "error", "detail": "Codex returned no usable 5h or weekly plan limits.",
+                "diagnostic": "no_windows"}
+
     return {**base, "state": "ok", "plan": str(snapshot.get("planType") or ""),
             "account_match": match, "windows": windows}
 
@@ -209,8 +297,8 @@ def read(service: str, fresh: bool = False, *, account_id: str | None = None) ->
     # No identity is sent to the page. Serialize refreshes to prevent multiple app-server launches.
     def key() -> tuple[str, str]:
         account = (_active_chatgpt(account_id) if account_id is not None else _active_chatgpt()) if service == "chatgpt" else {}
-        return service, (("bound:" + account_id) if account_id is not None else "default:" +
-                         str(account.get("subject") or _email(account)))
+        identity = str(account.get("subject") or "") + ":" + _email(account)
+        return service, ("bound:" + account_id + ":" + identity if account_id is not None else "default:" + identity)
 
     with _lock:
         identity = key()
