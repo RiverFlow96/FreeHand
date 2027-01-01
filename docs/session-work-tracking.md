@@ -1,0 +1,66 @@
+# Session work tracking
+
+This preview builds on Threadcrest's existing local session metadata. It adds a task board and a tracked delegation
+command; it does not decide what to do next, automatically run extra agents, or infer progress from generated text.
+
+## Agent-side contract
+
+The local managed runtime adds concise instructions to its system prompt. Existing sessions receive these instructions
+when the updated runtime opens them; restart Threadcrest only when the current job has finished. The original standalone
+benchmark runtime has no injected note. A task list is useful for multi-step work, not mandatory for a simple question.
+
+Use the exact command advertised in the harness. For a source installation, this is the environment's Python executable
+followed by `-m freehand`, rather than possibly outdated `freehand` or `codex` binaries on PATH. For example:
+
+```bash
+# Commands run INSIDE the active parent's Bash tool.
+# Replace the path with the one in your actual installation.
+CLI="$HOME/Programation/Projects/FreeHand-custom/.venv/bin/python"
+"$CLI" -m freehand tasks add develop "Implement and test the feature"
+"$CLI" -m freehand tasks set develop in_progress
+"$CLI" -m freehand delegate --task-id develop --model MODEL_ID --effort max --prompt "Implement the feature and test it"
+# Inspect the real child result and independently verify the acceptance criteria.
+"$CLI" -m freehand tasks set develop completed
+"$CLI" -m freehand tasks list
+```
+
+Use the actual model ID and supported reasoning effort selected for that provider. The synchronous delegate command uses
+the existing connection and works in the Bash working directory while the parent's runtime lease is held. It refuses
+changed connection profiles, mismatched model or effort, non-Standard speed, missing task IDs and duplicate active child
+launches. It does not select another account or automatically retry with another model. ChatGPT plan sign-in is pinned
+for the child to the effective authenticated subject before its first request. The command consumes the selected
+provider's real quota/credits; the user must authorize delegation and budget. The task CLI and UI polling themselves
+never call any model. Batch local status updates with existing Bash calls to avoid extra conversation turns.
+
+The child may create its own independent tasks. The parent receives the child's JSON event stream and exit code. Child
+completion is not proof that the parent has validated the work; explicitly mark the parent task completed only after
+checking the result. On failure, mark blocked or pending and explain the error rather than silently retrying.
+
+## Backend contract
+
+- `tasks.json` is an atomic, bounded session-local snapshot. An independent file lease serializes CLI updates; no
+  runtime session lock is reacquired from Bash. IDs are unique, titles capped at 160 characters, and at most 64 tasks
+  can be tracked. Invalid boards are reported rather than silently overwritten.
+- `delegate` validates the active parent lease, the model/effort/configuration, and the task ID before starting a
+  fresh headless session. The real child's session metadata contains the parent's ID, task ID, launch model and
+  effort. Existing ordinary headless launches are still linked when the current runtime observes them.
+- The authenticated read-only `GET /api/sessions/{id}/agents` returns direct child relationships and the current
+  board (`tasks`: an array, or null if invalid). It does not read transcripts or credentials, create controllers,
+  launch models, or give asset tickets access. Child status is based on the runtime lease and durable final state,
+  never inferred from text. An interrupted process is not shown as completed.
+- The sidebar is refreshed using the existing agents polling cadence. Split panes show their own board inside the
+  Agents panel. Switching sessions discards stale requests; the user can open a linked child from a task or Agents.
+  Parent task completion is an explicit independent state, not a synonym for child process completion.
+
+External tools such as `codex exec`, legacy binaries, different session homes, and old sessions launched before
+the update cannot be retroactively linked. Instead, use the explicit new command after updating. The feature is for
+the Python/Electron preview branch; the independent Rust/Tauri migration does not yet have this contract.
+
+## Verification
+
+```bash
+uv run --no-sync pytest -q tests/test_taskboard.py tests/test_delegations.py tests/test_web_delegations.py
+```
+
+Tests use local fake responses, actual CLI launches, durable task state, API authorization and JS rendering/navigation
+without spending provider quota. Browser tests require an installed Chromium binary.

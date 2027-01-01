@@ -45,8 +45,10 @@ When changing `desktop/`, run `python3 ../.github/scripts/npm_audit.py`, `npm ru
 
 - What the model sees (`prompt.md`, the tool descriptions in `tool_specs`, the status line, harness notes, the
   first message's context block in `session.context_block`) is not changed as part of another task. Ask first.
-- Do not add a feature that decides something for the model: no plan mode, todo tool, sub-agent tool, automatic
-  compaction or approval prompt.
+- Do not add a feature that decides something for the model: no automatic planning, delegation, compaction or
+  approval prompt. The explicitly requested Threadcrest task board and delegate CLI are local, opt-in operations.
+- Maintain the work-tracking contract in `docs/session-work-tracking.md`: live leases, explicit task state,
+  same selected connection, no automatic model calls, no fabricated status. Never infer children from transcript text.
 - A change in behaviour comes with a test. Never call a real model API from a test.
 - The version lives in four places that must match: `__version__` in `src/freehand/__init__.py`, `VERSION` in
   `src/freehand/runtime/agent.py`, `version` in `desktop/package.json`, and `desktop/package-lock.json`.

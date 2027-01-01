@@ -29,6 +29,13 @@ An independent, local-first AI development workbench for organizing coding conve
 
 Provider operations require your own authorized connection. The application itself does not include a free model subscription.
 
+### Session work tracking (preview)
+
+Threadcrest's session sidebar shows the agent's explicit tasks, with pending, in-progress, completed and blocked
+states. The Agents panel links actual delegated sessions, their models and live status. The local harness explains
+the task and delegation commands automatically. No model is launched by the panel itself.
+See [the work-tracking contract and examples](docs/session-work-tracking.md).
+
 ## Install from source
 
 The stable desktop entry point remains Python/Electron on `main`. The optional Rust/Tauri preview coexists with it and is not enabled by default. Release binaries for Threadcrest should only be trusted when published by the fork's maintainer.
