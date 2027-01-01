@@ -689,8 +689,10 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
                         if not account:
                             raise ValueError("Cannot identify the active ChatGPT account.")
                         saved = delegations._read(root, d / "config.json")
-                        saved["chatgpt_account"] = account
-                        session._atomic_write_json(d / "config.json", saved)
+                        pinned = taskboard.pin_plan_account(saved, account)
+                        if (problem := session.credentials_problem(pinned)):
+                            raise ValueError(problem)
+                        session._atomic_write_json(d / "config.json", pinned)
                     taskboard.register_child(root, parent, task_id, d)
                 except (OSError, ValueError) as exc:
                     problem = f"Delegation refused: {exc}"
@@ -724,9 +726,8 @@ def cmd_delegate(args: argparse.Namespace) -> int:
             raise ValueError("Provide a specific task prompt.")
         with taskboard.worker_lock(root, parent):
             if args.resume:
-                cfg = taskboard.prepare_resume(root, parent, args.task_id, args.resume)
-                if cfg.get("model") != args.model or cfg.get("reasoning_effort") != args.effort:
-                    raise ValueError("Resume with the same model and effort as the original worker.")
+                taskboard.prepare_resume(root, parent, args.task_id, args.resume,
+                                         model=args.model, effort=args.effort)
                 taskboard.change(root, parent, "set", args.task_id, "in_progress")
                 return run_print(args.prompt, Path.cwd(), {}, True, resume=args.resume, compact_json=not args.events)
             row = next((r for r in taskboard.read(root, parent) if r["id"] == args.task_id), None)

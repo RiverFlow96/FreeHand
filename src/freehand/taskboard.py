@@ -153,7 +153,17 @@ def register_child(root: Path, parent: str, ident: str, child: Path) -> None:
         session._atomic_write_json(path, {"version": 1, "tasks": rows})
 
 
-def prepare_resume(root: Path, parent: str, ident: str, child: str) -> dict:
+def pin_plan_account(cfg: dict, account: str) -> dict:
+    """An explicit account requires explicit plan auth; never relax the official-endpoint guard."""
+    from freehand.runtime import agent
+    pinned = {**cfg, "auth": "chatgpt", "chatgpt_account": account}
+    if not account or not agent.plan_signs(pinned):
+        raise ValueError("The ChatGPT account requires the official Responses endpoint, not a gateway.")
+    return pinned
+
+
+def prepare_resume(root: Path, parent: str, ident: str, child: str, *,
+                   model: str, effort: str) -> dict:
     """Validate the exact relationship and the immutable launch model/account before any provider request."""
     from freehand import connections
     from freehand.runtime import auth, agent
@@ -170,19 +180,38 @@ def prepare_resume(root: Path, parent: str, ident: str, child: str) -> dict:
     parent_cfg = delegations._read(root, root / parent / "config.json")
     if not cfg or not parent_cfg or cfg.get("connection_id") != parent_cfg.get("connection_id"):
         raise ValueError("Delegation connection changed.")
-    # A fresh child pins an implicit ChatGPT account to its effective subject. Match that subject on resume.
+    saved = cfg
+    # Canonicalize a parent's implicit plan sign-in without changing its saved settings.
+    # Earlier builds pinned the account ID but left auth=auto in the child. That combination
+    # cannot sign requests. Only repair the precise legacy combination, for the same subject,
+    # official destination, connection, model and effort; never change gateways or API keys.
     if agent.plan_signs(parent_cfg):
         account = auth.account_store(parent_cfg).selected()
-        if not account or cfg.get("chatgpt_account") != account or not agent.plan_signs(cfg):
+        if not account or cfg.get("chatgpt_account") != account:
             raise ValueError("Delegation account changed; resume refused.")
-        parent_cfg = {**parent_cfg, "chatgpt_account": account}
+        parent_cfg = pin_plan_account(parent_cfg, account)
+        if cfg.get("auth") == "auto":
+            cfg = pin_plan_account(cfg, account)
+        elif not agent.plan_signs(cfg):
+            raise ValueError("Delegation account changed; resume refused.")
     if connections.identity(parent_cfg) != connections.identity(cfg):
         raise ValueError("Delegation connection changed.")
     if (cfg.get("model") != link.get("model") or cfg.get("reasoning_effort") != link.get("effort")
             or cfg.get("service_tier") not in (None, "", "default", "standard")):
         raise ValueError("Delegation model, effort or Standard speed changed.")
+    if cfg.get("model") != model or cfg.get("reasoning_effort") != effort:
+        raise ValueError("Resume with the same model and effort as the original worker.")
     with _lock(root, parent):
         _eligible(root, parent, ident, child)
+        if cfg != saved:
+            path = root / child / "config.json"
+            try:
+                with session.locked(root / child):
+                    if delegations._read(root, path) != saved:
+                        raise ValueError("Delegation configuration changed; resume refused.")
+                    session._atomic_write_json(path, cfg)
+            except RuntimeError as exc:
+                raise ValueError("The worker is busy; resume refused.") from exc
     return cfg
 
 

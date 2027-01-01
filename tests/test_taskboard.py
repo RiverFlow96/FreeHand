@@ -274,3 +274,92 @@ def test_single_worker_guard_across_tasks_and_nested_refusal(tmp_path, monkeypat
                              "--prompt", "Do it"]) == 2
             assert "not launch more agents" in capsys.readouterr().out
     assert delegations.relations(parent.name)["total"] == 1
+
+
+@pytest.mark.skipif(not osutil.can_lock(), reason="runtime leases unavailable")
+@pytest.mark.parametrize("mode", ["auto", "chatgpt"])
+def test_plan_worker_uses_same_account_and_repairs_legacy_resume(tmp_path, monkeypatch, isolated_home, capsys, mode):
+    import time
+    from freehand.runtime import auth, providers
+
+    # Only synthetic local credentials. Intercept the provider before any network request.
+    store = auth.Store()
+    store.save({"active": "alice", "accounts": {
+        subject: {"subject": subject, "client_id": "fixture", "access_token": "fake-" + subject,
+                  "refresh_token": "fixture-refresh", "expires_at": time.time() + 3600, "plan_usage": True}
+        for subject in ("alice", "bob")
+    }})
+    settings = {"auth": mode, "provider": providers.RESPONSES,
+                "api_base": providers.Responses.api_base, "model": "fake-parent",
+                "model_catalog_url": None, "auto_titles": False}
+    if mode == "chatgpt":
+        settings["chatgpt_account"] = "alice"
+    session.write_settings(settings)
+    parent = session.create(tmp_path, interactive=True)
+    root = session.sessions_dir()
+    taskboard.change(root, parent.name, "add", "work", "Implement feature")
+    monkeypatch.setenv("FREEHAND_SESSION", str(parent))
+    monkeypatch.setenv("FREEHAND_NO_UPDATE_CHECK", "1")
+    monkeypatch.chdir(tmp_path)
+    calls = []
+
+    def fake_send(self, agent, token, kind):
+        assert agent.cfg["auth"] == "chatgpt"
+        assert agent.cfg["chatgpt_account"] == "alice"
+        assert agent.cfg["api_base"] == providers.Responses.api_base
+        assert not agent.cfg["gateway"]
+        assert kind == "chatgpt" and token == "fake-alice"
+        calls.append(agent.h.name)
+        return {"id": "fixture", "status": "completed", "model": "fake-child",
+                "output": [say("Verified fixture")], "usage": {"input_tokens": 10, "output_tokens": 5}}
+
+    monkeypatch.setattr(providers.Responses, "send", fake_send)
+    cmd = ["delegate", "--task-id", "work", "--model", "fake-child", "--effort", "low",
+           "--prompt", "Implement carefully"]
+    parent_config = (parent / "config.json").read_text()
+    with session.locked(parent):
+        assert cli.main(cmd) == 0
+        result = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+        child = result[0]["id"]
+        assert calls == [child]
+        path = root / child / "config.json"
+        cfg = json.loads(path.read_text())
+        assert cfg["auth"] == "chatgpt" and cfg["chatgpt_account"] == "alice"
+        resume = cmd + ["--resume", child]
+        # Reproduce the exact old invalid account + auth=auto combination.
+        legacy = {**cfg, "auth": "auto"}
+        session._atomic_write_json(path, legacy)
+        worker = Agent(root / child)
+        worker.load_config()
+        with pytest.raises(auth.AuthError, match="official Responses endpoint"):
+            worker.credentials()
+        # A change of destination, account or requested effort must not be repaired or sent.
+        for bad in ({**legacy, "api_base": "https://gateway.invalid/v1"},
+                    {**legacy, "gateway": {"api_base": "https://gateway.invalid/v1"}},
+                    {**legacy, "chatgpt_account": "bob"}):
+            session._atomic_write_json(path, bad)
+            assert cli.main(resume) == 2
+            assert json.loads(path.read_text()) == bad
+            capsys.readouterr()
+        session._atomic_write_json(path, legacy)
+        assert cli.main(resume + ["--effort", "high"]) == 2
+        assert json.loads(path.read_text()) == legacy
+        capsys.readouterr()
+        if mode == "auto":
+            data = store.load()
+            data["active"] = "bob"
+            store.save(data)
+            assert cli.main(resume) == 2
+            assert json.loads(path.read_text()) == legacy
+            capsys.readouterr()
+            data["active"] = "alice"
+            store.save(data)
+        assert calls == [child]
+        assert cli.main(resume) == 0
+        resumed = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+        assert resumed[0]["id"] == child and resumed[0]["resumed"]
+        assert json.loads(path.read_text()) == cfg
+        assert calls == [child, child]
+        assert delegations.relations(parent.name)["total"] == 1
+        assert (parent / "config.json").read_text() == parent_config
+        assert session.load_settings()["auth"] == mode
