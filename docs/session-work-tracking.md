@@ -32,9 +32,33 @@ for the child to the effective authenticated subject before its first request. T
 provider's real quota/credits; the user must authorize delegation and budget. The task CLI and UI polling themselves
 never call any model. Batch local status updates with existing Bash calls to avoid extra conversation turns.
 
-The child may create its own independent tasks. The parent receives the child's JSON event stream and exit code. Child
+The child may create its own independent tasks. The parent receives a compact JSON session and result, including measured token counts, exit code and a report path.
+The child's complete event log remains accessible through its own session; `delegate --events` explicitly restores
+the full event stream for debugging. Long child output is not copied into the parent's context by default. Child
 completion is not proof that the parent has validated the work; explicitly mark the parent task completed only after
 checking the result. On failure, mark blocked or pending and explain the error rather than silently retrying.
+
+## Quota-efficient review protocol
+
+When using Astra Low as the coordinator and Luna Max as the implementation worker, choose the actual supported IDs
+and efforts from your configured connection. These roles are a user choice, not hard-coded routing.
+
+1. **Plan once:** give the worker a bounded scope, acceptance criteria, relevant files and checks. Do not delegate
+   simple changes when the delegation overhead exceeds the work.
+2. **Implement and validate:** the worker changes code, writes or updates independent tests, and runs the focused
+   tests, lint, type checks and relevant build. Return changed files, command exit statuses, a short result and risks.
+3. **Verify:** the coordinator reads the actual result and diff, independently reruns the relevant deterministic
+   checks when needed, and reviews high-risk changes (authorization, state, data, threading, contracts and integration).
+   Escalate missing coverage, failed checks or consequential changes to a deeper review; do not repeat the entire
+   implementation or launch a separate review model for every task. A green test suite is not proof of correctness.
+4. **Measure:** compare the 5-hour and weekly quota snapshots before and after each run. If either cannot be measured,
+   stop further budgeted tests until the user approves. Token counts and cached input are diagnostic; subscription quota
+   is not necessarily proportional to token count or estimated API price. Use an identical task and fresh initial state
+   for direct-vs-delegated benchmarking. Do not double-count cached input or reasoning tokens.
+
+Local deterministic commands do not call a model themselves. Running CI on GitHub may use Actions minutes, and tools
+that themselves call an AI service are not deterministic free checks. Keep the user's explicit budget and approval
+requirements; the harness does not automatically start a second model or enforce an unobservable subscription quota.
 
 ## Backend contract
 
