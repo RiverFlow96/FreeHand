@@ -676,3 +676,24 @@ pub fn build_anthropic_request(s: Value) -> Result<Value, String> {
 fn domain_matches(host: &str, domain: &str) -> bool {
     host == domain || host.strip_suffix(domain).is_some_and(|prefix| prefix.ends_with('.'))
 }
+
+#[cfg(test)]
+mod domain_tests {
+    use super::*;
+
+    #[test]
+    fn effort_fields_require_complete_provider_domains() {
+        for (domain, model, expected) in [
+            ("deepseek.com", "custom", json!({"thinking":{"type":"enabled"}})),
+            ("groq.com", "gpt-oss", json!({"reasoning_effort":"high"})),
+            ("generativelanguage.googleapis.com", "custom", json!({"reasoning_effort":"high"})),
+        ] {
+            for host in [domain.to_string(), format!("api.{domain}")] {
+                assert_eq!(effort_value(&json!("high"), &host, model), expected);
+            }
+            for host in [format!("other{domain}"), format!("{domain}.example")] {
+                assert_eq!(effort_value(&json!("high"), &host, model), json!({}));
+            }
+        }
+    }
+}
