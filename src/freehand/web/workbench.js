@@ -286,6 +286,8 @@
   async function open(key = selected) {
     if (key === "terminal") { window.freehandPanels?.terminal.show(); return; }
     if (settingsTab[key]) {
+      // Settings may open after a delayed locale pack; side drawers still open immediately.
+      await ready;
       if (settingsHost?.isConnected && settingsHost.closest("dialog")?.open && settingsKey === key) {
         return render(key, settingsHost);
       }
