@@ -1,5 +1,9 @@
 """A long transcript cannot push the editor or sidebar footer off the screen."""
-from test_web_workbench import client, chrome_page, start
+import test_web_workbench as wb
+
+client = wb.client
+chrome_page = wb.chrome_page
+start = wb.start
 from test_workbench import create
 
 

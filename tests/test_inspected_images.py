@@ -12,7 +12,10 @@ from freehand.runtime import imagefiles
 from freehand.runtime.agent import Agent
 from test_anthropic_images import PNG, GIF
 from test_runtime import IMAGE_INTO_TRANSCRIPT
-from test_web_e2e import _serve_page, chrome_page  # noqa: F401 (pytest fixture)
+import test_web_e2e as e2e
+
+_serve_page = e2e._serve_page
+chrome_page = e2e.chrome_page
 from test_web_images import assert_fitted
 from browser_ui import key
 
