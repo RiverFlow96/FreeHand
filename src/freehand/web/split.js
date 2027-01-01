@@ -137,7 +137,9 @@
     grid.classList.toggle("has-splits", split);
     closeButton.hidden = !split;
     const live = new Set();
-    layout(tree, live, grid.getBoundingClientRect());
+    // A single pane follows the grid immediately, before the deferred resize observer.
+    if (!split) Object.assign(primary.style, {left: "0", top: "0", width: "100%", height: "100%"});
+    else layout(tree, live, grid.getBoundingClientRect());
     for (const [node, handle] of handles) {
       if (!live.has(node)) { handle.remove(); handles.delete(node); }
     }

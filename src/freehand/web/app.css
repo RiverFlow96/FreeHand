@@ -2380,6 +2380,11 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
 #tasks-toggle .i { width: 16px; height: 16px; flex: none; }
 #tasks-toggle:hover, #tasks-toggle[aria-expanded="true"] { color: var(--ink); background: var(--hover); }
 #tasks-toggle.tasks-active { color: var(--violet); border-color: var(--edge); }
+/* Retain the accessible names/tooltips when a narrow window or split needs icon-only controls. */
+@container (max-width: 480px) {
+  #head #agents-toggle, #head #tasks-toggle { width: 30px; height: 30px; min-height: 30px; padding: 0; justify-content: center; }
+  #head #agents-count, #head #tasks-toggle-count { display: none; }
+}
 #drawer.session-task-drawer { background: var(--side); }
 #drawer.session-task-drawer #drawer-body { padding: 14px 16px 24px; }
 #drawer.session-task-drawer .resize-drawer { display: none; }

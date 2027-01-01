@@ -3712,8 +3712,10 @@ function resetsIn(t) {
   return t * 1000 <= Date.now() ? "Reset time passed; refresh to check"
     : `Resets in ${d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`}`;
 }
+const accountQuotaService = name => name === "ChatGPT plan";
 function paintService() {
   const name = serviceLimits.name, item = serviceLimits.item, node = $("service"), card = $("service-card");
+  const label = pickerName() || name;
   const windows = item?.state === "ok" ? (item.windows || []).filter(w => Number.isFinite(w.used_percent))
     .sort((a, b) => (a.minutes || Infinity) - (b.minutes || Infinity)) : [];
   const left = w => Math.round(Math.max(0, Math.min(100, 100 - w.used_percent)));
@@ -3726,15 +3728,15 @@ function paintService() {
     return mark;
   };
   // Don't replace the button under the pointer unless its contents changed.
-  const drawn = JSON.stringify([name, windows.map(w => [w.minutes, left(w)]), Boolean(stale), item?.state]);
+  const drawn = JSON.stringify([name, label, windows.map(w => [w.minutes, left(w)]), Boolean(stale), item?.state]);
   if (drawn !== serviceLimits.drawn) {
     serviceLimits.drawn = drawn;
     $("service-wrap").hidden = !name;
     node.classList.toggle("has-quota", Boolean(windows.length));
     node.classList.toggle("stale", Boolean(stale));
-    node.replaceChildren(el("span", "name", name || ""));
+    node.replaceChildren(el("span", "name raw", label || ""));
     if (windows.length) {
-      node.replaceChildren(...windows.map(w => {
+      node.append(...windows.map(w => {
         const group = el("span", "quota-window");
         group.append(ring(left(w)), el("span", "quota-label", limitShort(w)),
           el("span", "quota-percent", `${left(w)}%`));
@@ -3746,11 +3748,11 @@ function paintService() {
       ? `${item.source || name} account quota: ${windows.map(w => `${limitName(w)} ${left(w)}% left`).join(", ")}`
       + (stale ? ", last reported values" : "")
       : `${name || ""}; quota unavailable`);
-    node.title = "";
+    node.title = label !== name && name ? `${label} · ${name}` : "";
   }
-  card.hidden = !name;
+  card.hidden = !name || (!windows.length && !item && !accountQuotaService(name));
   if (!name) return;
-  card.replaceChildren(el("b", "", item?.plan ? `${name} · ${item.plan}` : name));
+  card.replaceChildren(el("b", "", item?.plan ? `${label} · ${item.plan}` : label));
   if (!windows.length) {
     const reason = serviceLimits.loading ? "Checking account quota…"
       : serviceLimits.error || (item?.fixture ? (item.detail || "Synthetic quota fixture; no real account data.")

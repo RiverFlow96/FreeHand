@@ -50,12 +50,14 @@ def press_enter(page):
 
 
 def assert_three_header_icons(page):
-    assert page.eval("(() => {const buttons = [...document.querySelectorAll('.head-tools button')]; "
+    assert page.eval("(() => {const buttons = [...document.querySelectorAll('.head-tools #more,.head-tools .workspace-menu,.head-tools .panel-toggle')]; "
                      "const boxes = buttons.map(b => b.getBoundingClientRect()); "
                      "return buttons.length === 3 && buttons.every(b => b.checkVisibility() && !b.textContent) "
                      "&& boxes.every(b => b.width === 30 && b.height === 30 && b.top === boxes[0].top) "
                      "&& boxes[1].left - boxes[0].right === boxes[2].left - boxes[1].right "
                      "&& boxes[2].right <= innerWidth && $('title').getBoundingClientRect().right <= boxes[0].left})()")
+    assert page.eval("[...document.querySelectorAll('.head-tools button')].filter(b=>b.checkVisibility())"
+                     ".every(b=>{const r=b.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && Boolean(b.getAttribute('aria-label') || b.textContent || b.title)})")
 
 
 def test_mark_unread_survives_sidebar_refresh_until_reviewed_or_opened(client, chrome_page):
@@ -79,7 +81,9 @@ def test_mark_unread_survives_sidebar_refresh_until_reviewed_or_opened(client, c
     assert page.eval("document.querySelector('#inbox .badge.unread').title") == "待查看：1"
     assert page.eval("[...document.querySelectorAll('.pop button')].map(b => b.textContent)") == [
         "重命名", "置顶", "归档", "导出…", "删除"]
-    page.eval("closeMenus(); document.querySelector('.act-review').click()")
+    page.eval("closeMenus()")
+    page.wait_for("Boolean(document.querySelector('.act-review'))")
+    page.eval("document.querySelector('.act-review').click()")
     assert page.eval("document.querySelector('.act-tabs .on .count').textContent") == ""
     assert page.eval("!document.querySelector('.act-card:not(.leaving)')")
     page.eval("freehandLanguage('en')")

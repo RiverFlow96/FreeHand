@@ -52,7 +52,7 @@ def choose(page, model):
 
 @pytest.mark.parametrize("draft", ["", "Проба 東京 🌿" * 100])
 def test_existing_chatgpt_signin_refreshes_composer_before_showing_ready(client, chrome_page, monkeypatch, draft):
-    def sign_in():
+    def sign_in(**kwargs):
         monkeypatch.setattr(auth.Store, "has_login", lambda self: True)
         return {"done": True}
 
@@ -92,7 +92,8 @@ def test_settings_shows_the_conversations_connection_not_its_endpoint(client, ch
     start(page, client, wb.create(client))
     page.wait_for("!!$('service').querySelector('.quota-ring')")
     activate(client, page, b)
-    assert page.eval("$('service').textContent") == "A"
+    assert page.eval("document.querySelector('#service .name').textContent") == "A"
+    assert page.eval("!!$('service').querySelector('.quota-ring')")
     assert "75% left" in page.eval("$('service-card').textContent")
     page.eval("newConversation()")
     page.wait_for("!view.session && Boolean(view.overview)")

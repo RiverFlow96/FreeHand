@@ -284,7 +284,6 @@
     }
   }
   async function open(key = selected) {
-    await ready;
     if (key === "terminal") { window.freehandPanels?.terminal.show(); return; }
     if (settingsTab[key]) {
       if (settingsHost?.isConnected && settingsHost.closest("dialog")?.open && settingsKey === key) {
@@ -1782,7 +1781,7 @@
               signIn(async result => {
                 if (result.account && !p.config.chatgpt_account)
                   await save(p, { auth: "chatgpt", chatgpt_account: result.account });
-                else await refresh();
+                else await refreshConnections();
               }, "chatgpt", false, p.config.chatgpt_account ? { account: p.config.chatgpt_account } : {}), "ink");
             return sub(tr("ChatGPT account"),
               p.config.chatgpt_account ? tr("This connection uses only its assigned account.")
