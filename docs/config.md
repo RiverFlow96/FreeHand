@@ -474,3 +474,9 @@ The account-bound sign-in is only supported with the official OpenAI Responses e
 continue to use their provider's existing authentication support. There is no automatic quota pooling or switching.
 The quota indicator only shows the selected account's limits when Codex CLI reports a matching email;
 other accounts may show quota unavailable. No Codex credential is read or copied.
+
+### Astra 6.3 fixed instruction caching
+
+Direct OpenAI Responses requests for `gpt-6.3-astra` place fixed instructions in the first developer message
+so later requests can reuse the prefix. This does not alter saved transcripts, status messages, other models,
+gateways, Persistent mode, or compaction requests. Actual cache hit rates depend on the service.

@@ -358,7 +358,7 @@ class Responses:
     def body(self, agent: Any, plan: bool) -> dict[str, Any]:
         cfg = agent.cfg
         cache_enabled = cfg.get("prompt_cache_key", True)
-        return responses_request.build_response_request({
+        body = responses_request.build_response_request({
             "model": deployment(cfg["model"], cfg.get("accounts")), "prompt": agent.prompt,
             "items": imagefiles.outgoing(agent, self.name), "tools": agent.tools,
             "effort": cfg.get("reasoning_effort") or "medium",
@@ -370,6 +370,14 @@ class Responses:
             # A ChatGPT sign-in rejects max_output_tokens and requires streaming.
             "max_output_tokens": int(cfg["max_output_tokens"]) if cfg.get("max_output_tokens") and not plan else None,
         })
+        # Backport FreeHand #1203 after request shaping so both Python and Rust paths agree.
+        # Keep the fixed developer prefix off the persisted transcript.
+        if (body["model"] == "gpt-6.3-astra" and agent.prompt and not cfg.get("gateway")
+                and str(cfg.get("api_base", self.api_base)).rstrip("/") == self.api_base
+                and cfg.get("reasoning_effort") != "persistent" and not getattr(agent, "_compacting", False)):
+            body["input"].insert(0, self.note(agent.prompt))
+            body["instructions"] = ""
+        return body
 
     def send(self, agent: Any, token: str | None, kind: str) -> dict[str, Any]:
         cfg = agent.cfg
