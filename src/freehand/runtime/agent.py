@@ -1006,8 +1006,10 @@ class Agent:
         if __package__ == "freehand.runtime":
             from freehand import delegations, session, taskboard
             root = session.sessions_dir()
-            if self.h.parent == root and delegations.metadata(root, self.h.name):
-                self.prompt += "\n" + taskboard.note(session.tracking_command())
+            if self.h.parent == root and (info := delegations.metadata(root, self.h.name)):
+                link = info.get("delegation") or {}
+                self.prompt += "\n" + taskboard.note(
+                    session.tracking_command(), implementer=bool(isinstance(link, dict) and link.get("task_id")))
 
     def switch_api(self, model: str, provider: str, **settings: Any) -> None:
         """Interactive, between turns: move the session to another API (a /model pick of a model that another API
@@ -1942,13 +1944,16 @@ class Agent:
                 self.save_meta()
 
     def submit(self, text: str, images: list[dict[str, Any]] | None = None, clear_cancel: bool = True,
-               on_cancel: Callable[[], None] | None = None, *, interactive: bool = True) -> tuple[str, str]:
+               on_cancel: Callable[[], None] | None = None, *, interactive: bool = True,
+               on_start: Callable[[], None] | None = None) -> tuple[str, str]:
         """Add the person's message (and any images) and run one turn. Returns (status, summary or reply
         text). A turn the person stops is tidied here (*on_cancel*, by default interrupted()) before Cancelled or
         KeyboardInterrupt goes on to the caller."""
         with self._session_lock():
             try:
                 self.sync()                 # first, so that a stop before the turn began tidies the session as it is
+                if on_start:
+                    on_start()
                 if clear_cancel:
                     self.reset_cancel()
                 self._check_cancel()

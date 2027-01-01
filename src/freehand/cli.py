@@ -657,7 +657,8 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
             flags = ", ".join("--" + k.replace("_", "-") for k in bound)
             print(f"Ignored for a resumed session: {flags}.", file=sys.stderr)
         rc, summary = ui.run_headless(d, console=console, json_out=json_out, message=task.strip(),
-                                      overrides={k: v for k, v in overrides.items() if k not in bound})
+                                      overrides={k: v for k, v in overrides.items() if k not in bound},
+                                      compact_json=compact_json)
     else:
         trusted = session.trust(cwd) is True
         if not trusted and (session.project_files(cwd) or session.skills(cwd) != session.skills(cwd, project=False)):
@@ -713,21 +714,31 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
 
 
 def cmd_delegate(args: argparse.Namespace) -> int:
-    from freehand import session, taskboard
+    from freehand import delegations, session, taskboard
     try:
         root, parent = taskboard.current()
-        row = next((r for r in taskboard.read(root, parent) if r["id"] == args.task_id), None)
-        if not row or row["status"] == "completed":
-            raise ValueError("Create a pending task before delegating it.")
+        link = delegations.metadata(root, parent).get("delegation")
+        if isinstance(link, dict) and link.get("task_id"):
+            raise ValueError("A tracked implementation worker must report to its coordinator, not launch more agents.")
         if not args.prompt.strip() or args.prompt.strip() == "-":
             raise ValueError("Provide a specific task prompt.")
-        cfg = session.new_config(Path.cwd(), interactive=False, overrides={"model": args.model})
-        if args.effort not in session.model_efforts(cfg):
-            raise ValueError("The requested model does not offer that reasoning effort.")
+        with taskboard.worker_lock(root, parent):
+            if args.resume:
+                cfg = taskboard.prepare_resume(root, parent, args.task_id, args.resume)
+                if cfg.get("model") != args.model or cfg.get("reasoning_effort") != args.effort:
+                    raise ValueError("Resume with the same model and effort as the original worker.")
+                taskboard.change(root, parent, "set", args.task_id, "in_progress")
+                return run_print(args.prompt, Path.cwd(), {}, True, resume=args.resume, compact_json=not args.events)
+            row = next((r for r in taskboard.read(root, parent) if r["id"] == args.task_id), None)
+            if not row or row["status"] == "completed":
+                raise ValueError("Create a pending task before delegating it.")
+            cfg = session.new_config(Path.cwd(), interactive=False, overrides={"model": args.model})
+            if args.effort not in session.model_efforts(cfg):
+                raise ValueError("The requested model does not offer that reasoning effort.")
+            return run_print(args.prompt, Path.cwd(), {"model": args.model, "reasoning_effort": args.effort},
+                             True, delegation=(parent, args.task_id), compact_json=not args.events)
     except (OSError, ValueError) as exc:
         return startup_error(str(exc), "invalid_delegation", True)
-    return run_print(args.prompt, Path.cwd(), {"model": args.model, "reasoning_effort": args.effort},
-                     True, delegation=(parent, args.task_id), compact_json=not args.events)
 
 
 VALUE_OPTIONS = {"-p", "--print", "--model", "--effort", "--provider", "--api-base", "--api-key-env"}
@@ -1480,6 +1491,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", required=True)
     p.add_argument("--effort", required=True, choices=["none", "low", "medium", "high", "xhigh", "max"])
     p.add_argument("--prompt", required=True)
+    p.add_argument("--resume", metavar="CHILD_ID", help="correct the existing worker with its exact session ID")
     p.add_argument("--events", action="store_true", help="emit the complete child event stream instead of a compact result")
     p.set_defaults(func=cmd_delegate)
     sub.add_parser("skills", help="list the skills a session here is told about").set_defaults(func=cmd_skills)

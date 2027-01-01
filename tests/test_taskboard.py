@@ -177,3 +177,100 @@ def test_compact_events_omit_output_but_preserve_stream_option():
     full = io.StringIO()
     JsonEvents(full)("tool_end", {"name": "bash", "result": "full-log"})
     assert json.loads(full.getvalue())["result"] == "full-log"
+
+
+@pytest.mark.skipif(not osutil.can_lock(), reason="runtime leases unavailable")
+def test_worker_resume_same_session_and_incremental_usage(tmp_path, monkeypatch, isolated_home, capsys):
+    monkeypatch.delenv("FREEHAND_SESSION", raising=False)
+    monkeypatch.setenv("FREEHAND_NO_UPDATE_CHECK", "1")
+    fake = FakeResponses([[say("First implementation")], [say("Correction verified")]])
+    session.write_settings({"api_base": fake.url, "auth": "none", "model": "fake-parent",
+                            "model_catalog_url": None, "auto_titles": False})
+    parent = session.create(tmp_path, interactive=True)
+    root = session.sessions_dir()
+    taskboard.change(root, parent.name, "add", "work", "Implement feature")
+    taskboard.change(root, parent.name, "add", "other", "Independent task")
+    monkeypatch.setenv("FREEHAND_SESSION", str(parent))
+    monkeypatch.chdir(tmp_path)
+    cmd = ["delegate", "--task-id", "work", "--model", "fake-child", "--effort", "low",
+           "--prompt", "Implement carefully"]
+    try:
+        with session.locked(parent):
+            assert cli.main(cmd) == 0
+            initial = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+            assert initial[0]["type"] == "session"
+            result = initial[-1]
+            child = initial[0]["id"]
+            initial_report = Path(result["result_path"])
+            assert "First implementation" in initial_report.read_text()
+            assert result["run_usage"]["model_calls"] == result["usage"]["model_calls"] == 1
+            assert cli.main(cmd) == 2  # never spawn a second worker for the same job
+            assert "already has a worker" in capsys.readouterr().out
+            assert cli.main(cmd + ["--resume", child[:8]]) == 2
+            capsys.readouterr()
+            assert cli.main(cmd + ["--resume", child, "--effort", "high"]) == 2
+            capsys.readouterr()
+            assert cli.main(cmd + ["--resume", child, "--task-id", "other"]) == 2
+            capsys.readouterr()
+            with taskboard.worker_lock(root, parent.name):
+                assert cli.main(cmd + ["--resume", child]) == 2
+                assert "already in progress" in capsys.readouterr().out
+            assert len(fake.requests) == 1
+            config = root / child / "config.json"
+            saved = config.read_text()
+            cfg = json.loads(saved)
+            config.write_text(json.dumps({**cfg, "service_tier": "fast"}))
+            assert cli.main(cmd + ["--resume", child]) == 2
+            assert "Standard speed changed" in capsys.readouterr().out
+            config.write_text(json.dumps({**cfg, "api_base": "http://127.0.0.1:1"}))
+            assert cli.main(cmd + ["--resume", child]) == 2
+            assert "connection changed" in capsys.readouterr().out
+            config.write_text(saved)
+            assert len(fake.requests) == 1
+            assert cli.main(cmd + ["--resume", child, "--prompt", "Fix the acceptance criterion"]) == 0
+            resumed = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+            assert resumed[0]["id"] == child and resumed[0]["resumed"]
+            last = resumed[-1]
+            assert last["usage"]["model_calls"] == 2 and last["run_usage"]["model_calls"] == 1
+            assert last["run_usage"]["input_tokens"] == last["usage"]["input_tokens"] - result["usage"]["input_tokens"]
+            assert last["run_usage"]["output_tokens"] == last["usage"]["output_tokens"] - result["usage"]["output_tokens"]
+            for key in ("cached_tokens", "reasoning_tokens"):
+                assert last["run_usage"][key] == last["usage"][key] - result["usage"][key]
+            assert "Correction verified" in Path(last["result_path"]).read_text()
+            assert last["result_path"] != str(initial_report)
+            assert "First implementation" in initial_report.read_text()
+            assert len(fake.requests) == 2
+            assert delegations.relations(parent.name)["total"] == 1
+            assert taskboard.read(root, parent.name)[0]["status"] == "in_progress"
+            taskboard.change(root, parent.name, "set", "work", "completed")
+            assert cli.main(cmd + ["--resume", child]) == 2
+            assert len(fake.requests) == 2
+    finally:
+        fake.close()
+
+
+@pytest.mark.skipif(not osutil.can_lock(), reason="runtime leases unavailable")
+def test_single_worker_guard_across_tasks_and_nested_refusal(tmp_path, monkeypatch, isolated_home, capsys):
+    parent = session.create(tmp_path, interactive=True)
+    child = session.create(tmp_path, interactive=False)
+    other = session.create(tmp_path, interactive=False)
+    root = session.sessions_dir()
+    taskboard.change(root, parent.name, "add", "develop", "Implement")
+    taskboard.change(root, parent.name, "add", "review", "Review")
+    monkeypatch.setenv("FREEHAND_SESSION", str(parent))
+    with session.locked(parent):
+        taskboard.register_child(root, parent.name, "develop", child)
+        with pytest.raises(ValueError, match="already working"):
+            taskboard.register_child(root, parent.name, "review", other)
+        # The worker receives a role-specific note without any command for launching more workers.
+        agent = Agent(child)
+        agent.load_config()
+        agent.load_prompt()
+        assert "implementation worker" in agent.prompt
+        assert "delegate --task-id" not in agent.prompt
+        monkeypatch.setenv("FREEHAND_SESSION", str(child))
+        with session.locked(child):
+            assert cli.main(["delegate", "--task-id", "nested", "--model", "fake", "--effort", "low",
+                             "--prompt", "Do it"]) == 2
+            assert "not launch more agents" in capsys.readouterr().out
+    assert delegations.relations(parent.name)["total"] == 1

@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -3659,6 +3660,11 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
         renderer.emit({"type": "session", "schema": JSON_SCHEMA, "id": session_dir.name, "path": str(session_dir),
                        "version": __version__, "resumed": message is not None})
     tidied: list[bool] = []
+    first_usage = dict(agent.meta)
+    started_at = time.monotonic()
+
+    def capture_usage() -> None:
+        first_usage.update(agent.meta)
 
     def startup_error(problem: str, code: str) -> tuple[int, str]:
         console.print(Text(problem), soft_wrap=True)
@@ -3690,7 +3696,8 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
             trusted = agent.cfg.get("project_instructions", True) is not False
             message = usercommands.expand(workdir, message, project=trusted, taken=COMMANDS) or message
             # leaves the session idle, for the next message
-            status, summary = agent.submit(message, on_cancel=stopped, interactive=False)
+            status, summary = agent.submit(message, on_cancel=stopped, interactive=False,
+                                           on_start=capture_usage if compact_json else None)
             rc = 1 if status in ("error", "stopped_usage_limit") else 0
     except SessionBusy as exc:
         return startup_error(str(exc), "session_busy")
@@ -3714,9 +3721,28 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
             result["summary"] = report[:4000]
             result["summary_truncated"] = len(report) > 4000
             result["result_path"] = str(agent.log_dir / "result.md")
+            if message is not None:
+                # submit() does not overwrite the original run's result.md.
+                path = agent.log_dir / ("delegate-result-" + uuid.uuid4().hex + ".md")
+                try:
+                    with path.open("x", encoding="utf-8") as handle:
+                        handle.write(f"# {status}\n\n{report}\n")
+                    result["result_path"] = str(path)
+                except OSError:
+                    result["result_path"] = None
             result["usage"]["reasoning_tokens"] = meta.get("reasoning_tokens")
             if not meta.get("cost_known", True):
                 result["usage"]["cost_usd"] = None
+            # Snapshot under the session lease before a resumed turn. Never add the cumulative counters twice.
+            result["run_usage"] = {}
+            for key, after in result["usage"].items():
+                before = first_usage.get(key)
+                known = (type(after) in (int, float) and type(before) in (int, float) and after >= before)
+                if key == "cost_usd" and not first_usage.get("cost_known", True):
+                    known = False
+                result["run_usage"][key] = round(after - before, 6) if known else None
+            result["duration_s"] = round(time.monotonic() - started_at, 3)
+            result["exit_code"] = rc
         renderer.emit(result)
         return rc, ""
     renderer.gap("done")
