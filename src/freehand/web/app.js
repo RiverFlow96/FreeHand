@@ -3234,7 +3234,8 @@ function modelName(name, text) {
 }
 
 // The service beside Settings reports account quota, not the selected model's context or token cost.
-const serviceLimits = { name: null, account: null, pendingKey: null, item: null, at: 0, pending: null, revision: 0, drawn: "", failed: false };
+const serviceLimits = { name: null, account: null, session: null, pendingKey: null, item: null, at: 0,
+  pending: null, revision: 0, drawn: "", failed: false, loading: false, error: "" };
 function limitName(w) {
   return w.minutes === 10080 ? "Weekly limit" : w.minutes >= 1440 ? `${Math.round(w.minutes / 1440)}-day limit`
     : w.minutes ? `${Math.round(w.minutes / 60)}h limit` : "Limit";
@@ -3289,11 +3290,12 @@ function paintService() {
   if (!name) return;
   card.replaceChildren(el("b", "", item?.plan ? `${name} · ${item.plan}` : name));
   if (!windows.length) {
-    const reason = item?.fixture ? (item.detail || "Synthetic quota fixture; no real account data.")
-      : item?.state === "account_mismatch" ? item.detail
-      : item?.state === "missing" ? "Codex CLI is not installed."
-        : item?.state === "signed_out" ? "Sign in to Codex CLI to check quota."
-          : "Quota unavailable for this service.";
+    const reason = serviceLimits.loading ? "Checking account quota…"
+      : serviceLimits.error || (item?.fixture ? (item.detail || "Synthetic quota fixture; no real account data.")
+      : item?.state === "missing" ? "Codex CLI is not installed or could not be found."
+      : item?.state === "signed_out" ? (item.detail || "Sign in to Codex CLI to check quota.")
+      : item?.detail || (name === "ChatGPT plan" ? "No quota returned. Open Settings → Usage to check again."
+        : "Quota unavailable for this service."));
     card.append(el("span", "quota-note", reason));
     return;
   }
@@ -3312,26 +3314,29 @@ function paintService() {
 }
 async function drawService(name, fresh = false, account = (view.state || view.overview || {}).chatgpt_account || null) {
   if (splitSession) return; // The one shared sidebar owns quota polling.
-  const changed = name !== serviceLimits.name || account !== serviceLimits.account;
-  if (changed) Object.assign(serviceLimits, { name, account, item: null, at: 0, failed: false,
-    revision: serviceLimits.revision + 1 });
-  paintService();
-  if (!name || !(changed || (fresh && Date.now() - serviceLimits.at > 60000))) return;
+  const sid = view.session || null;
+  const changed = name !== serviceLimits.name || account !== serviceLimits.account || sid !== serviceLimits.session;
+  if (changed) Object.assign(serviceLimits, { name, account, session: sid, item: null, at: 0, failed: false,
+    loading: false, error: "", revision: serviceLimits.revision + 1 });
+  if (!name || !(changed || (fresh && Date.now() - serviceLimits.at > 60000))) { paintService(); return; }
   const revision = ++serviceLimits.revision;
-  // One endpoint reports every supported service. A changed service may share the in-flight read,
-  // but only the latest selection is allowed to paint the result.
   const query = new URLSearchParams();
   if (account) query.set("account", account);
-  if (view.session) query.set("session", view.session);
-  const pendingKey = account || "legacy";
+  if (sid) query.set("session", sid);
+  // A request tied to another session is not interchangeable, even for the same account.
+  const pendingKey = JSON.stringify([account, sid]);
+  serviceLimits.loading = true;
+  serviceLimits.error = "";
+  paintService();
   if (!serviceLimits.pending || serviceLimits.pendingKey !== pendingKey) {
-    const pending = api("/api/workbench/limits" + (query.size ? "?" + query : ""))
+    const pending = api("/api/workbench/limits" + (query.toString() ? "?" + query : ""))
       .finally(() => { if (serviceLimits.pending === pending) serviceLimits.pending = null; });
     serviceLimits.pending = pending;
     serviceLimits.pendingKey = pendingKey;
   }
+  const request = serviceLimits.pending;
   try {
-    const found = await serviceLimits.pending;
+    const found = await request;
     if (revision !== serviceLimits.revision) return;
     serviceLimits.item = (found.items || []).find(item => item.service === name) || null;
     serviceLimits.failed = false;
@@ -3340,8 +3345,13 @@ async function drawService(name, fresh = false, account = (view.state || view.ov
     // An invalidated account/session is not a temporary transport failure.
     if (err?.httpStatus === 409 || err?.httpStatus === 404 || err?.code === "stale") serviceLimits.item = null;
     serviceLimits.failed = true;
+    serviceLimits.error = err?.httpStatus === 409 ? "The selected account changed. Reopen this conversation."
+      : err?.httpStatus === 404 ? "Account or quota endpoint not found. Restart Threadcrest and check your sign-in."
+      : err?.code === "stale" ? "The service has restarted. Reopen Threadcrest."
+        : "Could not connect to the quota service. Open Settings → Usage to try again.";
   }
   if (revision !== serviceLimits.revision) return;
+  serviceLimits.loading = false;
   serviceLimits.at = Date.now();
   paintService();
 }

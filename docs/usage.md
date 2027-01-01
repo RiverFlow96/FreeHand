@@ -364,6 +364,22 @@ account selected for them. Use separate worktrees for parallel agents that write
 files. The feature is supported by the Python Workbench server; the separate
 native Rust preview does not yet expose this endpoint.
 
+## ChatGPT plan quota
+
+The rings beside **Settings** read the signed-in Codex CLI's first-party ChatGPT
+plan limits using its local app-server. No completion is requested, and the
+command does not modify the Codex configuration, copy authentication files, or
+estimate percentages. Install Codex if needed and check `codex login status`.
+The CLI and Threadcrest must use the same ChatGPT account for a bound connection.
+The reported limits are the shared Codex account bucket, not model-specific limits.
+
+If the rings cannot load, hover over **ChatGPT plan** for the specific diagnostic,
+then click it to open Settings → Usage and choose **Check again**. The renderer
+distinguishes missing CLI, sign-in mismatch, connection failure, timeout and
+unsupported quota responses. An old backend or removed session/account may
+require reopening the desktop after its active turns finish. No quota values
+are invented when the service cannot return them.
+
 ## Trust and permissions
 
 Threadcrest has no sandbox and does not ask before a command runs. Every command the model runs, and every MCP server it
