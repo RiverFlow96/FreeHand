@@ -941,3 +941,41 @@ def test_other_requests_keep_top_level_instructions(overrides, summary):
         agent.cfg["cache_instructions"] = True
         assert json.dumps(api.body(agent, plan)) == before
 
+
+@pytest.mark.parametrize("interactive", [True, False])
+def test_new_astra_sessions_need_no_instruction_setting(tmp_path, monkeypatch, interactive):
+    monkeypatch.setenv("FREEHAND_HOME", str(tmp_path))
+    settings = {"provider": "openai-responses", "model": "gpt-6.3-astra"}
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(settings))
+    cfg = session.new_config(tmp_path, interactive=interactive)
+    assert "cache_instructions" not in cfg
+    path.write_text(json.dumps({**settings, "cache_instructions": True}))
+    assert session.new_config(tmp_path, interactive=interactive) == cfg
+    api = providers.Responses()
+    agent = SimpleNamespace(cfg=cfg, prompt="fixed", tools=[], items=[], meta={"session_id": "same"})
+    assert api.body(agent, plan=False)["input"] == [api.note("fixed")]
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "model_context_window_exceeded"])
+def test_anthropic_only_continues_an_output_limit(tmp_path, monkeypatch, stop):
+    first = [text("unfinished")]
+    if stop != "max_tokens":
+        first.append(tool_use("bash", 7, command="touch should-not-run"))
+    srv = FakeAnthropic([(first, stop), [text("continued")]])
+    try:
+        h = anthropic_session(tmp_path, srv.url, monkeypatch, context_window=200000)
+        a = load_runtime(h).Agent(h)
+        a.start()
+        status, answer = a.submit("start")
+    finally:
+        srv.close()
+    if stop == "max_tokens":
+        assert (status, answer) == ("replied", "continued")
+        assert len(srv.requests) == 2 and "unfinished" in str(srv.requests[-1]["messages"])
+    else:
+        assert not (tmp_path / "work" / "should-not-run").exists()
+        assert status == "context_full" and "200,000" in answer
+        assert len(srv.requests) == meta(h)["model_calls"] == 1
+        assert meta(h)["tool_calls"] == 0 and meta(h)["output_tokens"] > 0
+        assert transcript(h) == srv.requests[0]["messages"]
