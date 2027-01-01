@@ -674,6 +674,41 @@ def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page)
             'fixture.png', {{type:'image/png'}})]);""")
     page.wait_for(f"secondPane.paneDraftSnapshot('{ids[1]}').images.length===1")
     page.eval("secondPane.freehandStorage.flush()")
+    # Real pointer movement crosses the iframe without reloading it or losing the independent drafts.
+    def divider(selector):
+        return page.eval(f"""(() => {{
+            const r=document.querySelector('{selector}').getBoundingClientRect();
+            return [r.x+r.width/2, r.y+r.height/2];
+        }})()""")
+
+    assert page.eval("document.querySelectorAll('.split-divider').length") == 3
+    sx, sy = divider(".split-divider-col")
+    width = page.eval("document.querySelector('.split-primary').getBoundingClientRect().width")
+    mouse("mousePressed", sx, sy)
+    mouse("mouseMoved", sx+75, sy)
+    mouse("mouseReleased", sx+75, sy, False)
+    assert page.eval("document.querySelector('.split-primary').getBoundingClientRect().width") > width+20
+    sx, sy = divider(".split-divider-row")
+    height = page.eval("document.querySelector('.split-primary').getBoundingClientRect().height")
+    mouse("mousePressed", sx, sy)
+    mouse("mouseMoved", sx, sy+55)
+    mouse("mouseReleased", sx, sy+55, False)
+    assert page.eval("document.querySelector('.split-primary').getBoundingClientRect().height") > height+20
+    assert page.eval("document.querySelector('.split-secondary iframe').contentDocument === secondDocument")
+    assert page.eval("$('input').value") == "primary draft"
+    assert page.eval("secondPane.document.getElementById('input').value") == "draft Session 2"
+    # Keyboard resizing and minimum bounds, then reset and verify Escape cancels a drag.
+    page.eval("document.querySelector('.split-divider-col').focus()")
+    page.call("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Home", "code": "Home"})
+    assert page.eval("document.querySelector('.split-primary').getBoundingClientRect().width") >= 299
+    page.call("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Enter", "code": "Enter"})
+    sx, sy = divider(".split-divider-col")
+    mouse("mousePressed", sx, sy)
+    mouse("mouseMoved", sx+40, sy)
+    page.call("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Escape", "code": "Escape"})
+    mouse("mouseReleased", sx+40, sy, False)
+    assert abs(divider(".split-divider-col")[0]-sx) < 2
+    assert page.eval("!document.body.classList.contains('split-resizing')")
     review_screenshots(page, "split-four-sessions")
     assert not page.eval(f"freehandSplit.open('{ids[4]}', 'Session 5')")
     assert not page.eval(f"freehandSplit.open('{ids[1]}', 'duplicate')")
@@ -718,6 +753,7 @@ def test_split_sessions_drag_preview_and_independent_drafts(client, chrome_page)
         mouse("mouseReleased", sx, sy, False)
         page.wait_for(f"document.querySelectorAll('.split-leaf').length==={count}")
     assert page.eval("$('split-close').hidden")
+    assert page.eval("document.querySelectorAll('.split-divider').length") == 0
     assert page.eval("view.session") == ids[1]
     from test_workbench import get
     drafts = json.loads(get(client, "state")[1]["freehand.drafts"])

@@ -17,3 +17,17 @@
 .session-pane #scrim { display: none; }
 .session-pane #app.drawer #drawer { position: absolute; inset: 0 0 0 auto; width: min(640px,100%); }
 .session-pane #app.drawer { grid-template-columns: minmax(0,1fr); }
+
+/* Invisible hit area around the existing one-pixel boundary. Never reparent the embedded conversations. */
+.split-divider { position: absolute; z-index: 45; touch-action: none; user-select: none; outline: none; }
+.split-divider-col { cursor: col-resize; transform: translateX(-50%); }
+.split-divider-row { cursor: row-resize; transform: translateY(-50%); }
+.split-divider::after { content: ""; position: absolute; inset: 0; margin: auto;
+  background: var(--accent); opacity: 0; pointer-events: none; }
+.split-divider-col::after { width: 2px; height: 100%; }
+.split-divider-row::after { height: 2px; width: 100%; }
+.split-divider:hover::after, .split-divider:focus-visible::after, .split-divider:active::after { opacity: 1; }
+.split-resizing, .split-resizing * { user-select: none !important; cursor: col-resize !important; }
+.split-resizing-row, .split-resizing-row * { cursor: row-resize !important; }
+.split-resizing .split-secondary iframe { pointer-events: none; }
+.split-dragging .split-divider { pointer-events: none; }

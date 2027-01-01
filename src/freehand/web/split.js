@@ -18,34 +18,135 @@
   primary.className = "split-leaf split-primary";
   grid.append(primary);
   primary.append(main);
-  let promoting = null;
+  let promoting = null, resizing = null;
+  const handles = new Map();
   // Never reparent an existing iframe: doing so reloads its document and can lose in-flight UI state.
   let tree = { leaf: primary };
   function replace(node, target, next) {
     if (node.leaf) return node.leaf === target ? next : node;
-    return {...node, children: node.children.map(child => replace(child, target, next))};
+    node.children = node.children.map(child => replace(child, target, next));
+    return node;
   }
   function prune(node, leaf) {
     if (node.leaf) return node.leaf === leaf ? null : node;
-    const children = node.children.map(child => prune(child, leaf)).filter(Boolean);
-    return children.length === 1 ? children[0] : {...node, children};
+    node.children = node.children.map(child => prune(child, leaf)).filter(Boolean);
+    return node.children.length === 1 ? node.children[0] : node;
   }
-  function layout(node, x=0, y=0, w=100, h=100) {
+  function minimum(node, axis) {
+    if (node.leaf) return axis === "horizontal" ? 300 : 210;
+    const sizes = node.children.map(child => minimum(child, axis));
+    return node.axis === axis ? sizes[0] + sizes[1] : Math.max(...sizes);
+  }
+  function bounds(node, extent) {
+    const [a, b] = node.children.map(child => minimum(child, node.axis));
+    // Smaller windows still tile proportionally rather than overflow or collapse a composer.
+    const space = Math.max(extent, a + b);
+    return [a / space, 1 - b / space];
+  }
+  function clamp(node, value, extent) {
+    const [lo, hi] = bounds(node, extent);
+    return Math.min(hi, Math.max(lo, value));
+  }
+  const horizontal = node => node.axis === "horizontal";
+  function endResize(cancel = false) {
+    if (!resizing) return;
+    const {node, handle, pointer, original} = resizing;
+    resizing = null;
+    if (cancel) node.ratio = original;
+    document.body.classList.remove("split-resizing", "split-resizing-row");
+    if (handle.hasPointerCapture(pointer)) handle.releasePointerCapture(pointer);
+    update();
+  }
+  function createHandle(node) {
+    const handle = document.createElement("div");
+    handle.className = "split-divider " + (horizontal(node) ? "split-divider-col" : "split-divider-row");
+    handle.tabIndex = 0;
+    handle.setAttribute("role", "separator");
+    handle.setAttribute("aria-orientation", horizontal(node) ? "vertical" : "horizontal");
+    handle.setAttribute("aria-label", "Resize adjacent conversations");
+    handle.title = "Drag to resize · Double-click to reset · Arrow keys to resize";
+    handle.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0 || candidate || closing || resizing) return;
+      event.preventDefault();
+      handle.focus({preventScroll: true});
+      const coord = horizontal(node) ? event.clientX : event.clientY;
+      resizing = {node, handle, pointer: event.pointerId, original: node.ratio ?? .5,
+        offset: coord - node.geometry.divider};
+      document.body.classList.add("split-resizing");
+      document.body.classList.toggle("split-resizing-row", !horizontal(node));
+      try { handle.setPointerCapture(event.pointerId); } catch { endResize(true); }
+    });
+    handle.addEventListener("pointermove", event => {
+      if (resizing?.handle !== handle || resizing.pointer !== event.pointerId) return;
+      const {start, extent} = node.geometry;
+      if (extent <= 0) return;
+      const coord = horizontal(node) ? event.clientX : event.clientY;
+      node.ratio = clamp(node, (coord - resizing.offset - start) / extent, extent);
+      update();
+    });
+    handle.addEventListener("pointerup", event => {
+      if (resizing?.pointer === event.pointerId) endResize();
+    });
+    handle.addEventListener("pointercancel", event => {
+      if (resizing?.pointer === event.pointerId) endResize(true);
+    });
+    handle.addEventListener("lostpointercapture", () => {
+      if (resizing?.handle === handle) endResize(true);
+    });
+    handle.addEventListener("dblclick", () => { node.ratio = .5; update(); });
+    handle.addEventListener("keydown", event => {
+      const neg = horizontal(node) ? "ArrowLeft" : "ArrowUp";
+      const pos = horizontal(node) ? "ArrowRight" : "ArrowDown";
+      const {extent, ratio} = node.geometry;
+      if (![neg, pos, "Home", "End", "Enter"].includes(event.key)) return;
+      event.preventDefault();
+      const delta = (event.shiftKey ? .1 : .025) * (event.key === neg ? -1 : 1);
+      node.ratio = clamp(node, event.key === "Home" ? 0 : event.key === "End" ? 1
+        : event.key === "Enter" ? .5 : ratio + delta, extent);
+      update();
+    });
+    handles.set(node, handle);
+    grid.append(handle);
+    return handle;
+  }
+  function layout(node, live, rect, x=0, y=0, w=rect.width, h=rect.height, depth=0) {
     if (node.leaf) {
-      Object.assign(node.leaf.style, {left: x+"%", top: y+"%", width: w+"%", height: h+"%"});
+      Object.assign(node.leaf.style, {left: x+"px", top: y+"px", width: w+"px", height: h+"px"});
       return;
     }
-    const horizontal = node.axis === "horizontal";
-    node.children.forEach((child, i) => layout(child, x + (horizontal ? i*w/2 : 0),
-      y + (horizontal ? 0 : i*h/2), horizontal ? w/2 : w, horizontal ? h : h/2));
+    const across = horizontal(node), extent = across ? w : h;
+    const ratio = clamp(node, node.ratio ?? .5, extent), first = extent * ratio;
+    const start = across ? rect.left + x : rect.top + y;
+    node.geometry = {start, extent, ratio, divider: start + first};
+    const handle = handles.get(node) || createHandle(node);
+    live.add(node);
+    const [lo, hi] = bounds(node, extent);
+    handle.setAttribute("aria-valuemin", String(Math.round(lo * 100)));
+    handle.setAttribute("aria-valuemax", String(Math.round(hi * 100)));
+    handle.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+    Object.assign(handle.style, {left: (x + (across ? first : 0))+"px",
+      top: (y + (across ? 0 : first))+"px", width: (across ? 10 : w)+"px",
+      height: (across ? h : 10)+"px", zIndex: String(48-depth)});
+    layout(node.children[0], live, rect, x, y, across ? first : w, across ? h : first, depth+1);
+    layout(node.children[1], live, rect, x + (across ? first : 0), y + (across ? 0 : first),
+      across ? w-first : w, across ? h : h-first, depth+1);
   }
   const leaves = () => [...grid.querySelectorAll(".split-leaf")];
   const update = () => {
     const split = active.size > 0;
     grid.classList.toggle("has-splits", split);
     closeButton.hidden = !split;
-    layout(tree);
+    const live = new Set();
+    layout(tree, live, grid.getBoundingClientRect());
+    for (const [node, handle] of handles) {
+      if (!live.has(node)) { handle.remove(); handles.delete(node); }
+    }
   };
+  observeLayout(grid, update);
+  window.addEventListener("blur", () => endResize(true));
+  document.addEventListener("keydown", event => {
+    if (resizing && event.key === "Escape") { event.preventDefault(); endResize(true); }
+  });
   function clearPreview() {
     preview?.removeAttribute("data-edge");
     preview = null;
@@ -92,7 +193,7 @@
   }
   document.addEventListener("pointerdown", event => {
     suppressClick = false;
-    if (candidate || !event.isPrimary || event.button !== 0 || event.pointerType === "touch") return;
+    if (candidate || resizing || !event.isPrimary || event.button !== 0 || event.pointerType === "touch") return;
     const row = event.target.closest("#sessions [data-split-session]");
     if (!row || event.target.closest("button")) return;
     const id = row.dataset.splitSession;
@@ -148,7 +249,7 @@
   function open(id, title, target = primary, edge = "right") {
     if (!/^[A-Za-z0-9_.-]+$/.test(id) || id === view.session || focusSession(id)) return false;
     if (!view.session) { void guard(openSession)(id); return true; }
-    if (closing || active.size >= MAX - 1) { toast("At most four sessions can be shown."); return false; }
+    if (closing || resizing || active.size >= MAX - 1) { toast("At most four sessions can be shown."); return false; }
     if (!leaves().includes(target) || !["left","right","top","bottom"].includes(edge)) return false;
     const leaf = document.createElement("div");
     leaf.className = "split-leaf split-secondary";
@@ -158,7 +259,7 @@
     leaf.append(frame);
     dropLayer(leaf);
     const children = edge === "left" || edge === "top" ? [{leaf}, {leaf: target}] : [{leaf: target}, {leaf}];
-    tree = replace(tree, target, {axis: ["left","right"].includes(edge) ? "horizontal" : "vertical", children});
+    tree = replace(tree, target, {axis: ["left","right"].includes(edge) ? "horizontal" : "vertical", ratio: .5, children});
     grid.append(leaf);
     active.set(id, { leaf, frame });
     update();
@@ -166,7 +267,7 @@
   }
   async function remove(id) {
     const node = active.get(id);
-    if (!node || closing) return false;
+    if (!node || closing || resizing) return false;
     closing = true;
     node.frame.inert = true;
     try {
@@ -189,7 +290,7 @@
     }
   }
   async function closePrimary() {
-    if (closing || !active.size) return false;
+    if (closing || resizing || !active.size) return false;
     const [id, next] = active.entries().next().value;
     const old = view.session, page = next.frame.contentWindow;
     closing = true;
