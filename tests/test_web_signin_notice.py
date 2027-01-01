@@ -14,7 +14,7 @@ chrome_page = e2e.chrome_page
 
 @pytest.mark.parametrize("immediate", [False, True])
 def test_signin_notice_scrolls_into_view(client, chrome_page, monkeypatch, immediate):
-    def login():
+    def login(**kwargs):
         if immediate:
             raise ApiError(400, "Sign-in unavailable")
         return {"url": "https://example.invalid/login"}

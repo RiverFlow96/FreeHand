@@ -114,11 +114,11 @@ def test_timeout_is_nonblocking_and_late_success_does_not_clear_it(client, edito
 
 
 def test_failed_check_is_inline_translated_and_does_not_undo_save(client, editor):
-    editor.eval("document.documentElement.lang = 'zh-CN'")
     settings.edit(editor, "Endpoint", "http://localhost:9001/v1")
     settings.save(editor)
     editor.wait_for("checks.length === 1")
-    editor.eval("checks[0].reject(Object.assign(new Error('Authentication failed (HTTP 401).'), "
+    editor.eval("freehandLanguage('zh')")
+    editor.eval("checks[0].reject(Object.assign(new Error('Authentication failed (HTTP 401). Check the API key or sign in again.'), "
                 "{code:'discovery_unauthorized'}))")
     editor.wait_for(STATUS + ".includes('认证失败')")
     assert "已保存" in editor.eval(STATUS)

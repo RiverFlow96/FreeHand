@@ -243,26 +243,25 @@ def test_a_new_session_page_writes_its_logo_then_brings_in_the_lettering_and_lea
     # lettering not yet there
     page.eval(f"{step}(600)")
     marks = "[...log.querySelectorAll('.welcome-brand .mark path')].map(p => p.getAttribute('d'))"
-    film = page.eval("fetch('/splash.svg').then(r => r.text()).then(s => s.match(/ d=\"([^\"]+)\"/)[1])")
-    growing = page.eval(marks)
-    assert len(set(growing)) == 1 and "A" in growing[0] and growing[0] != film
+    film = page.eval("fetch('/splash.svg').then(r => r.text()).then(s => "
+                     "[...new DOMParser().parseFromString(s,'image/svg+xml').querySelectorAll('.mark path')]"
+                     ".map(p => p.getAttribute('d')))")
+    offsets = "[...log.querySelectorAll('.welcome-brand .mark path')].map(p => +p.getAttribute('stroke-dashoffset'))"
+    growing = page.eval(offsets)
+    assert len(film) == 2 and len(set(film)) == 2 and page.eval(marks) == film
+    assert any(0 < n < 1 for n in growing)
     line = "log.querySelector('.welcome-tagline .welcome-motion > path')"
     assert page.eval(f"{line}.style.opacity") == "0"
-    # drawn again while it plays (a project chosen, then loaded): the new page goes on from there, not blank again
+    # A redraw continues the same animation rather than restarting the pen.
     page.eval("log.replaceChildren(welcome())")
     page.wait_for("log.querySelectorAll('.welcome-motion').length === 2")
-    assert page.eval(marks) == growing
-    # written, the logo's own mark comes up over it while the logo steps aside: the drawing ends as the page's image
-    still = page.eval("fetch('/logo-on-light.svg').then(r => r.text())"
-                      ".then(s => s.match(/<path[^>]* d=\"([^\"]+)\"/)[1])")
+    assert page.eval(marks) == film and page.eval(offsets) == growing
     page.eval(f"{step}(1600)")
-    assert page.eval(marks) == [film] * 10
-    over = "log.querySelector('.welcome-brand .mark-still')"
-    assert page.eval(f"[...{over}.querySelectorAll('path')].every(p => p.getAttribute('d') === {json.dumps(still)})")
-    assert 0 < float(page.eval(f"{over}.style.opacity")) < 1
-    # then the lettering comes in from the left behind a soft edge, as the name does
+    assert page.eval(offsets) == [0, 0]
+    word = "log.querySelector('.welcome-brand .word')"
+    assert 0 < float(page.eval(f"{word}.style.opacity")) < 1
     page.eval(f"{step}(2500)")
-    assert page.eval(f"{over}.style.opacity") == "1"
+    assert page.eval(f"{word}.style.opacity") == "1"
     assert page.eval(f"{line}.getAttribute('mask')").startswith("url(#")
     edge = "+log.querySelector('.welcome-tagline linearGradient[id$=wipe]').getAttribute('x2')"
     middle = page.eval(edge)
@@ -285,13 +284,15 @@ def test_a_new_session_page_writes_its_logo_then_brings_in_the_lettering_and_lea
 
 
 def test_the_pen_reads_outlines_itself_as_the_browser_measures_them(page):
-    # The welcome page works its pens out from the path data, not point by point from the browser, which froze the
-    # page for most of a second before the drawing began; the points must lie on the same outline.
-    result = page.eval("""Promise.all(['/splash.svg', '/welcome-tagline.svg'].map(u => fetch(u).then(r => r.text())))
-      .then(([logo, hand]) => {
+    # Exercise all supported segment commands against the browser, independently of the current brand SVG.
+    result = page.eval("""(() => {
         const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
         document.body.append(svg);
-        const outlines = [logo.match(/ d="([^"]+)"/)[1], ...hand.match(/ d="([^"]+)"/)[1].match(/M[^M]*/g)];
+        const outlines = [
+          'M0 0 L20 0 L20 20 L0 20 Z',
+          'M0 0 Q10 -10 20 0 Q10 10 0 0 Z',
+          'M0 0 C5 -10 15 -10 20 0 C15 10 5 10 0 0 Z',
+        ];
         const worst = Math.max(...outlines.map(d => {        // each point against the browser's at the same length
           const p = document.createElementNS(ns, 'path');
           p.setAttribute('d', d);
@@ -306,8 +307,8 @@ def test_the_pen_reads_outlines_itself_as_the_browser_measures_them(page):
         outlines.forEach(d => freehandOutline(d, .35));
         svg.remove();
         return {worst, ms: performance.now() - start, count: outlines.length};
-      })""")
-    assert result["count"] == 45 and result["worst"] < .5, result
+      })()""")
+    assert result["count"] == 3 and result["worst"] < .5, result
     assert result["ms"] < 200, result
 
 

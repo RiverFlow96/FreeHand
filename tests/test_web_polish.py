@@ -411,7 +411,7 @@ def test_settings_reads_as_a_preferences_window_of_grouped_rows(page):
     assert page.eval("document.querySelector('#dialog .keys-button').dataset.combo") == "Mod+N"
     # About has the version, and the sidebar no longer does
     page.eval("document.querySelector('#dialog nav button[data-tab=\"about\"]').click()")
-    page.wait_for("document.querySelector('#dialog .about-hero')?.textContent.startsWith('Freehand ')")
+    page.wait_for("document.querySelector('#dialog .about-hero')?.textContent.startsWith('Threadcrest ')")
     link = "document.querySelector('#dialog .pane .card').querySelector('a')"
     assert page.eval(f"{link}.href") == "https://github.com/microsoft/FreeHand/blob/main/docs/config.md"
     assert page.eval(f"{link}.target === '_blank' && {link}.relList.contains('noreferrer')")

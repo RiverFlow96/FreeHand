@@ -39,7 +39,7 @@ def test_form_ignores_signin_from_the_other_service(client, chrome_page, monkeyp
     page = chrome_page
     start(page, client, wb.create(client))
     before = connections.state(client)
-    monkeypatch.setattr(client.hub, "sign_in", lambda: {"service": None, "done": False})
+    monkeypatch.setattr(client.hub, "sign_in", lambda **kwargs: {"service": None, "done": False})
     monkeypatch.setattr(client.hub, "sign_in_copilot", lambda agreed: {"service": "copilot", "done": False})
     page.eval(f"void openSettings('account', '{first}')")
     page.wait_for("Boolean(document.querySelector('.models-simple button.ink'))")

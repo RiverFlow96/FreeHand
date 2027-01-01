@@ -71,6 +71,7 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     assert page.eval("view.session") == parent.name
     page.eval("document.querySelector('.split-secondary iframe').contentDocument.getElementById('tasks-toggle').click()")
     page.wait_for("!document.querySelector('.split-secondary iframe').contentDocument.getElementById('drawer').hidden")
+    page.wait_for("document.querySelector('.split-secondary iframe').contentDocument.getElementById('task-count').textContent === '0/0'")
     assert page.eval("document.querySelector('.split-secondary iframe').contentDocument."
                      "getElementById('task-count').textContent") == "0/0"
     page.eval("document.querySelector('.split-secondary iframe').contentDocument.getElementById('drawer-close').click()")
@@ -93,6 +94,7 @@ def test_agents_panel_and_navigation(tmp_path, monkeypatch, isolated_home, clien
     page.wait_for("view.session === " + json.dumps(other.name) + " && document.getElementById('agents-count').textContent === 'Agents 0'")
     assert page.eval("document.getElementById('agents-list').textContent") == ""
     assert page.eval("view.drawer") == "session-tasks"
+    page.wait_for("document.getElementById('task-count').textContent === '0/0'")
     assert page.eval("document.getElementById('task-count').textContent") == "0/0"
     assert page.eval("document.getElementById('task-list').textContent") == "No tasks recorded for this session."
     assert not page.exceptions

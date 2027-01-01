@@ -154,7 +154,7 @@ def test_only_current_branch_still_offers_actions_and_localized_search(client, c
     repo(client.hub.cwd)
     start(page, client, wb.create(client))
     page.eval("freehandPanels.refresh({pr:false})")
-    page.eval("document.documentElement.lang = 'zh-CN'")
+    page.eval("freehandLanguage('zh')")
     open_picker(page)
     assert page.eval("document.querySelector('.branches-menu input').placeholder") == "搜索分支"
     assert page.eval("document.querySelector('.branch-list').textContent") == "没有其他分支"
