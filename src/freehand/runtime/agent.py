@@ -1247,13 +1247,22 @@ class Agent:
         if not p.exists():
             return bool(meta)
         raw = _osutil.read_bytes(p)
+        good = self.state_dir / "transcript.last_good.json"
+        saved_sha = meta.get("transcript_sha")
+        raw_sha = sha(raw)
+        # An offline edit leaves the counters behind. Start from the last accepted context so the usual
+        # between-turn edit path can validate the change and keep the new user message on rejection.
+        if saved_sha and saved_sha != raw_sha and good.is_file():
+            raw = _osutil.read_bytes(good)
+            raw_sha = sha(raw)
         try:
             self.items = self._transcript_items(raw)
-            self.transcript_sha = sha(raw)
+            self.transcript_sha = raw_sha
         except (ValueError, KeyError):
-            good = self.state_dir / "transcript.last_good.json"
-            self.items = self._transcript_items(_osutil.read_bytes(good))
+            raw = _osutil.read_bytes(good)
+            self.items = self._transcript_items(raw)
             self.transcript_sha = ""
+        self.saved_bytes = len(raw)
         self.saved_len = len(self.items)
         # A crash can leave the conversation on disk before its counters. Missing spend isn't zero spend.
         if self.items and "cost_usd" not in meta:
