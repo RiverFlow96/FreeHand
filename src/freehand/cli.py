@@ -619,7 +619,8 @@ def startup_error(problem: str, code: str, as_json: bool) -> int:
 
 
 def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = False, *, cont: bool = False,
-              resume: str | None = None, fork: bool = False) -> int:
+              resume: str | None = None, fork: bool = False,
+              delegation: tuple[str, str] | None = None) -> int:
     """Headless: one task, activity on stderr, the model's final reply on stdout. With *cont* or *resume* the
     task is the next message of an earlier session; *fork* goes on in a copy of it; `-` reads the task from
     standard input."""
@@ -666,15 +667,42 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
         agent = runtime.Agent(d)
         agent.load_config()
         problem = session.credentials_problem(agent.cfg)
+        if delegation and not problem:
+            from freehand import connections, taskboard
+            parent, task_id = delegation
+            root = session.sessions_dir()
+            parent_cfg = delegations._read(root, root / parent / "config.json")
+            if (delegations.active_parent(root) != parent
+                    or not parent_cfg or connections.identity(parent_cfg) != connections.identity(agent.cfg)
+                    or parent_cfg.get("connection_id") != agent.cfg.get("connection_id")
+                    or agent.cfg.get("service_tier") not in (None, "", "default", "standard")):
+                problem = "Delegation refused: session connection changed or non-Standard speed selected."
+            elif (agent.cfg.get("model") != overrides.get("model")
+                    or agent.cfg.get("reasoning_effort") != overrides.get("reasoning_effort")):
+                problem = "Delegation refused: requested model or reasoning effort changed."
+            else:
+                try:
+                    # Pin implicit ChatGPT sign-in to the effective subject before the first child request.
+                    if runtime.plan_signs(agent.cfg):
+                        account = auth.account_store(parent_cfg).selected()
+                        if not account:
+                            raise ValueError("Cannot identify the active ChatGPT account.")
+                        saved = delegations._read(root, d / "config.json")
+                        saved["chatgpt_account"] = account
+                        session._atomic_write_json(d / "config.json", saved)
+                    taskboard.register_child(root, parent, task_id, d)
+                except (OSError, ValueError) as exc:
+                    problem = f"Delegation refused: {exc}"
         if problem:                                  # before any request: the service would only answer 401
             from freehand.runtime import calltrace
             shutil.rmtree(d, ignore_errors=True)
             shutil.rmtree(calltrace.trace_dir(d), ignore_errors=True)
-            return startup_error(problem, "credentials", as_json)
+            return startup_error(problem, "invalid_delegation" if delegation else "credentials", as_json)
         # a slash command that is a message (yours, a trusted project's, a skill, /init, /review) is sent as the
         # text it stands for, as the terminal sends it
         task = usercommands.expand(cwd, task.strip(), project=trusted, taken=ui.COMMANDS) or task.strip()
-        delegations.register(d, task)
+        if not delegation:
+            delegations.register(d, task)
         (d / "task.md").write_text(session.context_block(cwd, project=trusted)
                                    + task + "\n", encoding="utf-8")
         rc, summary = ui.run_headless(d, console=console, json_out=json_out)
@@ -682,6 +710,24 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
         # the answer is what stdout is for: `x=$(freehand -p ...)` must not take an error for one
         print(summary, file=sys.stdout if rc == 0 else sys.stderr)
     return rc
+
+
+def cmd_delegate(args: argparse.Namespace) -> int:
+    from freehand import session, taskboard
+    try:
+        root, parent = taskboard.current()
+        row = next((r for r in taskboard.read(root, parent) if r["id"] == args.task_id), None)
+        if not row or row["status"] == "completed":
+            raise ValueError("Create a pending task before delegating it.")
+        if not args.prompt.strip() or args.prompt.strip() == "-":
+            raise ValueError("Provide a specific task prompt.")
+        cfg = session.new_config(Path.cwd(), interactive=False, overrides={"model": args.model})
+        if args.effort not in session.model_efforts(cfg):
+            raise ValueError("The requested model does not offer that reasoning effort.")
+    except (OSError, ValueError) as exc:
+        return startup_error(str(exc), "invalid_delegation", True)
+    return run_print(args.prompt, Path.cwd(), {"model": args.model, "reasoning_effort": args.effort},
+                     True, delegation=(parent, args.task_id))
 
 
 VALUE_OPTIONS = {"-p", "--print", "--model", "--effort", "--provider", "--api-base", "--api-key-env"}
@@ -1418,6 +1464,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--verify", action="store_true", help="rebuild every request and check it against its hash")
     p.add_argument("-o", "--output", help="--request: write to this file instead of stdout")
     p.set_defaults(func=cmd_trace)
+    from freehand import taskboard
+    p = sub.add_parser("tasks", help="maintain the active session's task board")
+    task = p.add_subparsers(dest="action", required=True)
+    task.add_parser("list")
+    add = task.add_parser("add")
+    add.add_argument("id")
+    add.add_argument("value", metavar="TITLE")
+    update = task.add_parser("set")
+    update.add_argument("id")
+    update.add_argument("value", choices=taskboard.STATES)
+    p.set_defaults(func=taskboard.cli_command)
+    p = sub.add_parser("delegate", help="explicitly launch and track a new agent for a task")
+    p.add_argument("--task-id", required=True)
+    p.add_argument("--model", required=True)
+    p.add_argument("--effort", required=True, choices=["none", "low", "medium", "high", "xhigh", "max"])
+    p.add_argument("--prompt", required=True)
+    p.set_defaults(func=cmd_delegate)
     sub.add_parser("skills", help="list the skills a session here is told about").set_defaults(func=cmd_skills)
     p = sub.add_parser("mcp", help="MCP servers: list, add, remove; `tools` and `call` reach one from a command")
     p.set_defaults(func=cmd_mcp)

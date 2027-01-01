@@ -1063,6 +1063,11 @@ class Handler(BaseHTTPRequestHandler):
             data = delegations.relations(parts[2])
             if data is None:
                 raise ApiError(404, "No such session.")
+            from freehand import taskboard
+            try:
+                data["tasks"] = taskboard.read(session.sessions_dir(), parts[2])
+            except (OSError, ValueError):
+                data["tasks"] = None
             self.json(data)
         elif len(parts) == 5 and parts[:2] == ["api", "sessions"] and parts[3] == "viewed-images":
             folder = hub.controller(parts[2]).dir

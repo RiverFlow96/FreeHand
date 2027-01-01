@@ -102,7 +102,7 @@ def _text(value: Any, limit: int = 120) -> str:
     return " ".join(value.split())[:limit] if isinstance(value, str) else ""
 
 
-def register(child: Path, task: str) -> bool:
+def register(child: Path, task: str, task_id: str | None = None) -> bool:
     """Record a new child once, before its first model request. Resuming never reparents it."""
     root = session.sessions_dir()
     parent = active_parent(root)
@@ -114,6 +114,8 @@ def register(child: Path, task: str) -> bool:
     cfg = _read(root, child / "config.json")
     info["delegation"] = {"parent": parent, "title": _text(task, 96),
                           "model": _text(cfg.get("model")), "effort": _text(cfg.get("reasoning_effort"), 32)}
+    if task_id is not None:
+        info["delegation"]["task_id"] = task_id
     try:
         session._atomic_write_json(child / "session.json", info)
     except OSError:
@@ -150,6 +152,7 @@ def _row(root: Path, sid: str, info: dict[str, Any]) -> dict[str, Any]:
         status = "unknown"
     return {"id": sid, "title": _text(info.get("title")) or _text(link.get("title")) or "Untitled agent",
             "launch_model": _text(link.get("model")), "launch_effort": _text(link.get("effort"), 32),
+            "task_id": link.get("task_id") if valid_id(link.get("task_id")) else None,
             "status": status, "model_calls": meta.get("model_calls") if type(meta.get("model_calls")) is int else None}
 
 

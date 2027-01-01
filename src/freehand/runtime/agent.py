@@ -1002,6 +1002,12 @@ class Agent:
             self.prompt = self.prompt.replace("Tool: bash.", "Tools: bash, request_user_input.", 1)
         if self.cfg.get("progress_updates") is True:
             self.prompt += _progress.PROMPT
+        # Only local managed sessions have the installed CLI. Standalone benchmark runtimes stay unchanged.
+        if __package__ == "freehand.runtime":
+            from freehand import delegations, session, taskboard
+            root = session.sessions_dir()
+            if self.h.parent == root and delegations.metadata(root, self.h.name):
+                self.prompt += "\n" + taskboard.note(session.tracking_command())
 
     def switch_api(self, model: str, provider: str, **settings: Any) -> None:
         """Interactive, between turns: move the session to another API (a /model pick of a model that another API

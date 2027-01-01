@@ -1330,6 +1330,14 @@ def context_block(cwd: Path, max_chars: int = 40000, project: bool = True,
     return "<context>\n" + "\n".join(parts) + "\n</context>\n\n"
 
 
+def tracking_command() -> str:
+    """Use exactly this installed interpreter, regardless of a stale freehand on PATH."""
+    import shlex
+    import sys
+    executable = shlex.quote(sys.executable)
+    return executable if getattr(sys, "frozen", False) else f"{executable} -m freehand"
+
+
 def own_command() -> str:
     """How a command the model runs reaches this Freehand: `freehand` when that name on PATH is this installation,
     else this interpreter (a source checkout, or a PATH without the installation's directory). The desktop app's
