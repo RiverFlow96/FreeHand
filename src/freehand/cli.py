@@ -625,7 +625,7 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
     standard input."""
     from rich.console import Console
 
-    from freehand import session, ui, usercommands
+    from freehand import delegations, session, ui, usercommands
     if task.strip() == "-":
         task = sys.stdin.read()
     if not task.strip():
@@ -674,6 +674,7 @@ def run_print(task: str, cwd: Path, overrides: dict[str, Any], as_json: bool = F
         # a slash command that is a message (yours, a trusted project's, a skill, /init, /review) is sent as the
         # text it stands for, as the terminal sends it
         task = usercommands.expand(cwd, task.strip(), project=trusted, taken=ui.COMMANDS) or task.strip()
+        delegations.register(d, task)
         (d / "task.md").write_text(session.context_block(cwd, project=trusted)
                                    + task + "\n", encoding="utf-8")
         rc, summary = ui.run_headless(d, console=console, json_out=json_out)

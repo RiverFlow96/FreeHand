@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from freehand import (__version__, attachments, connections, export, mcp, modelicons, session, snapshots, ui,
+from freehand import (__version__, attachments, connections, delegations, export, mcp, modelicons, session, snapshots, ui,
                       usercommands, workbench)
 from freehand.control import IMAGES_MAX, ControlError, Controller, history
 from freehand.html_preview import HTML_FILES, HTMLPreviews
@@ -1059,6 +1059,11 @@ class Handler(BaseHTTPRequestHandler):
             self.json({"state": c.state(), **page,
                        "asset_ticket": hub.issue_ticket(f"/api/sessions/{parts[2]}/"),
                        "asset_ticket_expires_in": TICKET_TTL_S})
+        elif len(parts) == 4 and parts[:2] == ["api", "sessions"] and parts[3] == "agents":
+            data = delegations.relations(parts[2])
+            if data is None:
+                raise ApiError(404, "No such session.")
+            self.json(data)
         elif len(parts) == 5 and parts[:2] == ["api", "sessions"] and parts[3] == "viewed-images":
             folder = hub.controller(parts[2]).dir
             try:
