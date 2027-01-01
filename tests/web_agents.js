@@ -43,7 +43,7 @@ function setup(split = false) {
     parent: {freehandSplit: {openRelated: id => opened.push(["related", id])}}};
   const ctx = vm.createContext({
     document, view, icon: name => new Node(name), splitSession: split ? "parent" : null,
-    atWork: state => state?.busy, guard: fn => fn, openSession: id => opened.push(["main", id]),
+    atWork: state => state?.busy, guard: fn => fn, openSession: (id) => { opened.push(["main", id]); },
     window: win,
     openDrawer: (kind, title, tools, body) => {
       view.drawer = kind; nodes["drawer-body"].replaceChildren(...body); win.freehandTasks.syncDrawer();

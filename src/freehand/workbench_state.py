@@ -72,9 +72,10 @@ def patch(changes: dict[str, Any], client: str = "", seq: int = 0) -> dict[str, 
                     if not newer(key + "\x1f" + name):
                         continue
                     changed = True
-                    if item is None:
+                    # The browser evicts the oldest text drafts in key order, including after a reload.
+                    if item is None or key == "freehand.drafts":
                         merged.pop(name, None)
-                    else:
+                    if item is not None:
                         merged[name] = item
                 if not changed:
                     continue

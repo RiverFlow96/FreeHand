@@ -80,6 +80,7 @@ function harness(first) {
       if (name === "./notice") return { createNotices: () => ({ close() {} }) };
       if (name === "./recovery") return {
         read: () => h.recovery, ack: () => { h.recovery = {}; },
+        forService: (changes) => changes, fits: () => true,
       };
       if (name === "node:child_process") return { spawn(bin, args, options) {
         assert.equal(bin, "/fake/freehand");

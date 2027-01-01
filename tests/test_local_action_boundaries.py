@@ -54,7 +54,7 @@ def test_helper_command_does_not_import_a_project_module_of_the_same_name(tmp_pa
     command = pylaunch.module_command("freehand", "--version")
     assert command[:2] == [sys.executable, "-c"] and "-m" not in command
     out = subprocess.run(command, cwd=project, capture_output=True, text=True, env=pylaunch.child_env(env))
-    assert out.returncode == 0 and "freehand" in out.stdout.lower(), out.stderr
+    assert out.returncode == 0 and "threadcrest" in out.stdout.lower(), out.stderr
     assert not marker.exists()
 
 

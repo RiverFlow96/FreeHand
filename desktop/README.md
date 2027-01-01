@@ -6,8 +6,10 @@ development checkout prefers its own `.venv` CLI, then an installed `freehand`. 
 is none) and shows its page. Sessions, settings and credentials are the ones the terminal uses (`~/.freehand`), so
 a session started in one can be continued in the other.
 
-The server outlives the app: quitting the app, or closing its window, leaves running turns running, and opening it
-again shows them where they are. It is found through `~/.freehand/web.json` (address and token, readable by your
+On Windows, closing the window hides it in the system tray and keeps the service running. **Quit Freehand completely**
+from the tray or Settings → About (also Ctrl+Q) saves drafts and stops the service and app when no tasks or integrated
+terminals are running. On other platforms, quitting the app leaves running turns running, and opening it again shows
+them where they are. The server is found through `~/.freehand/web.json` (address and token, readable by your
 account only), ends by itself after ten minutes with nothing running and no window open, and is replaced by the
 next start when Threadcrest was updated, unless something is running in it.
 
@@ -83,7 +85,8 @@ npm run app        # desktop/dist/mac-arm64/Threadcrest.app (or the unpacked app
 frameworks can load without a Developer ID team. Do not distribute this build as a signed release.
 A reply that finishes while the app is in the background is announced by Threadcrest's own card in the top right
 corner (`notice.js`, `notice.html`), not a system notification: macOS delivers none to a build without an Apple
-team signature. A click on the card opens its session.
+team signature. A click on the card opens its session. These cards are on by default. Turn them off under
+**Settings → General → Notifications → When a reply is ready** without disabling the Dock or taskbar count.
 
 ## Build installers
 
@@ -98,9 +101,16 @@ and `UV_PYTHON=3.12` before syncing the environment and building.
 npm run dist       # macOS dmg/zip, Linux AppImage/deb/rpm or Windows x64 NSIS, in desktop/dist/
 ```
 
+The macOS disk image opens as a window with the slogan above `Freehand.app` and the `Applications` link. The slogan
+is the background picture, `build/dmg-background.tiff`, and Finder gives the window the picture's size. The picture
+is a dot file in the volume, so `dmg.contents` also gives it a place below the window: a Finder that shows hidden
+files would otherwise lay it out beside the application. The volume has no icon of its own for the same reason.
+The two icons sit high enough to stay in view when Finder adds its tab, path and status bars to the window.
+
 `build/icon.png` is the logo's square icon, edge to edge, for Linux and Windows. `build/icon-mac.png` is the same
 icon at 824 of 1024 pixels with a soft shadow, the margin every macOS icon has: without it the Dock's icon looks
-larger than its neighbours. Both are generated from `src/freehand/web/favicon.svg`;
+larger than its neighbours. Both are generated from `src/freehand/web/favicon.svg`, and the disk image's background
+from the welcome page's lettering, `src/freehand/web/welcome-tagline.svg`;
 regenerate them from the repository root with `uv run --no-project desktop/scripts/render-icons.py`.
 
 For signed distribution, supply your Developer ID and notarization credentials and run the explicit release
@@ -116,8 +126,8 @@ merely building an installer does not establish a working public update feed.
 - `lastFolder()` and `rememberFolder(folder)`: read and save the selected project, with `null` for **No project**.
 - `onCommand(listener)`: the application menu. File has New Session (`⌘N`), Open Folder… (`⌘O`) and Go Anywhere
   (`⌘K`, the same switcher as the page); Settings… (`⌘,`) is in the app menu on macOS and in File elsewhere.
-- `attention()`: called when a turn ends while the window is not in front; the Dock icon gets a dot (the taskbar
-  entry flashes on Windows and Linux) until the window is looked at again.
+- `attention()`: when a turn ends in the background, the macOS Dock and Windows taskbar show a count on the app
+  icon (up to `99+` on Windows). On Linux the taskbar entry flashes. Returning to the window clears the reminder.
 
 On macOS the window has no title bar: its buttons sit over the sidebar and the top edge of the page drags the
 window. The window's size and place are remembered. Links open in the default browser; the window never navigates
@@ -157,8 +167,7 @@ code signing and notarization before accepting signed artifacts. `allow_unsigned
 - **stable**: uses GitHub's latest stable release and excludes both GitHub prereleases and prerelease version strings.
 
 Neither channel installs an older or equal version. A channel is selected at build time, not inferred from the version
-suffix. There is no periodic background polling or download without confirmation. Downloading alone does not
-opt into installation on ordinary app quit.
+suffix. The selected channel applies to both background and manual checks.
 
 Publishing is an explicit workflow input and creates **one draft** after the shared CI checks and all native
 builds succeed. The publishing job checks file hashes/sizes, combines both macOS architectures into `latest-mac.yml`,
@@ -170,8 +179,9 @@ The official repository is fixed in `updates.js` and `scripts/release-updates.js
 
 ### Checking and installing updates
 
-Use **Settings → Help → Check for updates** in an installed release. Installed builds also check once shortly after
-startup; development windows do not check.
+Installed builds check about 15 seconds after startup and every six hours while running, including in the Windows
+tray. After sleep, the next service heartbeat checks once if overdue. **Check for updates** works on demand and
+resets the six-hour interval. Development and smoke builds do not check automatically.
 
 - Signed Mac applications use the ZIP for Apple Silicon or Intel (including Apple Silicon running under Rosetta).
   The current app and the target must be marked signed. Native macOS validation is completed **before** the local

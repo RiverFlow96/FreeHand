@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import httpx2
 import pytest
 
 from fake_providers import FakeAnthropic, FakeChat, text, thinking, tool_use
@@ -111,6 +112,63 @@ def test_overloaded_and_rate_limited_calls_are_retried(tmp_path, monkeypatch):
     finally:
         srv.close()
     assert len(srv.requests) == 3 and meta(h)["throttle_waits"] == 2
+
+
+@pytest.mark.parametrize("failure", [httpx2.ReadError, httpx2.ReadTimeout, httpx2.RemoteProtocolError])
+def test_anthropic_retries_a_broken_read_after_a_tool_without_running_it_again(tmp_path, monkeypatch, failure):
+    srv = FakeAnthropic([[tool_use("bash", 1, command="echo once >> ran")], ("cut", [text("partial")]), [text("done")]])
+    read = httpx2.Response.iter_bytes
+
+    def broken_read(response):
+        yield from read(response)
+        if len(srv.requests) == 2:
+            raise failure("connection reset by peer")
+
+    monkeypatch.setattr(httpx2.Response, "iter_bytes", broken_read)
+    try:
+        h = anthropic_session(tmp_path, srv.url, monkeypatch, request_max_retries=0, stream_max_retries=1)
+        agent = load_runtime(h).Agent(h)
+        agent.start()
+        events = []
+        agent.observer = lambda kind, data: events.append((kind, data))
+        assert agent.submit("start") == ("replied", "done")
+    finally:
+        srv.close()
+    assert [e["layer"] for k, e in events if k == "retry"] == ["stream"]
+    assert len(srv.requests) == 3 and srv.requests[1] == srv.requests[2]
+    assert (tmp_path / "work" / "ran").read_text().splitlines() == ["once"]
+    assert "partial" not in json.dumps(transcript(h))
+
+
+@pytest.mark.parametrize("stop", [False, True])
+def test_anthropic_read_error_respects_the_retry_limit_and_stop(tmp_path, monkeypatch, stop):
+    srv = FakeAnthropic([("cut", [text("partial")])] * 2)
+    read = httpx2.Response.iter_bytes
+
+    def broken_read(response):
+        yield from read(response)
+        if stop:
+            agent.cancel()
+        raise httpx2.ReadError("connection reset by peer")
+
+    monkeypatch.setattr(httpx2.Response, "iter_bytes", broken_read)
+    try:
+        h = anthropic_session(tmp_path, srv.url, monkeypatch, stream_max_retries=1)
+        mod = load_runtime(h)
+        agent = mod.Agent(h)
+        agent.start()
+        if stop:
+            with pytest.raises(mod.Cancelled):
+                agent.submit("start")
+        else:
+            status, summary = agent.submit("start")
+            assert status == "error" and "connection was cut" in summary
+    finally:
+        srv.close()
+    assert len(srv.requests) == (1 if stop else 2)
+    assert meta(h)["status"] == ("idle" if stop else "error")
+    journal = [json.loads(line) for line in (h / "log" / "journal.jsonl").read_text().splitlines()]
+    assert [e["kind"] for e in journal] == ["user", "interrupt" if stop else "turn_end"]
 
 
 def test_a_tool_call_cut_off_by_max_tokens_is_not_run(tmp_path, monkeypatch):
@@ -530,6 +588,26 @@ def test_openrouter_reasoning_details_and_mistral_quirks_and_stream_options_fall
     assert m["cost_known"] is True and m["cost_usd"] == 0.0025
 
 
+@pytest.mark.parametrize("stream", [True, False])
+@pytest.mark.parametrize("router_fee", [0, 0.00001])
+def test_openrouter_byok_spend_counts_toward_the_session_limit(tmp_path, stream, router_fee):
+    usage = {"prompt_tokens": 10, "completion_tokens": 2, "cost": router_fee, "is_byok": True,
+             "cost_details": {"upstream_inference_cost": 0.00007}}
+    answer = {"content": "done"}
+    srv = FakeChat([answer if stream else ("json", answer)], usage=usage)
+    try:
+        h = chat_session(tmp_path, srv.url, model="anthropic/claude-sonnet-5.5", stream=stream, max_cost_usd=0.00006)
+        agent = load_runtime(h).Agent(h)
+        agent.start()
+        assert agent.submit("first")[0] == "replied"
+        assert agent.submit("second")[0] == "stopped_max_cost"
+    finally:
+        srv.close()
+    assert len(srv.requests) == 1
+    assert meta(h)["cost_known"] is True
+    assert meta(h)["cost_usd"] == pytest.approx(0.00007 + router_fee)
+
+
 def test_service_presets_configure_chat_sessions(tmp_path, monkeypatch, capsys):
     import io
     import sys
@@ -643,6 +721,60 @@ def test_the_gateway_setting_picks_the_api_from_the_model_name(tmp_path):
                                      "accounts": {"gw-": "team-a"}})
     pinned = json.loads((session.create(tmp_path, interactive=True) / "config.json").read_text())
     assert pinned["model"] == "gw-gpt-6-astra" and pinned["accounts"] == {"gw-": "team-a"}
+
+
+def test_gateway_prefixed_kimi_uses_chat_without_retrying_responses(tmp_path, monkeypatch):
+    monkeypatch.setenv("GW_KEY", "k")
+    srv = FakeChat([{"content": "ok"}])
+    try:
+        session.save_setting("gateway", {"api_base": srv.url + "/v1", "api_key_env": "GW_KEY",
+                                         "accounts": {"gw-": "team-a"}})
+        d = session.create(tmp_path, interactive=False, overrides={"model": "gw-prod-kimi-k3.1-pro"})
+        assert json.loads((d / "config.json").read_text())["provider"] == "openai-chat"
+        agent = session.Agent(d)
+        assert agent.run() == 0
+        assert agent.provider.name == "openai-chat"
+    finally:
+        srv.close()
+    assert srv.paths == ["/v1/chat/completions"]
+    assert srv.requests[0]["model"] == "gw/prod-kimi-k3.1-pro@team-a"
+
+
+@pytest.mark.parametrize("service", ["gemini", "deepseek", "kimi", "qwen", "zai", "minimax", "xai", "groq",
+                                     "mistral", "bedrock-openai"])
+def test_gateway_defaults_match_chat_service_presets(service):
+    preset = session.SERVICES[service]
+    assert session.gateway_provider("gw-prod-" + preset["model"], {}) == preset["provider"] == "openai-chat"
+
+
+@pytest.mark.parametrize("model", ["vendor/DeepSeek-R1", "gw-Qwen3-Coder", "team/GLM-5", "gw-MiniMax-M4",
+                                   "meta-llama/Llama-3.3-70B-Instruct", "llama3.2:latest", "google/gemma-3-27b-it",
+                                   "mistralai/Codestral-2501", "gw-devstral-2512", "mixtral-8x7b", "moonshot-v1-8k",
+                                   "qwq-32b", "microsoft/Phi-4", "openai/gpt-oss-20b"])
+def test_gateway_chat_families_allow_overrides(model):
+    assert session.gateway_provider(model, {}) == "openai-chat"
+    assert session.gateway_provider(model, {"model_providers": {model: "openai-responses"}}) == "openai-responses"
+
+
+@pytest.mark.parametrize("model", ["gw-gpt-6.3-astra", "openai/o3", "notqwen3", "gw-llamatic", "ophi-4",
+                                   "deepseek-team/gpt-6", "private@team-minimax", "gw-unlisted"])
+def test_gateway_keeps_responses_for_unknown_names_and_unrelated_substrings(model):
+    assert session.gateway_provider(model, {}) == "openai-responses"
+
+
+def test_gateway_model_providers_prefer_exact_ids_then_longest_prefix_then_defaults():
+    gw = {"api_base": "https://gateway.example/v1/", "anthropic_api_base": "https://messages.example",
+          "model_providers": {"gw-*": "openai-chat", "gw-private-*": "anthropic",
+                              "gw-private-kimi-k3": "openai-responses"}}
+    for model, provider in [("gw-claude-custom", "openai-chat"), ("gw-private-a", "anthropic"),
+                            ("gw-private-kimi-k3", "openai-responses"), ("unlisted", "openai-responses")]:
+        route = session.gateway_route(model, gw)
+        assert route["provider"] == provider
+        assert route["api_base"] == ("https://messages.example" if provider == "anthropic"
+                                     else "https://gateway.example/v1")
+    gw["model_providers"]["*"] = "openai-chat"
+    assert session.gateway_route("unlisted", gw)["provider"] == "openai-chat"
+    assert session.gateway_route("gw-private-a", gw)["provider"] == "anthropic"
 
 
 def test_model_switches_a_live_session_from_gpt_to_claude_and_back(tmp_path, monkeypatch):

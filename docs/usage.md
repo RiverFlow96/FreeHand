@@ -61,12 +61,15 @@ stays under that line with how it ended and the end of its output; Ctrl-O shows 
 While the model works, a line above the input names the command that is running and for how long. Below sit the
 input and a footer with the model, context use and cost.
 
+A web link in a reply is shown as its words and its address. Click either to open it in your browser; over ssh or
+without a desktop the address is copied instead. With `/mouse` off, clicks belong to the terminal.
+
 | Key | What it does |
 |---|---|
 | Enter | send; while the model works, the message is delivered at its next step |
 | ↑, ↓ | go through what you sent; past the newest, back to what you were typing |
-| ↑ on an empty input, while the model works | take back the last queued message before the model reads it |
-| F2 | answer a pending question without losing your draft; ↑/↓ select or type, Enter confirms, F3 skips, Esc returns |
+| ↑ on an empty input, while the model works | take back the last queued message before the model reads it; an answer goes back to its question |
+| F2 | leave a question for your draft, and come back to it. A question opens by itself, your draft kept: Enter or its number takes a choice, ↑/↓ move, the last row is the one to type on, ←/→ or Tab change question, Esc declines them all. A click on a choice answers. [`keys.answer`](config.md#interface) changes the key |
 | Ctrl-R | search what you sent (also while the model works); the pick goes in the input |
 | Ctrl-F | find words in the conversation: Enter or `n` older, `N` newer, Esc closes |
 | Alt-↑, Alt-↓ (Ctrl-↑, Ctrl-↓) | go to your previous or next message in the conversation |
@@ -78,7 +81,7 @@ input and a footer with the model, context use and cost.
 | Ctrl-Z | suspend to the shell; `fg` brings it back |
 | Esc, Ctrl-C | stop the turn (the model call and the running command); the model keeps what it had written |
 | Esc Esc | clear the input (↑ brings it back), or rewind to before one of your messages |
-| Ctrl-V | paste an image (or drag an image file in) |
+| Ctrl-V | paste an image (or drag an image file in); Cmd+V too where the terminal sends a paste without text, as VS Code does |
 | Ctrl-O | show the commands' output in full (a running one as it comes), and fold it again |
 | PgUp, PgDn | scroll the conversation |
 | Ctrl-D | quit; the conversation stays in the terminal's scrollback (while the model works, a second Ctrl-D) |
@@ -121,6 +124,11 @@ With `auto`, supported terminals notify Threadcrest when their appearance change
 startup; run `/theme auto` again to request a fresh background reading. Explicit `light` and `dark` selections stay
 fixed. If the terminal does not answer a fresh query, the current palette stays in use.
 
+Colours are drawn exactly where the terminal says it draws them all (`COLORTERM=truecolor` or `24bit`), and as the
+nearest of 256 otherwise. `PROMPT_TOOLKIT_COLOR_DEPTH` (`DEPTH_24_BIT`, `DEPTH_8_BIT`) overrides that, and `NO_COLOR`
+turns colour off.
+
+A word after `/` that is no command is not sent to the model: Freehand says so and offers the closest one.
 A word after `/` that is no command is not sent to the model: Threadcrest says so and offers the closest one.
 
 A turn longer than 30 seconds rings the terminal bell when it ends; set `"notify": "system"` (macOS notification) or
@@ -178,6 +186,10 @@ freehand mcp call files read_file '{"path": "todo.md"}'
 
 Servers are kept under `mcp_servers` in `~/.freehand/config.json`. `${NAME}` in `--env` and `--header` values is
 read from the environment at each call, so a token does not have to be in the file.
+
+A `--persistent` server is kept running between calls, one per repository (or per folder outside a repository), and is
+started there. If the server configuration sets `cwd`, that directory takes precedence. Relative paths are
+resolved from the calling folder; calls sharing the same resolved directory share the server.
 
 A server that asks for OAuth (it answers `401` with a `WWW-Authenticate: Bearer resource_metadata=...` header) needs no
 header and no setup. Add it by its URL; the first call that gets the `401` opens your browser to sign in, and from then
@@ -260,10 +272,12 @@ See also the [interface controls guide](web-ui.md) for previews, code wrapping a
   model works sends the message to its next step, or, with a GPT-6 model at OpenAI, steers the response it is
   writing (below). Cmd/Ctrl-Enter queues a separate follow-up until the turn finishes; Shift-Enter adds a new line,
   and Esc stops the model. A queued message can be taken back ("take back") until the model reads it;
+  an answer to the model's questions goes back to its question, open again as you answered it;
   ones a stop left unsent come back into the input. ↑ and ↓ go through what you sent, as in the terminal. What you
   type stays in the input when you pick a model, switch sessions or reload, and anything that comes back to the
   input (a rewound message, a suggestion) goes before it, never in its place, and Cmd+Z takes it back. A failed
-  turn has "Try again", which sends the message once more. A word after `/` that is no command stays in the input
+  turn has "Try again", which continues from the last saved step without adding a message. To start the turn
+  over instead, use the rewind button under your message. A word after `/` that is no command stays in the input
   to correct; a path such as `/usr/local/bin …` is sent. `!command` says it is running, and Esc stops it. Esc keeps
   what the model had written of its reply, for it to go on from. Math in replies ($…$, $$…$$, \(…\), \[…\]) is
   set as math.
@@ -414,6 +428,12 @@ files larger than 10 MiB and rebuildable folders (`node_modules`, `.venv`, `venv
 A file that grows past the limit stops being captured. Undo does not truncate it to an earlier, smaller version.
 Keep your own backups for these files.
 
+**Putting overwritten files back.** If you choose **Revert anyway**, Threadcrest keeps a copy of the files it
+replaces. **Put them back** restores those saved versions, not just the lines you lost. In the terminal, the
+next `/undo` can offer the same recovery. If you edit an affected file after the rewind, restoring that copy
+can overwrite your newer work. To keep both versions, copy your current files elsewhere or commit your edits
+before restoring, then compare the versions. Saving in your editor alone is not a backup.
+
 A turn can capture up to 100 MiB of changed regular file contents across its start and end, before compression.
 The initial scan can count the whole folder, except unchanged files borrowed from a project's Git history.
 If the limit is exceeded or disk space is low, Freehand skips the file checkpoint rather than offering a partial
@@ -442,7 +462,7 @@ when the working directory is your home directory.
 
 ## Updates
 
-At the start of an interactive terminal session, at most once a day, Threadcrest asks PyPI in the background for the
+At the start of an interactive terminal session, at most once a day, Threadcrest checks the Threadcrest GitHub release feed in the background for the
 latest release. When there is a newer one, the next session opens with a line that says so:
 
 ```
@@ -487,13 +507,35 @@ then goes with the command's output, as before. `"mid_turn_steering": false` in 
 ### Questions from the model
 
 In the terminal, browser and desktop app the model can call `request_user_input` with up to three questions.
-By default the tool returns immediately so independent work can continue. Answer above the message input, or
-press F2 in the terminal. Choose an option or type your own answer. The reply goes to the model like a steering
+To disable this tool, turn off **Settings → General → Proactive questions** in the browser or desktop app,
+or set [`"request_user_input": false`](config.md#questions-from-the-model).
+By default the tool returns immediately so independent work can continue. Answer above the message input. In
+the terminal the question opens as a card in place of the input as soon as it arrives, or once you pause if you
+are typing, and your draft stays as it is. Its choices are numbered and the first is highlighted: Enter, the
+number, or one click on a choice answers, and the last row is the one to type an answer of your own on. Several
+questions have a mark each in the card's frame (click one to go to it) and end on a page that lists your answers,
+where Enter sends them; one question is sent at once.
+Esc declines the request; F2 goes back to your draft and returns to the question.
+Choose an option or type your own answer; with several questions you can move between
+them and change an answer until you send. The reply goes to the model like a steering
 message, or starts a new turn if it has already finished. With `wait: true` the tool instead waits for your answer
 or an explicit skip. A regular message never counts as an answer. No option is selected on your behalf.
 
-Pending questions survive switching conversations or reloading the browser while the same service is running.
-Stopping the turn dismisses them. Questions are not permission checks: commands still run without approval.
+If work later depends on an unanswered request, the model can wait for it by passing its `request_id` and
+`wait: true` instead of asking again. While a request is pending, a new call returns the outstanding IDs and
+question titles unless the model explicitly adds independent questions with `append: true`. The browser and
+desktop app show one question at a time. Use the arrows to move between groups. Sending or skipping applies
+only to the current group.
+
+When a turn finishes normally, its unanswered groups expire unless you have selected an option or typed an
+answer in that group. Even a partial draft keeps every question in the group. Other groups expire independently.
+Expiry sends no reply and never means you agreed or skipped. A blocking request still waits for you.
+
+The browser reports only which groups have drafts, not what you typed. At the end of a turn, Freehand gives
+connected windows up to one second to report. A sleeping or disconnected window may miss that check.
+Pending questions survive switching conversations or reloading the browser while the same service is running,
+but unsubmitted answers do not. Stopping the turn dismisses pending questions.
+Questions are not permission checks: commands still run without approval.
 Headless runs and ACP clients do not receive this tool.
 
 ### Local images in an edited transcript

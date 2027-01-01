@@ -45,7 +45,7 @@ def test_packaging_includes_cli_and_signed_release_configuration():
     assert 'autoUpdater.autoDownload = false' in updates
     assert 'autoUpdater.autoInstallOnAppQuit = false' in updates
     assert 'event.sender === win?.webContents' in source
-    assert 'if (DEVELOPMENT) return' in source
+    assert 'if (DEVELOPMENT) {' in source and 'createSourceUpdates' in source
     assert 'extraMetadata.freehandDevelopment=true' in (ROOT / "desktop/scripts/dev-app.js").read_text()
 
 

@@ -287,3 +287,47 @@ def test_file_recovery_never_replaces_a_new_directory(client):
     (path / "mine.txt").write_text("keep")
     assert client.request(base + "/put-back", {"recovery": recovery})[0] == 409
     assert (path / "mine.txt").read_text() == "keep"
+
+
+@pytest.mark.parametrize("push_default, into", [(None, "feature"), ("upstream", "main")])
+def test_a_branch_started_from_origin_main_is_not_pushed_onto_main(tmp_path, push_default, into):
+    work, remote = tmp_path / "work", tmp_path / "remote.git"
+    work.mkdir()
+    repo(work, remote)
+    git(work, "switch", "-c", "feature", "--track", "origin/main")
+    if push_default:
+        git(work, "config", "push.default", push_default)
+    (work / "a.txt").write_text("two\n")
+    git(work, "commit", "-am", "feature work")
+    shown = gitflow.summary(work, pr=False)["push_to"]
+    assert shown == f"origin/{into}"
+    gitflow.push(work, expect=shown)
+    assert git(remote, "log", "-1", "--format=%s", into).strip() == "feature work"
+    assert git(work, "rev-parse", "--abbrev-ref", "@{upstream}").strip() == f"origin/{into}"
+    if into == "feature":
+        assert git(remote, "log", "-1", "--format=%s", "main").strip() == "initial"
+
+
+def test_file_revert_can_be_put_back_after_idle_eviction(client, monkeypatch):
+    from freehand import server
+
+    monkeypatch.setattr(server, "MAX_IDLE_CONTROLLERS", 1)
+    sid = create(client)
+    c = client.hub.controller(sid)
+    base = f"/api/sessions/{sid}"
+    path = c.cwd / "a.txt"
+    path.write_text("original")
+    commit = c.snaps.checkpoint("edit")
+    path.write_text("changed")
+    c.report_changes(commit)
+    recovery = client.request(base + "/revert-files", {"paths": [path.name]})[1]["recovery"]
+    assert path.read_text() == "original"
+    other = create(client)
+    client.hub.controller(other)
+    assert c.closed and sid not in client.hub.controllers
+    assert len(client.hub.controllers) == 1
+    assert client.request(f"/api/sessions/{other}/put-back", {"recovery": recovery})[0] == 409
+    assert client.request(base + "/put-back", {"recovery": recovery})[0] == 200
+    assert path.read_text() == "changed"
+    client.hub.controller(other)
+    assert client.request(base + "/put-back", {"recovery": recovery})[0] == 409
