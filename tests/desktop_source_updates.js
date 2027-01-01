@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { createSourceUpdates, samePath } = require("../desktop/source-updates");
+const { createSourceUpdates, samePath, sameCheckout } = require("../desktop/source-updates");
 const REPO = "https://github.com/RiverFlow96/Threadcrest.git";
 const branch = "feat/session-agent-visibility";
 test("checkout identity is normalized using the host path rules", () => {
@@ -17,7 +17,13 @@ function fixture(t, opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "threadcrest-source-update-"));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
   const upstream = path.join(dir, "upstream"), root = path.join(dir, "local");
-  const git = (cwd, ...args) => execFileSync("git", args, {cwd, encoding: "utf8", stdio: ["ignore","pipe","pipe"]}).trim();
+  // A disposable local Git repo must not inherit runner URL rewrites, aliases or identity.
+  const config = path.join(dir, "gitconfig");
+  fs.writeFileSync(config, "");
+  const env = {...process.env};
+  for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+  Object.assign(env, {GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0"});
+  const git = (cwd, ...args) => execFileSync("git", args, {cwd, env, encoding: "utf8", stdio: ["ignore","pipe","pipe"]}).trim();
   fs.mkdirSync(upstream);
   git(upstream, "init", "-b", branch);
   for (const [key, value] of [["user.name", "Fixture"], ["user.email", "fixture@example.invalid"]]) {
@@ -35,9 +41,11 @@ function fixture(t, opts = {}) {
     git(upstream, "commit", "-m", "update");
   }
   const target = git(upstream, "rev-parse", "HEAD");
+  const link = path.join(dir, "linked");
+  if (opts.linked) fs.symlinkSync(root, link, process.platform === "win32" ? "junction" : "dir");
   const calls = [];
   let health = {busy: false, terminals: 0};
-  const check = createSourceUpdates({root, git: async (...args) => {
+  const check = createSourceUpdates({root: opts.linked ? link : root, git: async (...args) => {
     calls.push(args[0]);
     // Only substitute the transport: every Git operation is exercised locally.
     return git(root, ...args.map(arg => arg === REPO ? upstream.replace(/\\/g, "/") : arg));
@@ -52,16 +60,25 @@ function fixture(t, opts = {}) {
     health: value => { health = value; }};
 }
 
+const callsSummary = f => "Git/service stages: " + f.calls.join(", ");
+const assertUpdate = (f, update, pattern) => assert.match(update.message, pattern,
+  update.message + " | " + callsSummary(f));
 test("source update fetches only the checked branch, fast-forwards and restarts after saving", async t => {
   const f = fixture(t);
   const check = f.check();
   assert.equal(f.check(), check); // UI and native menu cannot start concurrent updates
-  assert.match((await check).message, /Updated Threadcrest/);
+  assertUpdate(f, await check, /Updated Threadcrest/);
   assert.equal(f.git("rev-parse", "HEAD"), f.target);
   assert.equal(fs.readFileSync(path.join(f.root, "app.js"), "utf8"), "after");
   assert.ok(f.calls.indexOf("save") < f.calls.indexOf("shutdown"));
   assert.ok(f.calls.indexOf("shutdown") < f.calls.indexOf("merge"));
   assert.equal(f.calls.at(-1), "relaunch");
+});
+test("a checkout reached through a directory link updates the real repository", async t => {
+  const f = fixture(t, {linked:true});
+  assert.ok(sameCheckout(f.git("rev-parse", "--show-toplevel"), f.root));
+  assertUpdate(f, await f.check(), /Updated Threadcrest/);
+  assert.equal(f.git("rev-parse", "HEAD"), f.target);
 });
 test("unchanged, postponed, dependency changes, dirty checkout, busy service and terminal never merge", async t => {
   for (const [opts, adjust, pattern] of [
@@ -76,7 +93,7 @@ test("unchanged, postponed, dependency changes, dirty checkout, busy service and
   ]) {
     const f = fixture(t, opts);
     adjust(f);
-    assert.match((await f.check()).message, pattern);
+    assertUpdate(f, await f.check(), pattern);
     assert.equal(f.git("rev-parse", "HEAD"), f.head);
     assert.ok(!f.calls.includes("merge"));
     assert.ok(!f.calls.includes("relaunch"));
@@ -89,7 +106,7 @@ test("refuses divergent history and a non-Threadcrest remote", async t => {
   fs.writeFileSync(path.join(f.root, "app.js"), "diverged");
   f.git("commit", "-am", "local change");
   const head = f.git("rev-parse", "HEAD");
-  assert.match((await f.check()).message, /diverged or is ahead/);
+  assertUpdate(f, await f.check(), /diverged or is ahead/);
   assert.equal(f.git("rev-parse", "HEAD"), head);
   f.git("remote", "set-url", "origin", "https://example.invalid/other");
   assert.match((await f.check()).message, /could not be completed/);
