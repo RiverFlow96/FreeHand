@@ -1,5 +1,7 @@
 """Pure model-facing output truncation shared with native Bash."""
 
+from __future__ import annotations
+
 from typing import Any
 
 def truncate_middle(text: str, limit: Any, full_path: str | None) -> str:

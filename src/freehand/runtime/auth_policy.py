@@ -1,4 +1,6 @@
 """Pure credential routing and token-expiry decisions. Inputs contain no tokens."""
+from __future__ import annotations
+
 from typing import Any
 
 OFFICIAL = "https://api.openai.com/v1"
