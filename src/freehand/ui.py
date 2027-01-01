@@ -3698,7 +3698,7 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
             # leaves the session idle, for the next message
             status, summary = agent.submit(message, on_cancel=stopped, interactive=False,
                                            on_start=capture_usage if compact_json else None)
-            rc = 1 if status in ("error", "stopped_usage_limit") else 0
+            rc = 1 if status in ("error", "stopped_usage_limit", "blocked", "needs_feedback") else 0
     except SessionBusy as exc:
         return startup_error(str(exc), "session_busy")
     except KeyboardInterrupt:
@@ -3711,6 +3711,12 @@ def run_headless(session_dir: Path, *, console: Console, json_out: Any = None, m
         renderer.settle()
         renderer.close_line()
     meta = agent.meta
+    if status in ("blocked", "needs_feedback"):
+        from freehand import taskboard
+        try:
+            taskboard.block_parent_on_yield(session_dir)
+        except (OSError, ValueError):
+            pass  # the compact result still delivers the blocker to the coordinator
     if json_out is not None:
         result = {"type": "result", "status": status, "summary": summary,
                   "session": str(session_dir), "model": agent.cfg.get("model"),

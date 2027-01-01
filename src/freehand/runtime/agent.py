@@ -1911,7 +1911,7 @@ class Agent:
                 self.log(f"resumed at turn {self.meta['turn']} ({len(self.items)} items)")
             status, summary = self.run_turn(interactive=False)
             self.finish(status, summary)
-            return 1 if status in ("error", "stopped_usage_limit") else 0
+            return 1 if status in ("error", "stopped_usage_limit", "blocked", "needs_feedback") else 0
 
     def _append_user(self, text: str, images: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         item = self.provider.user([{"type": "input_text", "text": text}, *(images or [])])
@@ -2008,6 +2008,10 @@ class Agent:
         empty_replies = 0
         progress = _progress.Reminder() if self.cfg.get("progress_updates") is True else None
         rollback: tuple[list[dict[str, Any]], bool] | None = None
+        tracked_worker = False
+        if not interactive and __package__ == "freehand.runtime":
+            from freehand import taskboard
+            tracked_worker = taskboard.begin_worker_report(self.h)
         while True:
             m = self.meta
             if m["turn"] - start_turn >= int(self.cfg.get("max_turns") or 10**9):
@@ -2239,6 +2243,12 @@ class Agent:
             self.save_transcript()
             self.save_meta()
             self.log(self.status_line()[10:] + f" | {len(calls)} tool calls | {len(self.items)} items")
+            # A managed worker can explicitly yield after its existing tools, with a compact durable reason.
+            # No additional model turn is needed to ask for feedback or acknowledge this report.
+            if tracked_worker:
+                update = taskboard.worker_report(self.h.parent, self.h.name)
+                if update and update["state"] in taskboard.YIELD_STATES:
+                    return update["state"], update["detail"]
             # A reply cut off by the output limit is not the model's decision to stop: it gets another call.
             if not calls and resp.get("status") != "incomplete":
                 return ("replied" if interactive else "done"), reply

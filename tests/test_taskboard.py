@@ -363,3 +363,52 @@ def test_plan_worker_uses_same_account_and_repairs_legacy_resume(tmp_path, monke
         assert delegations.relations(parent.name)["total"] == 1
         assert (parent / "config.json").read_text() == parent_config
         assert session.load_settings()["auth"] == mode
+
+
+@pytest.mark.skipif(os.name == "nt" or not osutil.can_lock(), reason="nested Bash process contract")
+@pytest.mark.parametrize("yield_state", ["blocked", "needs_feedback"])
+def test_worker_report_yields_without_an_extra_model_call_and_resumes(
+        tmp_path, monkeypatch, isolated_home, capsys, yield_state):
+    monkeypatch.setenv("FREEHAND_NO_UPDATE_CHECK", "1")
+    monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1] / "src"))
+    monkeypatch.chdir(tmp_path)
+    own = session.tracking_command()
+    fake = FakeResponses([[call("bash", 1, command=f"{own} tasks report working 'Tests are ready'")],
+                          [call("bash", 1, command=f"{own} tasks report {yield_state} 'Need decision on reward cap'")],
+                          [say("Completed after feedback")]])
+    session.write_settings({"api_base": fake.url, "auth": "none", "model": "fake-parent",
+                            "model_catalog_url": None, "auto_titles": False})
+    parent = session.create(tmp_path, interactive=True)
+    root = session.sessions_dir()
+    taskboard.change(root, parent.name, "add", "work", "Implement feature")
+    monkeypatch.setenv("FREEHAND_SESSION", str(parent))
+    cmd = ["delegate", "--task-id", "work", "--model", "fake-child", "--effort", "low",
+           "--prompt", "Implement carefully"]
+    try:
+        with session.locked(parent):
+            assert cli.main(["tasks", "report", "working", "Not a child"]) == 2
+            capsys.readouterr()
+            assert cli.main(cmd) == 1
+            events = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+            child = events[0]["id"]
+            assert events[-1]["status"] == yield_state
+            assert events[-1]["summary"] == "Need decision on reward cap"
+            assert events[-1]["run_usage"]["model_calls"] == 2
+            assert len(fake.requests) == 2  # no third worker request to announce the blocker
+            row = delegations.relations(parent.name)["children"][0]
+            assert row["status"] == yield_state
+            assert row["progress"]["state"] == yield_state
+            assert row["progress"]["detail"] == "Need decision on reward cap"
+            assert row["last_activity"] >= row["progress"]["updated_at"]
+            assert taskboard.worker_report(root, child)["state"] == yield_state
+            assert taskboard.read(root, parent.name)[0]["status"] == "blocked"
+            assert cli.main(cmd + ["--resume", child, "--prompt", "Use the agreed cap"]) == 0
+            events = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+            assert events[0]["id"] == child
+            assert events[-1]["run_usage"]["model_calls"] == 1
+            assert len(fake.requests) == 3
+            row = delegations.relations(parent.name)["children"][0]
+            assert row["status"] == "idle"
+            assert row["progress"]["state"] == "working"
+    finally:
+        fake.close()

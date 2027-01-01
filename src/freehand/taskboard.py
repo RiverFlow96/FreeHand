@@ -15,6 +15,9 @@ from freehand.runtime import osutil
 STATES = ("pending", "in_progress", "completed", "blocked")
 MAX_TASKS = 64
 FILE = "tasks.json"
+REPORT_FILE = "worker-progress.json"
+REPORT_STATES = ("working", "blocked", "needs_feedback")
+YIELD_STATES = ("blocked", "needs_feedback")
 
 
 def _path(root: Path, sid: str) -> Path:
@@ -115,6 +118,69 @@ def change(root: Path, sid: str, action: str, ident: str, value: str) -> list[di
             raise ValueError("Unknown task operation.")
         session._atomic_write_json(path, {"version": 1, "tasks": rows})
         return rows
+
+
+def worker_report(root: Path, sid: str) -> dict | None:
+    """Only an explicit, bounded report; no transcript, tool arguments or credentials."""
+    info = delegations.metadata(root, sid)
+    link = info.get("delegation")
+    if not isinstance(link, dict) or not link.get("task_id"):
+        return None
+    data = delegations._read(root, root / sid / REPORT_FILE)
+    state, detail, updated = data.get("state"), data.get("detail"), data.get("updated_at")
+    if (state not in REPORT_STATES or not isinstance(detail, str) or not 0 < len(detail) <= 240
+            or type(updated) not in (int, float) or not 0 < updated <= time.time() + 60):
+        return None
+    return {"state": state, "detail": detail, "updated_at": updated}
+
+
+def report(root: Path, sid: str, state: str, detail: str, *, start: bool = False) -> dict:
+    info = delegations.metadata(root, sid)
+    link = info.get("delegation")
+    if not isinstance(link, dict) or not link.get("task_id"):
+        raise ValueError("Only a tracked implementation worker can report partner progress.")
+    detail = " ".join(detail.split())
+    if state not in REPORT_STATES or not 0 < len(detail) <= 240:
+        raise ValueError("Use a report state and a short description of 1–240 characters.")
+    path = safepath.check_within(root, root / sid / REPORT_FILE)
+    with _lock(root, sid):
+        previous = worker_report(root, sid)
+        if not start and previous and previous["state"] in YIELD_STATES:
+            raise ValueError("The worker has yielded; wait for the coordinator to resume it.")
+        value = {"state": state, "detail": detail, "updated_at": time.time()}
+        session._atomic_write_json(path, value)
+    return value
+
+
+def begin_worker_report(directory: Path) -> bool:
+    root = session.sessions_dir()
+    if directory.parent != root:
+        return False
+    link = delegations.metadata(root, directory.name).get("delegation")
+    if not isinstance(link, dict) or not link.get("task_id"):
+        return False
+    report(root, directory.name, "working", "Working on assigned task", start=True)
+    return True
+
+
+def block_parent_on_yield(child: Path) -> None:
+    """Publish a genuine worker yield before the coordinator gets its compact result."""
+    root = session.sessions_dir()
+    if child.parent != root:
+        return
+    link = delegations.metadata(root, child.name).get("delegation")
+    if not isinstance(link, dict) or not delegations.valid_id(link.get("task_id")):
+        return
+    parent = delegations.active_parent(root)
+    if not parent or link.get("parent") != parent:
+        return
+    path = _path(root, parent)
+    with _lock(root, parent):
+        rows = read(root, parent)
+        row = next((r for r in rows if r["id"] == link["task_id"]), None)
+        if row and row["status"] != "completed":
+            row["status"] = "blocked"
+            session._atomic_write_json(path, {"version": 1, "tasks": rows})
 
 
 def worker_lock(root: Path, parent: str):
@@ -219,7 +285,10 @@ def cli_command(args) -> int:
     import sys
     try:
         root, sid = current()
-        rows = read(root, sid) if args.action == "list" else change(root, sid, args.action, args.id, args.value)
+        if args.action == "report":
+            rows = report(root, sid, args.state, args.detail)
+        else:
+            rows = read(root, sid) if args.action == "list" else change(root, sid, args.action, args.id, args.value)
     except (OSError, ValueError) as exc:
         print(f"tasks: {exc}", file=sys.stderr)
         return 2
@@ -231,7 +300,10 @@ def note(command: str, *, implementer: bool = False) -> str:
     role = (
         "You are the implementation worker: implement the scoped task, run targeted tests/lint/build, "
         "and report changed files, commands with exit status, unmet criteria and risks. "
-        "Return blockers to the coordinator; do not launch additional agents. "
+        "Report real milestones with the local command below; for longer work update around every minute or two when "
+        "already making Bash calls. Do not invent updates, include secrets/raw logs, or make model calls just for a heartbeat. If blocked or needing human feedback, report the specific reason "
+        "as the last tool action. The harness returns control to the coordinator without another worker request. "
+        "Do not launch additional agents. "
         if implementer else
         "For small tasks work directly. For complex tasks, if the user authorizes delegation, "
         "use a single implementation worker (Luna if selected by the user) and a focused coordinator review "
@@ -249,10 +321,18 @@ def note(command: str, *, implementer: bool = False) -> str:
         f"{command} tasks list\n"
         "Statuses: pending, in_progress, completed, blocked. Complete only after validation.\n"
     )
+    if implementer:
+        local += (
+            f"{command} tasks report working 'Short verified milestone or current task'\n"
+            f"{command} tasks report blocked 'Specific obstacle requiring coordinator'\n"
+            f"{command} tasks report needs_feedback 'Specific decision or question'\n"
+        )
     commands = (
         "Use the exact managed CLI for visible, one-at-a-time delegation (not codex exec or obsolete binaries):\n"
         f"{command} delegate --task-id ID --model MODEL --effort LEVEL --prompt 'Specific task'\n"
-        "Wait for its compact result; set Bash timeout appropriately. For corrections resume the same worker "
+        "Wait for its compact result; set Bash timeout appropriately. If it returns blocked or needs_feedback, mark "
+        "the parent task blocked, report the reason and resolve it or ask the user; do not keep waiting or retry blindly. "
+        "The local panel shows progress without model polling. For corrections resume the same worker "
         "with explicit criteria, not a new session:\n"
         f"{command} delegate --task-id ID --model MODEL --effort LEVEL --resume CHILD_ID --prompt 'Fix X'\n"
         "Keep the same account and selected model/effort. Use per-run usage, not cumulative session usage, "

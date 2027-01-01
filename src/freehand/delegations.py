@@ -141,6 +141,8 @@ def _row(root: Path, sid: str, info: dict[str, Any]) -> dict[str, Any]:
         status = "completed"
     elif raw_status == "idle":
         status = "idle"
+    elif raw_status in ("blocked", "needs_feedback"):
+        status = raw_status
     elif raw_status in ("error", "stopped_usage_limit"):
         status = "failed"
     elif raw_status == "interrupted" or raw_status == "running":
@@ -150,10 +152,20 @@ def _row(root: Path, sid: str, info: dict[str, Any]) -> dict[str, Any]:
         status = "starting"
     else:
         status = "unknown"
+    from freehand import taskboard
+    progress = taskboard.worker_report(root, sid)
+    activity = []
+    for path in (root / sid / ".state" / "meta.json", root / sid / "log" / "journal.jsonl",
+                 root / sid / taskboard.REPORT_FILE):
+        try:
+            activity.append(_regular(root, path).stat().st_mtime)
+        except (OSError, ValueError):
+            pass
     return {"id": sid, "title": _text(info.get("title")) or _text(link.get("title")) or "Untitled agent",
             "launch_model": _text(link.get("model")), "launch_effort": _text(link.get("effort"), 32),
             "task_id": link.get("task_id") if valid_id(link.get("task_id")) else None,
-            "status": status, "model_calls": meta.get("model_calls") if type(meta.get("model_calls")) is int else None}
+            "status": status, "progress": progress, "last_activity": max(activity, default=None),
+            "model_calls": meta.get("model_calls") if type(meta.get("model_calls")) is int else None}
 
 
 def relations(sid: str) -> dict[str, Any] | None:
