@@ -35,7 +35,11 @@ concurrent worker launches. The managed command serializes the coordinator's wor
 launch nested tracked agents. A task with an existing worker must be resumed by exact child ID, with the original
 model/effort and effective account. The original worker remains linked in the sidebar. It does not select another
 account or automatically retry with another model. ChatGPT plan sign-in is pinned for the child to the effective authenticated subject before its first request. The command consumes the selected
-provider's real quota/credits; the user must authorize delegation and budget. The task CLI and UI polling themselves
+provider's real quota/credits; the user must authorize delegation and budget. A plan account pinned by delegation
+uses explicit ChatGPT sign-in even when the coordinator uses automatic authentication. If an older tracked worker
+was saved with an account ID and automatic authentication, resuming its exact ID repairs that local configuration
+only after verifying the same account, official Responses endpoint, connection, model and effort. Neither the
+coordinator's settings nor global connection defaults are modified. The task CLI and UI polling themselves
 never call any model. Batch local status updates with existing Bash calls to avoid extra conversation turns.
 
 The worker may track its own local subtasks, but does not delegate them. The parent receives a compact JSON session
