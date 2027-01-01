@@ -250,3 +250,25 @@ dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { colo
 .git-graph-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .git-graph-detail-head strong { overflow-wrap: anywhere; }
 .git-graph-detail p { color: var(--muted); font-size: var(--text-s); overflow-wrap: anywhere; }
+
+/* Project backlog is separate from the agent's live session plan. */
+.project-todo-board { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.project-todo-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.project-todo-heading h3 { margin: 0; overflow-wrap: anywhere; }
+.project-todo-source, .project-todo-line, .project-todo-note { font-size: var(--text-xs); color: var(--muted); }
+.project-todo-options { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.project-todo-search { flex: 1; min-width: 110px; }
+.project-todo-show { display: flex; align-items: center; gap: 4px; font-size: var(--text-s); }
+.project-todo-section { font-size: var(--text-s); margin: 14px 0 5px; color: var(--muted); overflow-wrap: anywhere; }
+.project-todo-row { display: flex; gap: 9px; padding: 9px 8px; min-height: 44px; align-items: flex-start;
+  border-bottom: 1px solid var(--hair); border-radius: var(--radius-s); cursor: pointer; }
+.project-todo-row:hover, .project-todo-row.selected { background: var(--hover); }
+.project-todo-row input { flex: none; margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+.project-todo-info { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.project-todo-title { font-size: var(--text-m); }
+.project-todo-row[data-completed="1"] .project-todo-title { color: var(--muted); text-decoration: line-through; }
+.project-todo-row[data-completed="1"] { cursor: default; }
+.project-todo-footer { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 8px; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--hair); }
+.project-todo-selected { flex: 1; color: var(--muted); font-size: var(--text-s); }
+.project-todo-note { margin: 0; line-height: 1.4; }

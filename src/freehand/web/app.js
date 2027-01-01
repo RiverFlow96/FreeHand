@@ -3649,7 +3649,8 @@ function projectHead(p, open, browse = false) {
     tools.append(button);
   };
   tool("more", "Project menu", (button) => popMenu(button, [
-    ...(p.missing ? [] : [["New conversation here", () => openFolder(p.path)]]),
+    ...(p.missing ? [] : [["New conversation here", () => openFolder(p.path)],
+      ["Project TODO.md", () => window.freehandProjectTodo?.open(p.path)]]),
     ["Copy its path", () => copy(p.path, "path copied")],
     ...(p.archived ? [[`Archived sessions (${p.archived})…`, () => showArchived(p)]] : []),
     "-", ["Remove from the sidebar", () => removeProject(p)],
@@ -4574,14 +4575,14 @@ function watchServer(id, stream) {
   setTimeout(check, 1000);
 }
 
-async function createSession() {
-  const extra = window.freehandNewSession?.() || {};      // a worktree of its own, chosen under the message
+async function createSession(location = locationBody(), extra = window.freehandNewSession?.() || {}) {
+  const request = {...location, ...extra};                  // keep the chosen project even if navigation changes
   const made = (id) => {
     dispatchEvent(new CustomEvent("freehand-session-created", { detail: { id, ...extra } }));
     return id;
   };
   try {
-    return made((await api("/api/sessions", { ...locationBody(), ...extra })).id);
+    return made((await api("/api/sessions", request)).id);
   } catch (err) {
     if (err.code !== "needs_trust") throw err;
     // the folder on a line of its own, where it can be read, and what trusting it does and does not mean
@@ -4595,9 +4596,31 @@ async function createSession() {
       { value: true, label: "Yes, I trust this folder", detail: "Its AGENTS.md and project skills are loaded" },
       { value: false, label: "No", detail: "Its AGENTS.md and project skills are left out" }]);
     if (trusted === null) return null;
-    await api("/api/trust", { cwd: view.cwd, trusted });
-    return made((await api("/api/sessions", { ...locationBody(), ...extra })).id);
+    await api("/api/trust", { cwd: request.cwd, trusted });
+    return made((await api("/api/sessions", request)).id);
   }
+}
+
+async function startProjectTodoDraft(folder, prompt, title, stillHere) {
+  if (splitSession || !await flushPaneDraft() || !stillHere()) return false;
+  const load = sessionLoad;
+  const id = await createSession({cwd: folder}, {});
+  if (!id) return false;
+  drafts[id] = prompt;
+  draftsTouched.add(id);
+  saveDrafts();
+  const saved = await window.freehandStorage.flush();
+  if (title) await api(`/api/sessions/${id}/title`, {title}).catch(() => {});
+  if (load !== sessionLoad || !stillHere()) {
+    toast(saved ? "Created a conversation with your TODO draft." : "TODO draft saved locally; local service retry needed.");
+    loadOverview().catch(() => {});
+    return true;
+  }
+  if (await openSession(id)) {
+    input.focus();
+    toast(saved ? "Draft ready. Choose your model and send when ready." : "Draft is local; retry saving before closing.");
+  }
+  return true;
 }
 
 async function ensureSession(onOpen) {

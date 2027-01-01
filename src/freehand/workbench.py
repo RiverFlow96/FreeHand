@@ -451,7 +451,23 @@ class Workbench:
             if Path(record.get("cwd") or "/").resolve() == cwd.resolve():
                 require(not locked(record["path"]), "A session is working in this folder.", 409)
 
+    def project_todo(self, data: dict, prepare: bool = False) -> dict:
+        from freehand import project_todo
+        # Accept only a project selected from the sidebar, never an arbitrary file or a private session folder.
+        _, root, project = self.place({"folder": data.get("folder")})
+        require(project is not None, "Choose a project first.", 409)
+        try:
+            if prepare:
+                return project_todo.prepare(root, data.get("revision"), data.get("lines"))
+            return project_todo.read(root)
+        except project_todo.TodoError as exc:
+            raise WorkbenchError(str(exc), 409) from None
+        except OSError:
+            raise WorkbenchError("TODO.md could not be read safely. Refresh and try again.", 409) from None
+
     def get(self, action: str, data: dict) -> dict:
+        if action == "project-todo":
+            return self.project_todo(data)
         if action == "connections":
             from freehand import connections
             return connections.overview()
@@ -653,6 +669,8 @@ class Workbench:
             return self._post(action, data)
 
     def _post(self, action: str, data: dict) -> dict:
+        if action == "project-todo":
+            return self.project_todo(data, prepare=True)
         if action in ("connection", "connection-models"):
             from freehand import connections
             if action == "connection-models":
