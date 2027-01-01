@@ -1,4 +1,5 @@
 """Actual Git command and error parity against the original bounded Python process."""
+import errno
 import os
 import subprocess
 from freehand import gitgraph
@@ -44,7 +45,12 @@ def test_git_read_errors_keep_status(tmp_path, exists, optional):
 @pytest.mark.skipif(os.name != "posix", reason="Unix surrogateescape filename")
 def test_real_git_repository_with_non_utf8_directory(tmp_path):
     root=tmp_path / os.fsdecode(b"fixture-\xff")
-    root.mkdir()
+    try:
+        root.mkdir()
+    except OSError as exc:
+        if exc.errno == errno.EILSEQ:
+            pytest.skip("Filesystem rejects non-UTF-8 names")
+        raise
     subprocess.run(["git","init","-b","main"],cwd=root,check=True,capture_output=True)
     oid=commit(root,"unusual filename")
     graph=gitgraph.graph(root,{})
