@@ -209,6 +209,10 @@ def linked_file_action(path: Path, action: str, *, browser_url: str = "", editor
         raise ApiError(415, "Open in browser is available for HTML pages.")
     if action == "editor" and not info["can_edit"]:
         raise ApiError(415, "Choose a supported editor and a text or code file.")
+    run_file_command(path, action, browser_url=browser_url, editor=editor)
+
+
+def run_file_command(path: Path, action: str, *, browser_url: str = "", editor: str = "code") -> None:
     target = browser_url if action == "browser" else str(path)
     if action == "editor":
         # Use a configured program, never the request field itself, as the executable.
