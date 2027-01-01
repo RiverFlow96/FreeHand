@@ -124,7 +124,7 @@ def linked_file(c: Controller, raw: str) -> Path:
     workdir = Path(c.agent.cfg.get("workdir") or c.cwd).expanduser().resolve()
     roots = {workdir, c.dir.resolve(), Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve()}
     try:
-        path = Path(raw).expanduser()
+        path = session.local_path(raw)
         path = (path if path.is_absolute() else workdir / path).resolve()
         if (not any(path == r or r in path.parents for r in roots)
                 and not workbench.in_related_worktree(workdir, path)):
@@ -133,7 +133,9 @@ def linked_file(c: Controller, raw: str) -> Path:
         if not path.is_file():
             raise ApiError(404, "This file no longer exists, or is not a regular file.")
         return path
-    except (OSError, ValueError, RuntimeError):
+    except ValueError:
+        raise ApiError(400, "That is not a local file path.") from None
+    except (OSError, RuntimeError):
         raise ApiError(404, "This file could not be found or read.") from None
 
 
@@ -205,16 +207,21 @@ def linked_file_action(path: Path, action: str, *, browser_url: str = "", editor
         raise ApiError(415, "Preview is available for PDFs and images on macOS.")
     if action == "browser" and (not info["can_browse"] or not browser_url):
         raise ApiError(415, "Open in browser is available for HTML pages.")
-    if action == "editor" and (not info["can_edit"] or editor not in ("code", "cursor", "windsurf", "zed")):
+    if action == "editor" and not info["can_edit"]:
         raise ApiError(415, "Choose a supported editor and a text or code file.")
     target = browser_url if action == "browser" else str(path)
     if action == "editor":
-        apps = {"code": "Visual Studio Code", "cursor": "Cursor", "windsurf": "Windsurf", "zed": "Zed"}
+        # Use a configured program, never the request field itself, as the executable.
+        editors = {"code": ("code", "Visual Studio Code"), "cursor": ("cursor", "Cursor"),
+                   "windsurf": ("windsurf", "Windsurf"), "zed": ("zed", "Zed")}
+        if editor not in editors:
+            raise ApiError(415, "Choose a supported editor and a text or code file.")
+        program, app = editors[editor]
         # GUI installations on macOS need not install the optional shell command.
-        args = ["/usr/bin/open", "-a", apps[editor], str(path)] if sys.platform == "darwin" else [editor, str(path)]
+        args = ["/usr/bin/open", "-a", app, str(path)] if sys.platform == "darwin" else [program, str(path)]
         if sys.platform == "win32":
             try:
-                args = workbench.windows_editor_command(editor, path)
+                args = workbench.windows_editor_command(program, path)
             except workbench.WorkbenchError as exc:
                 raise ApiError(exc.status, str(exc)) from None
     elif sys.platform == "darwin":

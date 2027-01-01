@@ -209,3 +209,15 @@ def test_deepseek_native_and_gateway_effort_protocols_are_unchanged(effort):
     body = providers.Chat().body(_dummy_agent(model, "https://openrouter.ai/api/v1", effort=effort))
     assert body["reasoning"] == {"effort": effort}
     assert "thinking" not in body and "reasoning_effort" not in body
+
+
+@pytest.mark.parametrize('domain, model, expected', [
+    ('deepseek.com', 'custom', {'thinking': {'type': 'enabled'}}),
+    ('groq.com', 'gpt-oss', {'reasoning_effort': 'high'}),
+    ('generativelanguage.googleapis.com', 'custom', {'reasoning_effort': 'high'}),
+])
+def test_effort_fields_require_a_complete_domain(domain, model, expected):
+    for host in (domain, 'api.' + domain):
+        assert providers._chat_effort('high', host, model) == expected
+    for host in ('other' + domain, domain + '.example'):
+        assert providers._chat_effort('high', host, model) == {}

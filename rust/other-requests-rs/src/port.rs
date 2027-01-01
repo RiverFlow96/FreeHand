@@ -169,7 +169,7 @@ fn effort_value(v: &Value, host: &str, slug: &str) -> Value {
     if host.ends_with(".mistral.ai") && slug.starts_with("deepseek-v4") {
         return json!({"reasoning_effort":if off{"none"}else{&eff}});
     }
-    if host.ends_with("deepseek.com")
+    if domain_matches(host, "deepseek.com")
         || starts(slug, &["deepseek-reasoner", "deepseek-v3.2", "deepseek-v4"])
     {
         if off {
@@ -259,7 +259,7 @@ fn effort_value(v: &Value, host: &str, slug: &str) -> Value {
         }
         return json!({});
     }
-    if host.ends_with("groq.com") && starts(slug, &["gpt-oss", "qwen3"]) {
+    if domain_matches(host, "groq.com") && starts(slug, &["gpt-oss", "qwen3"]) {
         if off {
             return if slug.starts_with("qwen3") {
                 json!({"reasoning_effort":"none"})
@@ -269,7 +269,7 @@ fn effort_value(v: &Value, host: &str, slug: &str) -> Value {
         }
         return reasoning();
     }
-    if host.contains("generativelanguage.googleapis.com")
+    if domain_matches(host, "generativelanguage.googleapis.com")
         || starts(
             slug,
             &[
@@ -288,7 +288,7 @@ fn effort_value(v: &Value, host: &str, slug: &str) -> Value {
             ],
         )
     {
-        return if off && host.contains("generativelanguage.googleapis.com") {
+        return if off && domain_matches(host, "generativelanguage.googleapis.com") {
             json!({})
         } else {
             reasoning()
@@ -671,4 +671,8 @@ pub fn build_anthropic_request(s: Value) -> Result<Value, String> {
         params["tool_choice"] = json!({"type":"auto","disable_parallel_tool_use":true});
     }
     Ok(params)
+}
+
+fn domain_matches(host: &str, domain: &str) -> bool {
+    host == domain || host.strip_suffix(domain).is_some_and(|prefix| prefix.ends_with('.'))
 }
