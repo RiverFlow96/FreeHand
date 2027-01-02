@@ -280,7 +280,7 @@ pub(crate) fn digest(response: &Value) -> Result<Value> {
     let mut text = String::new();
     let cut = matches!(
         response["stop_reason"].as_str(),
-        Some("max_tokens" | "refusal")
+        Some("max_tokens" | "refusal" | "model_context_window_exceeded")
     );
     for b in &blocks {
         if b["type"] == "text" {

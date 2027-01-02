@@ -100,8 +100,7 @@ class AnthropicContract(unittest.TestCase):
             result=self.run_fixture(encode(stream(reason)),compare=True)
             self.assertEqual(result["response"]["incomplete_details"]["reason"],reason)
             self.assertEqual(result["response"]["refusal"],{"type":"refusal"} if reason=="refusal" else None)
-            if reason in ("max_tokens","refusal"):
-                self.assertIn("not run",result["digest"]["calls"][0]["invalid"])
+            self.assertIn("not run",result["digest"]["calls"][0]["invalid"])
 
     def test_plain_json(self):
         obj={"model":"offline-fixture","content":[{"type":"text","text":"plain"}],"stop_reason":"end_turn","usage":{"input_tokens":30,"output_tokens":2}}
