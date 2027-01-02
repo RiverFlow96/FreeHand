@@ -12,7 +12,7 @@ class Node {
   remove(){this.isConnected=false;let i=body.indexOf(this);if(i>=0)body.splice(i,1);}
 }
 const document={createTextNode(data){return {data,appendData(delta){this.data+=delta;}};}};
-const view={nativePreview:null,replaying:false,tool:null,editing:null,clock:0};
+const view={nativePreview:null,replaying:false,tool:null,editing:null,clock:0,asks:new Map()};
 const el=(tag,cls,text)=>new Node(tag,cls,text);
 const add=node=>{body.push(node);return node;};
 const nearBottom=()=>true,toBottom=()=>{},syncLatest=()=>{},endGroup=()=>{},working=()=>{},closeBlocks=()=>{};
@@ -23,14 +23,20 @@ const end=source.indexOf("function closeBlocks(",start);
 const showStart=source.indexOf("function showEvent(ev)");
 const showEnd=source.indexOf("// A turn ended in session",showStart);
 assert(start>=0&&end>start&&showStart>=0&&showEnd>showStart);
-const handlers=eval("(()=>{"+source.slice(start,end)+source.slice(showStart,showEnd)+";return {showEvent,clearNativePreview};})()");
+const retryStart=source.indexOf("function clearRetry()");
+const retryEnd=source.indexOf("// The retried request",retryStart);
+assert(retryStart>=0&&retryEnd>retryStart);
+const handlers=eval("(()=>{"+source.slice(start,end)+source.slice(retryStart,retryEnd)
+  +source.slice(showStart,showEnd)+";return {showEvent,clearNativePreview};})()");
 const show=handlers.showEvent;
 show({type:"native_preview",delta:"Hola 🦀"});
 show({type:"native_preview",delta:" <script>inert</script>"});
 assert.equal(body.length,1);
 assert.equal(body[0].firstChild.data,"Hola 🦀 <script>inert</script>");
+view.retry={attempt:1};
 show({type:"hello",native_preview_reset:true,state:{}});
 assert.equal(body.length,0);
+assert.equal(view.retry,null);
 show({type:"native_preview",text:"Hola 🦀 <script>inert</script>"});
 show({type:"native_preview",delta:"!"});
 assert.equal(body[0].firstChild.data,"Hola 🦀 <script>inert</script>!");
@@ -80,7 +86,10 @@ assert.equal(bash.box.children[0].children[0].textContent,"Imported historical B
 assert(!bash.box.classList.contains("running") && bash.box.classList.contains("failed"));
 const question=cards.addTool("request_user_input",{questions:[{title:"Imported historical question"}]});
 cards.endTool(question,{done:true,ok:true,status:"Historical · answered",output:"Original question and answer withheld."});
-assert.equal(question.box.children[0].children[0].textContent,"Imported historical question");
+assert.equal(question.box.children[0].children[0].textContent,"Asked 1 question");
+assert.equal(question.box.children[1].className,"asked-list");
+assert.equal(question.box.children[1].children[0].textContent,"Imported historical question");
+assert.equal(question.output.textContent,"Original question and answer withheld.");
 assert.equal(question.status.textContent,"Historical · answered");
 assert(!question.box.classList.contains("running")&&!question.box.classList.contains("failed"));
 console.log("Native Workbench imported tool cards: historical status and inert redacted text verified");
@@ -89,14 +98,17 @@ console.log("Native Workbench imported tool cards: historical status and inert r
 // Actual user message renderer receives only newly numbered, session-scoped
 // imported images. No original URLs or filesystem paths are passed to the DOM.
 CardNode.prototype.addEventListener=function(){};
-const pictureStart=source.indexOf("function userNode(ev)");
+const pictureStart=source.indexOf("function userNode(");
 const pictureEnd=source.indexOf("// Keep the session with the click:",pictureStart);
 assert(pictureStart>=0&&pictureEnd>pictureStart);
+const lateStart=source.indexOf("function lateReply(text)");
+const lateEnd=source.indexOf("// A request that went on without waiting:",lateStart);
+assert(lateStart>=0&&lateEnd>lateStart);
 const pictureRenderer=eval("(()=>{const el=(tag,cls,text)=>new CardNode(tag,cls,text);"
-  +"const icon=()=>new CardNode('icon');const view={session:'new-native-session'};"
+  +"const icon=()=>new CardNode('icon');const view={session:'new-native-session',asks:new Map()};"
   +"const splitMessageFiles=text=>({text,files:[]});const authURL=url=>url+'?ticket=synthetic';"
   +"const viewPicture=()=>{};const IMAGE_ONLY_TEXT='(see the image)';"
-  +source.slice(pictureStart,pictureEnd)+";return userNode;})()");
+  +source.slice(lateStart,lateEnd)+source.slice(pictureStart,pictureEnd)+";return userNode;})()");
 const importedPicture=pictureRenderer({text:"See approved images",images:2,pictures:["0001.png","0002.png"],n:0});
 assert(importedPicture.classList.contains("has-attachments"));
 const showPics=importedPicture.children[0];
