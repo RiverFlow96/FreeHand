@@ -86,15 +86,17 @@ class SnapshotContract(unittest.TestCase):
             {"kind":"reasoning","text":"Thinking","ts":2},
             {"kind":"tool_call","tool":"bash","args":json.dumps({"command":"echo hi"})},
             {"kind":"tool_result","tool":"bash","exit_code":0,"duration_s":0.2,"output":str(output),"ts":3},
-            {"kind":"assistant","text":"done","ts":4},
+            {"kind":"assistant","text":"done","ts":4,"turn":1},
             {"kind":"user","text":"queued","queued":True,"ts":5},
-            {"kind":"turn_end","status":"done","summary":"OK","ts":6},
+            {"kind":"turn_end","status":"done","summary":"OK","ts":6,"turn":1},
             {"kind":"user","text":"to withdraw","images":1,"ts":7},
             {"kind":"assistant","text":"discarded","ts":8},
             {"kind":"rewind","users":1},
             {"kind":"user","text":"replacement","images":1,"ts":9},
             {"kind":"assistant","text":"cut","ts":10},
             {"kind":"interrupt","ts":11},
+            {"kind":"turn_resume","ts":11.5},
+            {"kind":"turn_end","status":"done","ts":11.75},
             {"kind":"compaction","tokens_before":10000,"estimated_tokens_after":3000},
             {"kind":"changes","files":[{"path":"file"}],"commit":"a","to":"b"},
             {"kind":"transcript_edit","when":"between turns","items_before":20,"items_after":12,"tokens_before":48200,"tokens_after_est":9600,"images_before":2,"images_after":1},
@@ -184,6 +186,10 @@ class SnapshotContract(unittest.TestCase):
         self.assertEqual([e["pictures"] for e in users],[["0001.png"],[],["0003.png"]])
         self.assertEqual([e.get("n") for e in users],[0,None,1])
         self.assertIn("cut",next(e for e in data["history"] if e["type"]=="assistant" and e["text"]=="cut"))
+        # Explicit numeric turns and missing legacy turns must preserve the Python API shape.
+        self.assertEqual([e["turn"] for e in data["history"] if e["type"]=="assistant"],[1,None])
+        self.assertEqual([e["turn"] for e in data["history"] if e["type"]=="turn_end" and "at" in e],[1,None])
+        self.assertIn({"type":"turn_resume","at":11.5},data["history"])
         self.assertEqual(data["state"]["model_calls"],2)
 
     def test_pagination_and_sent_only_matches_original(self):

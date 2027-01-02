@@ -877,11 +877,11 @@ fn render(
                         }
                     }
                 }
-                json!({"type":"assistant","text":text,"at":ev["ts"]})
+                json!({"type":"assistant","text":text,"at":ev["ts"],"turn":ev["turn"]})
             }
             "reasoning" => json!({"type":"thought","text":text_field(&ev,"text"),"at":ev["ts"]}),
             "turn_end" => {
-                json!({"type":"turn_end","status":ev["status"],"summary":ev.get("summary").cloned().unwrap_or(json!("")),"at":ev["ts"]})
+                json!({"type":"turn_end","status":ev["status"],"summary":ev.get("summary").cloned().unwrap_or(json!("")),"at":ev["ts"],"turn":ev["turn"]})
             }
             "interrupt" => {
                 if let Some(last) = out.last_mut()
@@ -891,6 +891,7 @@ fn render(
                 }
                 json!({"type":"interrupt","at":ev["ts"]})
             }
+            "turn_resume" => json!({"type":"turn_resume","at":ev["ts"]}),
             "refusal" => json!({"type":"turn_end","status":"stopped_refusal","summary":""}),
             "changes" => {
                 json!({"type":"changes","files":or_value(&ev,"files",json!([])),"commit":ev["commit"],"to":ev["to"]})
