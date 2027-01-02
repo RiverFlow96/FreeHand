@@ -1,7 +1,6 @@
 """Test candidate packaging and independent installation with dummy executables."""
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tarfile
