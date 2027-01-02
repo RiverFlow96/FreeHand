@@ -81,6 +81,66 @@ fn read_file(dir: &Dir, file: &str, max: u64) -> io::Result<(Vec<u8>, f64)> {
     }
     Ok((raw, mtime))
 }
+/// Explicitly selected detached snapshot. Never enumerate other sessions
+/// or read configuration, credentials, tool output files, or project paths.
+pub(crate) fn import_files(root: &Dir, id: &str) -> io::Result<[Vec<u8>; 4]> {
+    if !valid_id(id) {
+        return Err(invalid("invalid snapshot session ID"));
+    }
+    let session = snapshot_dir(root, id)?;
+    let state = snapshot_dir(&session, ".state")?;
+    let log = snapshot_dir(&session, "log")?;
+    // An unresolved native transaction is not an importable session.
+    for name in ["native-turn.pending.json", "native-agent-turn.json"] {
+        match state.symlink_metadata(name) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+            _ => return Err(invalid("snapshot has unresolved native state")),
+        }
+    }
+    Ok([
+        read_file(&session, "session.json", 256_000)?.0,
+        read_file(&state, "meta.json", 256_000)?.0,
+        read_file(&session, "transcript.json", 8_000_000)?.0,
+        read_file(&log, "journal.jsonl", 8_000_000)?.0,
+    ])
+}
+/// Optional explicit export from Workbench's "Export current draft" command.
+pub(crate) fn import_draft(root: &Dir, id: &str) -> io::Result<Option<Vec<u8>>> {
+    if !valid_id(id) {
+        return Err(invalid("invalid snapshot session ID"));
+    }
+    let dir = snapshot_dir(root, id)?;
+    match dir.symlink_metadata("draft.json") {
+        Ok(_) => Ok(Some(read_file(&dir, "draft.json", 1_000_000)?.0)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+/// Read only the explicit per-session historical image approval manifest.
+pub(crate) fn import_image_approval(root: &Dir, id: &str) -> io::Result<Option<Vec<u8>>> {
+    if !valid_id(id) {
+        return Err(invalid("invalid snapshot session ID"));
+    }
+    let dir = snapshot_dir(root, id)?;
+    match dir.symlink_metadata("import-images.json") {
+        Ok(_) => Ok(Some(read_file(&dir, "import-images.json", 16_000)?.0)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+/// An original freehand-image reference is exactly a hash-named regular file;
+/// never read source project paths, numbered picture paths or arbitrary names.
+pub(crate) fn import_image_blob(root: &Dir, id: &str, digest: &str) -> io::Result<Vec<u8>> {
+    if !valid_id(id) || !crate::image_import::digest_name(digest) {
+        return Err(invalid("invalid historical image reference"));
+    }
+    let session = snapshot_dir(root, id)?;
+    let blobs = snapshot_dir(&session, "image-blobs")?;
+    Ok(read_file(&blobs, digest, crate::pictures::MAX_TOTAL as u64)?.0)
+}
+pub(crate) fn import_marker(root: &Dir) -> io::Result<Vec<u8>> {
+    Ok(read_file(root, ".threadcrest-detached-snapshot-v1", 64)?.0)
+}
 fn optional_file(dir: &Dir, file: &str, max: u64) -> io::Result<Option<(Vec<u8>, f64)>> {
     match read_file(dir, file, max) {
         Ok(v) => Ok(Some(v)),
@@ -839,6 +899,7 @@ fn render(
                 rewind(&mut out, &mut starts, int(&ev["users"]), first);
                 continue;
             }
+            "imported_tool" => crate::history_import::tool_view(&ev)?,
             "tool_call" => {
                 if ev["tool"] == "finish" {
                     let args = args(&ev)?;

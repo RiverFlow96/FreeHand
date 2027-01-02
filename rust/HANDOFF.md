@@ -789,3 +789,191 @@ child invocation and refusal of a live shell headless fixture; new unit
 tests cover fixed sandbox argv, unsafe project entry rejection, bounded
 inputs and approval gates. Actual successful namespace isolation and
 Wayland remain target-host tests, not established by these results.
+
+## Checkpoint 45 — independent native candidate and detached offline adoption
+
+The stable Python/Electron launcher remains unchanged. Native release
+packaging is opt-in and independent; the manual CI workflow builds from
+locked Rust manifests, runs synthetic contracts, checks the candidate archive,
+and uploads an artifact without publishing a release.
+
+Added a Linux-only, explicitly marked detached-snapshot adoption workflow:
+read-only plan with SHA-256 confirmation of source, session and destination;
+validated bounded plain-text message pairs cross-checked against independently
+stored journal and transcript; no original-home discovery, account/config
+read, provider binding, or model call. Legacy reasoning and recognized status
+notes are not transferred. Create a fresh staged offline lab and atomically
+publish without replacing an existing destination. The adopted session can
+reopen and continue offline; timestamps are normalized, and source files are
+unchanged. Unsupported tool/image histories, edits, active or incomplete
+sessions and paths outside the selected snapshot fail closed. The protocol is
+documented in the native README. Do not mark an original or running store.
+
+Fresh build after workspace reset: Rust 1.101.0, release backend locked build
+completed in 3m27s, no dynamic-library omissions. Release executable SHA-256:
+`cbcac55864a363210ae4590513e7209430ef231b0fae48940421700b5f2e0e3f`.
+45/45 targeted contracts passed against that executable (5 adoption, 7 lab,
+6 HTTP fixture, 6 session, 4 session-route, 11 WebSocket lab, 6 lab settings).
+6/6 Python packaging/verifier tests passed separately. Prior 312/312 full
+contracts and the actual desktop debug build were measured before the
+workspace reset, not rerun against this release backend. The optimized
+Tauri executable, physical Wayland window, and actual namespace isolation
+remain unverified. No real model, actual account or subscription quota used.
+
+Outstanding: richer history import and UI, model settings/drafts, real
+account/provider UI and safe relaunch, PTY/MCP/project/write workflows,
+native full GUI host acceptance, and complete package/upgrade tests. Retain
+the default stable launcher until the acceptance checklist passes.
+
+## Checkpoint 46 — atomic multi-conversation offline adoption
+
+Recovered exact candidate f63c2db from its verified bundle on base c651855,
+without changing stable main or feat/rust-migration. Commit d508968 adds batch
+selection (1–16 explicit IDs, unique, order-independent, bounded to 1,024
+turns and 8 MB of visible text). Validate every selected conversation before
+staging. The digest binds each exact source history and common destination;
+any changed member or selection fails closed. Publish one private offline lab
+atomically without replacing existing destination; receipt maps original IDs
+to new native IDs. Preserve valid custom titles, never original projects, flags,
+timestamps, credentials, settings or usage. The staged directory is created
+0700 and the receipt and directories are synced. Original metadata/journal/
+transcript bytes remain unchanged. Single adoption uses the same staging code
+and an upgraded domain-separated digest; old approvals require fresh review.
+
+Fresh cloud Linux Rust 1.101.0 debug locked build passed; 33/33 native unit
+tests, 50/50 targeted independent protocol contracts (10 import tests, of which
+five are new, including real original Python runtime output using a synthetic
+local Responses peer, actual server reopen of two imported histories, isolated
+continuation, unchanged originals, private destination, invalid/changed
+selection refusal), and 6/6 Python package/verifier tests passed. Strict
+all-target Clippy passed after two mechanical lint fixes. No new Rust or
+Python dependencies and no changes to lockfiles. All provider tests used
+synthetic peers; no real credentials, inference or subscription quota used.
+The actual Tauri release build and display remain unverified because this
+fresh environment lacks GTK/WebKit development packages and the physical host.
+
+Next: broaden adoption to tool/image history and explicit draft import, then
+safe production project/workspace migration and full GUI/persistent profile
+acceptance. Current importer remains deliberately offline, Linux-only, and
+does not bind a migrated history to a live provider. Keep stable main and
+original user state intact.
+
+## Checkpoint 47 — explicit exported unsent drafts
+
+The native history adopter accepts optional per-session draft.json copies of
+the original Workbench's Export current draft JSON. The detached root, selected
+ID and no-follow regular single-link file capability are required. Validate
+exact text/files/images shape, both attachments arrays empty, no extra fields,
+maximum 128,000 bytes of UTF-8 text, bounded raw file size and control characters
+(except newline, carriage return and tab). Digest v3 binds exact export bytes
+and presence, including a present empty draft; batch digest inherits that
+binding. Re-review after adding/removing/editing a draft or upgrading importer.
+
+The text is stored by native Lab::save_ui as freehand.drafts under the new
+session ID (not original ID). It is never committed to journal/transcript,
+queued or sent. The receipt contains presence and byte counts only. Original
+source and nonselected files are unchanged and unselected directories never
+enumerated. Files/images/unknown export shapes explicitly fail closed.
+Optional draft support does not enable tool/image-history import or live
+provider resume. No settings database, provider connections or auth copied.
+
+Verification on Rust 1.101.0: locked backend debug build, 33/33 unit tests,
+53/53 selected independent protocol contracts (13 adoption including 3 new
+draft contracts), 6/6 package/verifier tests; strict all-target Clippy clean.
+Actual Workbench bootstrap endpoint reopened after process restart, special
+HTML-like Unicode text preserved as escaped JSON, edits persisted; never
+submitted. Batch adoption maintains separate drafts and rejects stale digest.
+Symlink/hardlink, nonempty attachment arrays, extra fields, invalid format,
+oversized inputs and unexpected control characters rejected. No real account,
+inference or subscription quota. Tauri optimized package/Wayland not verified
+in this environment. Keep production stable unchanged.
+
+## Checkpoint 48 — completed historical tool metadata adoption
+
+Recover exact ba43f08 previous candidate, keeping the original stable branch.
+A bounded native parser now joins finalized Responses-shaped transcript calls
+and outputs by ordered call IDs, cross-checks tool name and semantic arguments
+against journal order, and verifies original Bash terminal status, duration
+and exit result. Completed answered/skipped request_user_input receipts are
+cross-checked by digest. Unsupported tools, provider-specific tool structures
+not yet supported, unknown/duplicate/orphan IDs, malformed arguments, missing
+results, unresolved questions, divergent metadata, edits/rewinds and oversized
+histories reject. Batch/turn/tool/event limits bound processing.
+
+Never reopen log/output files or retain tool arguments, stdout/stderr,
+questions/answers, original tool IDs or paths. Safe typed status metadata is
+written through the existing native durable redo mechanism into a distinct
+imported_tool journal record. Provider transcript gets only visible message
+text, not replayable call/output objects. The existing Workbench renderer
+projects completed historical tool cards using inert fixed text and bounded
+status fields in their original order. Historical counts are separate from
+actual tool/model counters (zero during import). New digest domain requires
+fresh review. Raw tool text, image history, Chat/Anthropic tool history and
+adoption into live execution remain intentionally unsupported.
+
+Verification after cloud re-provision: Rust 1.101.0, native locked debug
+build, 33/33 unit tests, 57/57 selected independent contracts including 17
+adoption (four new: original Python runtime synthetic two Bash calls with
+exit 0/7, safe question metadata, forged/missing/unbound pairs and inconsistent
+Bash status), 6/6 pytest package/verifier checks and actual app.js historical
+tool card renderer DOM-stub contract. Strict all-target Clippy clean.
+The real original runtime fixture ran benign commands in its own synthetic
+workspace, then import/reopen/continue did not execute them again; raw markers
+and original paths were absent from every adopted state file. No real
+credentials/model/provider requests, usage quota, or stable state touched.
+Tauri optimized/physical Wayland not verified in this environment.
+
+### Candidate-only automated acceptance gate
+
+The existing native preview workflow now runs automatically on relevant pushes
+to the exact feat/native-production-cutover branch, or explicit dispatch.
+Stable main and feat/rust-migration pushes do not trigger it. Permissions stay
+contents: read; no release or provider credentials. Latest candidate run
+supersedes earlier candidate runs, builds both locked Rust manifests, performs
+strict all-target Clippy, independent protocol and actual Xvfb GUI smoke,
+packages an independent preview artifact, then verifies its checksum and
+installation in a disposable HOME. Xvfb is not physical Wayland acceptance.
+The trigger schema was verified locally; actual hosted execution/results
+remain to be confirmed after publication.
+
+## Checkpoint 49 — explicitly approved historical PNG attachments
+
+Starting from the exact published candidate 9efe77a (the earlier optimized
+Tauri CI gate was green), add an optional per-session import-images.json
+manifest listing source SHA-256 digests in occurrence order. A finalized
+Responses-style user message may have at most four input_image blocks:
+embedded data:image/png;base64 or an exact freehand-image:<hash> reference
+to that session's bounded, single-link, no-follow image-blobs/<hash>.
+No original path, URL fetch, other session directory or unapproved blob is
+opened. Exact source hash and original journal image count must agree.
+Manifest presence/bytes are digest-bound and rechecked before staging
+publication; mismatches or changed approvals fail closed. Limits: 64 images
+and 4 MB source bytes per session, 8 MB source bytes per batch.
+
+A conservative PNG structure/CRC/signature/dimension validator rejects
+truncated/oversized/animated/unknown-profile images, external references,
+SVG and other formats. Known text/EXIF/time metadata is removed; compressed
+pixels remain subject to the normal browser raster decoder (no full decode
+inside importer). Explicitly approved PNGs get newly numbered private
+attachments, durable redo with recorded counts, transcript embedding and
+the session-scoped authorized image endpoint without a project capability.
+No source file path or original reference survives. Images themselves can
+contain sensitive visible content; the user must review before approval.
+No provider or real model is called. Draft attachments, generated/tool
+pictures, other image formats and live migration remain excluded.
+
+The cloud reset during this work; the known source changes and four
+image contracts were reconstructed and revalidated from exact 9efe77a.
+Fresh Rust 1.101.0 locked debug build passed, 21/21 adoption contracts
+including the actual original Python runtime synthetic inline image,
+metadata removal, reference+inline reopen and auth/cross-session/traversal
+checks, stale digest/symlink/hardlink rejection, malformed/animated/SVG/URL
+and CRC refusals. 69/69 selected offline protocol regressions including
+project attachment paths, 33/33 native unit tests, 6/6 package/verifier
+tests and actual app.js imported picture renderer DOM-stub contract passed.
+No real accounts or user data modified and no subscription usage. A new
+hosted Tauri optimized/Xvfb gate is required for this candidate; physical
+Wayland remains unverified.
+
+Strict all-target Clippy was also clean after a mechanical unit-expression
+lint correction; rebuilt and repeated all 21 adoption contracts successfully.

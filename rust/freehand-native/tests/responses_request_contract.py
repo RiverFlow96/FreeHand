@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 from freehand.runtime import providers, responses_request  # noqa: E402
 
-BIN = ROOT / "rust/freehand-native/target/debug/freehand-native"
+BIN = Path(os.environ.get("FREEHAND_NATIVE_BIN", ROOT / "rust/freehand-native/target/debug/freehand-native")).resolve()
 
 
 def native(spec):

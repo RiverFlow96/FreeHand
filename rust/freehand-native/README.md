@@ -833,3 +833,158 @@ establish runtime confinement. The required target-host self-test is a
 blocking condition for actual model-controlled execution.
 Primary reference: https://github.com/containers/bubblewrap/blob/main/bwrap.xml
 and https://github.com/containers/bubblewrap/blob/main/bubblewrap.c .
+
+### Explicit offline history adoption (Linux)
+
+The native runtime does **not** open the installed legacy profile or copy auth,
+configuration, project/worktree paths, tool output files, or provider bindings.
+For a closed, finalized conversation with visible text, supported completed
+historical tools and optionally explicitly approved user PNGs, prepare a private,
+detached snapshot by copying only the selected session's `session.json`,
+`transcript.json`, `.state/meta.json`, and `log/journal.jsonl`. The snapshot
+root must be owner-only, contain the session ID subdirectory, and have a regular
+marker file `.threadcrest-detached-snapshot-v1` containing exactly
+`detached finalized session snapshot\n` (newline terminated). Do not mark the
+original or active profile. The destination must not exist; create its parent
+with mode 0700. Use absolute paths:
+
+```sh
+freehand-native plan-import-snapshot "$snapshot" "$session_id" "$new_lab"
+# Review the counts and digest, then explicitly approve that snapshot:
+freehand-native import-snapshot "$snapshot" "$session_id" "$new_lab" "$reviewed_digest" --operator-approved-import
+freehand-native web-lab "$new_lab"
+```
+
+The review is read-only; adoption verifies the exact snapshot and destination,
+writes a staged isolated offline lab, then atomically publishes without
+overwriting an existing destination. No model calls occur. A receipt identifies
+the new session ID, which is intentionally different from the source ID.
+Legacy reasoning items and recognized harness status lines are discarded, not transferred. Message timestamps are normalized to import time, and usage is not carried into
+the new lab. User-visible text can itself contain sensitive information; choose
+the snapshot carefully. Unsupported roles, context, unapproved or unsupported
+attached images, unknown tools, edits, incomplete or divergent journals, and running sessions fail
+closed. This is not yet a general history conversion, account migration, or
+live-workspace resume; it is safe adoption of a deliberately narrow subset.
+
+#### Adopt several selected sessions together
+
+Use the same detached snapshot marker and store each selected conversation in its
+own session-ID directory with the four files above. Give explicit IDs; unselected
+directories are not enumerated. Up to 16 sessions, 1,024 total turns,
+4,096 historical tool records, 8 MB of visible text and 8 MB of approved source
+PNG bytes can be imported in a single private offline lab.
+
+```sh
+freehand-native plan-import-sessions "$snapshot" "$new_lab" "$session_id" "$another_session_id"
+# Review all counts and the batch digest before approval.
+freehand-native import-sessions "$snapshot" "$new_lab" "$reviewed_digest" \
+  --operator-approved-import "$session_id" "$another_session_id"
+freehand-native web-lab "$new_lab"
+```
+
+The selection is order-independent and duplicate IDs are rejected. Any changed,
+missing or unsupported selected history invalidates the whole import. No partial
+lab is published. The receipt maps each original ID to its new native ID. Both
+single and batch adoption now preserve valid explicit conversation titles
+(1–200 characters, without edge whitespace or control characters). Archived
+and pinned flags, projects, timestamps, configuration, credentials, and usage
+remain outside the adoption scope. No provider or model is invoked. Like single
+adoption, this is Linux-only and never replaces a stable profile. An installed
+native desktop preview can open this same private lab with
+`threadcrest-native-preview --lab "$new_lab"` after stopping its loopback
+server; do not open the same lab concurrently. The batch digest is distinct
+from prior single-session digests; review again after upgrading the importer.
+
+#### Optional unsent text drafts
+
+In the original Workbench, open the selected conversation and choose
+**Settings → Health → Export current draft**. Copy that conversation's exported
+JSON file to the matching detached snapshot session directory as `draft.json`.
+This is optional and applies to single or batch adoption. Do not copy the original
+browser profile, settings database or any credential file.
+
+Review includes draft presence and byte count, without emitting its text into
+the summary or receipt. An export added, removed or edited after review
+invalidates the digest, including an empty export. Imports accept the original
+`{text, files, images}` shape only, with both attachment arrays empty. File
+and image exports fail closed, as do extra fields, oversized text and
+symlinks/hardlinks; the importer never follows an attached path. Up to
+128,000 UTF-8 bytes of text per conversation are accepted. Whitespace, newlines
+and Unicode are preserved.
+
+On opening the newly adopted offline lab, the text appears as an ordinary
+saved composer draft associated with the new session ID. It can be edited or
+deleted, and remains separate from the journal/transcript. No draft is submitted,
+queued, or sent to a provider during import. Draft text may contain sensitive
+information; place only content you chose to migrate in the private snapshot.
+
+#### Completed historical tool records (redacted)
+
+Finalized **Responses-shaped** transcripts with completed Bash invocations
+and answered/skipped `request_user_input` calls are now supported. The importer
+cross-checks ordered call IDs, arguments, assistant messages and paired results
+between the transcript and journal. Bash exit code, timeout state and duration
+must match the original runtime's terminal marker. Question results must match
+exactly; unresolved questions and incomplete or orphaned pairs are refused.
+Unknown, invalid or unsupported tool representations fail closed (including
+Chat/Anthropic tool encodings, tool errors without the original completion
+record, outputs exceeding the validation bound, and context rewinds).
+
+Only safe metadata survives: tool type, historical completion status, Bash
+exit code and duration. **Original arguments, command text, tool output,
+question text/answers, call IDs and any path are not copied or displayed.**
+No legacy log output files are read. The Workbench shows redacted historical
+cards in their original order among visible assistant text. These records
+are isolated journal metadata, not provider function calls: they cannot be
+replayed. Import leaves real model/command counters at zero and may continue
+with deterministic offline replies. The review receipt reports the historical
+tool count and confirms raw tool contents are excluded. Review again after
+upgrading (new digest domain).
+
+This is not a secret detector for visible conversational messages or drafts:
+those explicitly selected texts can contain sensitive material. Review the
+snapshot before adoption. The importer does not transfer an actual credential
+store, live configuration, tool output archive, project capability, model
+reasoning, usage, or provider state.
+
+#### Optional approved historical user PNG attachments
+
+The finalized Responses-style user message may contain embedded
+`data:image/png;base64,...` attachments or original `freehand-image:<sha256>`
+references. Neither is imported silently. Copy only the chosen session's
+exact referenced PNG files into its detached `image-blobs/` directory,
+named by their lowercase SHA-256 hashes (no extensions), and create an
+explicit `import-images.json` in that session directory:
+
+```json
+{"schema": 1, "sha256": ["<64 lowercase hex characters>", "<next approved digest>"]}
+```
+
+List the source SHA-256 of each user attachment in historical order, repeating
+a digest when an image occurs more than once. For inline attachments, use the
+hash of the decoded source PNG (for example, `sha256sum` on its matching old
+numbered picture); there is no need to copy an additional blob. For a
+`freehand-image:` reference, list its exact hash and copy only the corresponding
+`image-blobs/<hash>` file. Do not copy unrelated image directories, browsing
+history, project paths, local files, or provider settings. A mismatched,
+missing, unlisted, or extra approval, symlink/hardlink, changed source blob,
+missing journal image count or non-PNG/remote/file reference fails closed.
+The plan includes image counts plus source and stored byte counts; its digest
+binds the exact transcript, approved source bytes and list. Review again after
+upgrading the importer or changing any approval.
+
+The conservative PNG-only import validates signature, dimensions (maximum
+8192 each dimension, 16 million pixels), chunk framing and CRC, mandatory
+pixel chunks and exact image end; animation, unknown chunks/profile formats,
+SVG, JPEG, GIF and WebP are not imported in this milestone. Known text, EXIF
+and modification-time metadata chunks are removed from the stored PNG.
+The importer does not decode compressed pixels itself; the browser uses its
+raster decoder. No external path or URL is fetched; only an approved hash-named blob can be read. Output has newly numbered,
+private per-session PNG names and the original Workbench picture viewer's
+authenticated asset endpoint; neither original references nor original file
+paths are copied. Limits: four images per turn, 64 per session, 4 MB source
+bytes per session and 8 MB per batch. Images already contain potentially
+sensitive pixels: inspect chosen images before approving. No provider or
+model is invoked; this remains an explicit offline history adoption, not
+live resume. Draft attachments and model/tool-generated image history remain
+outside the supported subset.
