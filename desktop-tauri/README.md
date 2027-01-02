@@ -6,6 +6,9 @@ The default offline mode does not invoke Electron, Python or real AI providers. 
 installation, authentication, session store or default home directory is used.
 The product name and app identifier remain separate; installation bundles are
 disabled until production migration and visual/platform testing are complete.
+The standalone preview verifier is Linux-only; packaging and local installation
+accept Linux x86_64 only. The tooling rejects other hosts before starting or
+modifying an installation. This does not restrict the stable Python/Electron app.
 
 ## Build on EndeavourOS / Arch Linux (Hyprland)
 

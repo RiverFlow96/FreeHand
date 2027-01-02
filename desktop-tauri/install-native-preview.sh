@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Run only from an extracted archive whose external SHA-256 was verified.
 set -euo pipefail
+# The archive contains Linux x86_64 ELF binaries and uses GNU mv -T for no-target-directory replacement.
+host_machine="$(uname -m)"
+if [[ "$(uname -s)" != Linux || ( "$host_machine" != x86_64 && "$host_machine" != AMD64 ) ]]; then
+    echo "Native preview installation currently supports Linux x86_64 only." >&2; exit 2
+fi
 if (( EUID == 0 )); then echo "Run as your normal desktop user, not root." >&2; exit 1; fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 source_dir="$PWD"

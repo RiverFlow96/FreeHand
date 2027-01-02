@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Verify a compiled, independent Threadcrest native preview with disposable local state.
 set -euo pipefail
+# This verifier requires Linux GTK/WebKitGTK and GNU utilities, not a foreign shell.
+if [[ "$(uname -s)" != Linux ]]; then
+    echo "Native preview verification currently supports Linux only." >&2; exit 2
+fi
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 require_window=false
 require_sandbox=false
@@ -56,7 +60,7 @@ if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" && -z "${WAYLAND_SOCKET:-}"
 fi
 display=()
 for variable in DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XDG_RUNTIME_DIR XAUTHORITY GDK_BACKEND; do
-    if [[ -v "$variable" ]]; then display+=("$variable=${!variable}"); fi
+    if [[ "${!variable+x}" == x ]]; then display+=("$variable=${!variable}"); fi
 done
 if ! "${clean[@]}" "${display[@]}" timeout 25 "$binary" --smoke-exit-ms 8000 >"$scratch/smoke.log" 2>&1; then
     echo "The desktop smoke test failed; no completion marker was accepted." >&2

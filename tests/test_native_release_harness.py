@@ -1,8 +1,10 @@
 """Test candidate packaging and independent installation with dummy executables."""
 import hashlib
 import os
+import platform
 import shutil
 import subprocess
+import sys
 import tarfile
 
 import pytest
@@ -26,6 +28,8 @@ def test_native_archive_deterministic_and_no_symlinks(tmp_path):
         module.archive_tree(tree, tmp_path / "bad.tar.gz")
 
 
+@pytest.mark.skipif(sys.platform != "linux" or platform.machine() not in ("x86_64", "AMD64"),
+                    reason="Native preview installer accepts only the Linux x86_64 archive")
 def test_native_preview_install_is_separate_and_checksum_guarded(tmp_path):
     source = tmp_path / "archive"
     source.mkdir()
@@ -71,6 +75,20 @@ def test_native_preview_install_is_separate_and_checksum_guarded(tmp_path):
     (source / "bin/threadcrest-native-cli").write_text("tampered")
     result = subprocess.run(install, cwd=source, env=env, text=True, capture_output=True, timeout=20)
     assert result.returncode != 0 and "Checksum mismatch" in result.stderr
+
+
+@pytest.mark.parametrize("system,machine", [("Darwin", "arm64"), ("Windows", "AMD64"), ("Linux", "aarch64")])
+def test_packaging_rejects_unsupported_host_before_using_paths(tmp_path, monkeypatch, system, machine):
+    module = load_script("package-native.py")
+    output = tmp_path / "output"
+    monkeypatch.setattr(module.platform, "system", lambda: system)
+    monkeypatch.setattr(module.platform, "machine", lambda: machine)
+    monkeypatch.setattr(sys, "argv", ["package-native.py", "--native-bin", str(tmp_path / "native"),
+                                      "--desktop-bin", str(tmp_path / "desktop"), "--output-dir", str(output)])
+    monkeypatch.setattr(module.subprocess, "check_output", lambda *args, **kwargs: pytest.fail("Unexpected subprocess"))
+    with pytest.raises(SystemExit, match="supports Linux x86_64"):
+        module.main()
+    assert not output.exists()
 
 
 def test_workflow_dispatch_only():
